@@ -12,6 +12,7 @@ import logging
 import os
 import re
 import sqlite3
+import time
 import traceback
 from copy import copy
 from logging.handlers import RotatingFileHandler
@@ -22,6 +23,7 @@ from telegram.constants import ParseMode
 from telegram.error import BadRequest, Forbidden, NetworkError, RetryAfter, TelegramError, TimedOut
 from telegram.ext import (
     Application,
+    ApplicationHandlerStop,
     BaseUpdateProcessor,
     CommandHandler,
     CallbackQueryHandler,
@@ -71,7 +73,10 @@ from utils.anti_spam import (
 )
 from database import (
     db_cleanup_logged_messages,
+    db_get_maintenance_mode,
     db_get_publisher_channels,
+    db_log_message,
+    db_user_exists,
     db_upsert_linked_channel,
 )
 from handlers.publisher import (
@@ -116,6 +121,69 @@ _USER_MESSAGE_FILTER = (
     )
     & ~filters.COMMAND
 )
+
+_maintenance_reply_at: dict[int, float] = {}
+_MAINTENANCE_REPLY = "نعتذر، البوت في حالة صيانة حاليًا. يرجى المحاولة لاحقًا."
+
+
+async def handle_maintenance_gate(update, context):
+    """Block and log users who are not allowed through the active maintenance mode."""
+    user = update.effective_user
+    message = update.effective_message
+    if user is None or message is None or int(user.id) in ADMIN_IDS:
+        return
+    mode = db_get_maintenance_mode()
+    if mode == "off" or (mode == "existing_only" and db_user_exists(int(user.id))):
+        return
+
+    text = str(getattr(message, "text", None) or getattr(message, "caption", None) or "").strip()
+    if not text:
+        for kind in (
+            "photo", "video", "animation", "audio", "voice", "video_note", "document",
+            "sticker", "contact", "location", "venue", "poll", "dice", "forward_origin",
+        ):
+            if getattr(message, kind, None):
+                text = f"[مرفق: {kind}]"
+                break
+    entities = getattr(message, "entities", None) or []
+    is_command = str(getattr(message, "text", "") or "").startswith("/") or any(
+        getattr(entity, "type", None) == "bot_command"
+        and getattr(entity, "offset", 1) == 0
+        for entity in entities
+    )
+    db_log_message(
+        int(user.id), str(user.username or ""), str(user.first_name or ""), text,
+        "maintenance:command" if is_command else "maintenance:message",
+    )
+
+    should_reply = is_command
+    if not is_command:
+        now = time.monotonic()
+        previous = _maintenance_reply_at.get(int(user.id), 0.0)
+        should_reply = now - previous >= 60
+        if should_reply:
+            _maintenance_reply_at[int(user.id)] = now
+        if len(_maintenance_reply_at) > 10000:
+            cutoff = now - 3600
+            for user_id, sent_at in list(_maintenance_reply_at.items()):
+                if sent_at < cutoff:
+                    _maintenance_reply_at.pop(user_id, None)
+    if should_reply:
+        await message.reply_text(_MAINTENANCE_REPLY)
+    raise ApplicationHandlerStop
+
+
+async def handle_maintenance_callback(update, context):
+    """Prevent stale inline keyboards from bypassing maintenance restrictions."""
+    user = update.effective_user
+    if user is None or int(user.id) in ADMIN_IDS:
+        return
+    mode = db_get_maintenance_mode()
+    if mode == "off" or (mode == "existing_only" and db_user_exists(int(user.id))):
+        return
+    if update.callback_query:
+        await update.callback_query.answer(_MAINTENANCE_REPLY, show_alert=True)
+    raise ApplicationHandlerStop
 
 
 class UserScopedUpdateProcessor(BaseUpdateProcessor):
@@ -634,6 +702,16 @@ def main():
     )
     update_processor.bot = app.bot
     app.add_error_handler(global_error_handler)
+
+    # Maintenance must run before prompts, commands, payment flows and ordinary handlers.
+    app.add_handler(
+        MessageHandler(
+            filters.UpdateType.MESSAGE & filters.ChatType.PRIVATE,
+            handle_maintenance_gate,
+        ),
+        group=-3,
+    )
+    app.add_handler(CallbackQueryHandler(handle_maintenance_callback), group=-3)
 
     # A pending contact keyboard is dismissed on the user's next non-contact
     # message, command, or other callback; no background messages are sent.
