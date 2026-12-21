@@ -1,0 +1,352 @@
+{
+  "_comment": "قنوات عامة يمكن تعديلها بسهولة من هنا",
+  "channels": [
+    {
+      "name": "✧xSyria✧",
+      "url": "https://t.me/+zPNTLhkZLxFhYmE0"
+    },
+    {
+      "name": "✧xSyria✧Plus",
+      "url": "https://t.me/+otkFQhjojh81MzNk"
+    },
+    {
+      "name": "✧xSyria✧MAX",
+      "url": "https://t.me/+sAcZVtPxSGIzZDhk"
+    },
+    {
+      "name": "🔥ميلفات البلد🔥",
+      "url": "https://t.me/+094dFbvTRCkyZjFk"
+    },
+    {
+      "name": "رورو",
+      "url": "https://t.me/+Xp-8hZce2rgzODA0"
+    },
+    {
+      "name": "بنت الشاويش",
+      "url": "https://t.me/+E4DXl3XSBlNhMzA0"
+    },
+    {
+      "name": "🔥السكن الجامعي🔥",
+      "url": "https://t.me/+l7jdmGp7BUwwMWI0"
+    },
+    {
+      "name": "الجامعة 🔞",
+      "url": "https://t.me/+JhqvkPoJkx02NGU0"
+    },
+    {
+      "name": "عندما يفتح الملف 🔥",
+      "url": "https://t.me/+lkGDfPCZCF8yNDRk"
+    },
+    {
+      "name": "🔥🔞سينما الساحل🔞🔥",
+      "url": "https://t.me/+dDCeX3PJevg3Zjg0"
+    },
+    {
+      "name": "🌿 حـبـقـة 🌿",
+      "url": "https://t.me/+6krhFHNgv3xiNjQ0"
+    },
+    {
+      "name": "كجمجة ♥️",
+      "url": "https://t.me/+vThTGt7qBUwyMmM8"
+    },
+    {
+      "name": "رهام",
+      "url": "https://t.me/+m24WG2KUAbQ2NThk"
+    },
+    {
+      "name": "النخبة VIP",
+      "url": "https://t.me/+VRGp2itZXVhjN2I0"
+    },
+    {
+      "name": "الجامعة الاحتياطية",
+      "url": "https://t.me/+y2yL90EbLrU4MmQ0"
+    },
+    {
+      "name": "✧جامعة دمشق 🔞✧",
+      "url": "https://t.me/+gdT0JQhH9JNjMTA0"
+    },
+    {
+      "name": "احتياطية 🎁",
+      "url": "https://t.me/+_FUz_qhqw6ZlN2Fk"
+    },
+    {
+      "name": "احتياطية 2 🎁",
+      "url": "https://t.me/+cAjb1-HnfxpiZjE0"
+    },
+    {
+      "name": "جائزة ولادا (إناث وذكور)",
+      "url": "https://t.me/+uMJ7ZWR-4gVjNzZk"
+    }
+  ],
+  "single_private_channels": [
+    {
+      "name": "اللاذقية وريفها 1",
+      "url": "https://t.me/+lhRkZoNwtls1Nzc0",
+      "id": "sc01",
+      "description": "الزقزقانية - استراد الثورة - شارع الجمهورية - منتزه - ضاحية تشرين - يهودية",
+      "price_syp": 1000,
+      "price_usd": 7,
+      "active": true,
+      "price_stars": 1000
+    },
+    {
+      "name": "اللاذقية وريفها 2",
+      "url": "https://t.me/+m12EZSXgFQM5Zjhk",
+      "id": "sc02",
+      "description": "اميركان - الرمل الشمالي - الرمل الجنوبي - سكنتوري - صليبة - شيخضاهر - كورنيش - مارتقلا - 8 اذار",
+      "price_syp": 1000,
+      "price_usd": 7,
+      "active": true,
+      "price_stars": 1000
+    },
+    {
+      "name": "اللاذقية وريفها 3",
+      "url": "https://t.me/+dEpwar1TAYk3NDc0",
+      "id": "sc03",
+      "description": "الشاطئ - زراعة و اوقاف - باقي مناطق المدينة",
+      "price_syp": 1000,
+      "price_usd": 7,
+      "active": true,
+      "price_stars": 1000
+    },
+    {
+      "name": "اللاذقية وريفها 4",
+      "url": "https://t.me/+RqtH8yaYnVUzMWY0",
+      "id": "sc04",
+      "description": "بسنادا - دعتور - مشقيتا - سقوبين - مكسب - صلنفة - بسيط - بهلولية - باقي الريف بالكامل",
+      "price_syp": 1000,
+      "price_usd": 7,
+      "active": true,
+      "price_stars": 1000
+    },
+    {
+      "name": "القرداحة",
+      "url": "https://t.me/+LI2PczK6xn85ODdk",
+      "id": "sc05",
+      "description": "القرداحة و ريفها",
+      "price_syp": 1000,
+      "price_usd": 7,
+      "active": true,
+      "price_stars": 1000
+    },
+    {
+      "name": "الصليبة وما حولها",
+      "url": "https://t.me/+dSWHUqcjG0tiNjU0",
+      "id": "sc06",
+      "description": "خاصة بالصيلبة وما حولها",
+      "price_syp": 1000,
+      "price_usd": 7,
+      "active": true,
+      "price_stars": 1000
+    },
+    {
+      "name": "جبلة",
+      "url": "https://t.me/+faVy0CwXm4RlNTM0",
+      "id": "sc07",
+      "description": "جبلة المدينة و الريف عموماً",
+      "price_syp": 1000,
+      "price_usd": 7,
+      "active": true,
+      "price_stars": 1000
+    },
+    {
+      "name": "جبلة وريفها 1",
+      "url": "https://t.me/+FT2e2rEusNw4OTc0",
+      "id": "sc08",
+      "description": "عمارة - تضامن - نقعة - دريبة - كورنيش",
+      "price_syp": 1000,
+      "price_usd": 7,
+      "active": true,
+      "price_stars": 1000
+    },
+    {
+      "name": "جبلة وريفها 2",
+      "url": "https://t.me/+WUOL1rvOoF9iZTI0",
+      "id": "sc09",
+      "description": "جبيبات غربية و شرقية - فروة - متحلق - رميلة - حميميم - بسيسين - عين شقاق - باقي القرى",
+      "price_syp": 1000,
+      "price_usd": 7,
+      "active": true,
+      "price_stars": 1000
+    },
+    {
+      "name": "طرطوس",
+      "url": "https://t.me/+m-mzeC4DcdAzZTZk",
+      "id": "sc10",
+      "description": "طرطوس و ريفها عموماً",
+      "price_syp": 1000,
+      "price_usd": 7,
+      "active": true,
+      "price_stars": 1000
+    },
+    {
+      "name": "طرطوس وريفها 1",
+      "url": "https://t.me/+-6Eq7DswuelkNGFk",
+      "id": "sc11",
+      "description": "انشاءات - حمرات - مشبكة - الغدير - الرادار",
+      "price_syp": 1000,
+      "price_usd": 7,
+      "active": true,
+      "price_stars": 1000
+    },
+    {
+      "name": "طرطوس وريفها 2",
+      "url": "https://t.me/+jeBbpdbphrdkYmNk",
+      "id": "sc12",
+      "description": "الشيخ سعد - السودا - كورنيش - ميناء - شيخ بدر",
+      "price_syp": 1000,
+      "price_usd": 7,
+      "active": true,
+      "price_stars": 1000
+    },
+    {
+      "name": "طرطوس وريفها 3",
+      "url": "https://t.me/+yvRucrMzwL5lMTRk",
+      "id": "sc13",
+      "description": "صافيتا - دريكيش - بانياس قصور - راس النبع - ميدان - بازار - مصفاة - مرقب - حريصون - عنازة - باقي الريف",
+      "price_syp": 1000,
+      "price_usd": 7,
+      "active": true,
+      "price_stars": 1000
+    },
+    {
+      "name": "بانياس",
+      "url": "https://t.me/+lx6q21qcpktlN2I8",
+      "id": "sc14",
+      "description": "بانياس و ريفها عموماً",
+      "price_syp": 1000,
+      "price_usd": 7,
+      "active": true,
+      "price_stars": 1000
+    },
+    {
+      "name": "حلب",
+      "url": "https://t.me/+Ue7wGTUw5AAzY2Y0",
+      "id": "sc15",
+      "description": "حلب وريفها عموماً",
+      "price_syp": 1000,
+      "price_usd": 7,
+      "active": true,
+      "price_stars": 1000
+    },
+    {
+      "name": "حلب و ريفها 1",
+      "url": "https://t.me/+Uxy-G-s-svwxNTQ8",
+      "id": "sc16",
+      "description": "حلب الجديدة - فرقان - شهباء - موكامبو - سبيل - عزيزية - جميلية - سليمانية - محافظة - سعدالله الجابري - صلاح الدين - سيف الدولة - اعظمية - اشرفية - شيخ مقصود- ميدان - شعار - وباقى مناطق المدينة بالكامل",
+      "price_syp": 1000,
+      "price_usd": 7,
+      "active": true,
+      "price_stars": 1000
+    },
+    {
+      "name": "حلب و ريفها 2",
+      "url": "https://t.me/+iJgiQLQlcUhjNjQ0",
+      "id": "sc17",
+      "description": "اعزاز - باب - عفرين - منبج - جرابلس - عين العرب - سفيرة - ديرحافر - الخ الخ ..باقي الريف بالكامل",
+      "price_syp": 1000,
+      "price_usd": 7,
+      "active": true,
+      "price_stars": 1000
+    },
+    {
+      "name": "حماة وريفها 1",
+      "url": "https://t.me/+NWgkv-5qJmxjOWVk",
+      "id": "sc18",
+      "description": "القصور - الفيحاء - المحافظة - المرابط - الحميدية - التعاونية - باقي احياء المدينة بالكامل",
+      "price_syp": 1000,
+      "price_usd": 7,
+      "active": true,
+      "price_stars": 1000
+    },
+    {
+      "name": "حماة و ريفها 2",
+      "url": "https://t.me/+GTNHQw3O-LYwYTk0",
+      "id": "sc19",
+      "description": "الغاب - شطحة - قلعة المضيق - سقيلبية - سلمية - مصياف - وادي العيون - محردة - سلحب - عين الكروم - وباقى الريف بالكامل",
+      "price_syp": 1000,
+      "price_usd": 7,
+      "active": true,
+      "price_stars": 1000
+    },
+    {
+      "name": "حمص وريفها 1",
+      "url": "https://t.me/+5NjvqE-M9400ZTk0",
+      "id": "sc20",
+      "description": "قصور- حمرا - عكرمة - وعر - وادي الدهب - خالدية - بابا عمرو - زهرا - الخ الخ باقى احياء المدينة",
+      "price_syp": 1000,
+      "price_usd": 7,
+      "active": true,
+      "price_stars": 1000
+    },
+    {
+      "name": "حمص وريفها 2",
+      "url": "https://t.me/+kRM8Ix-IBuNjMmY0",
+      "id": "sc21",
+      "description": "تلكلخ - رستن - قصير - مخرم - باقي الريف بالكامل",
+      "price_syp": 1000,
+      "price_usd": 7,
+      "active": true,
+      "price_stars": 1000
+    },
+    {
+      "name": "دمشق وريفها 1",
+      "url": "https://t.me/+ff_GQBzQVRE1NjNk",
+      "id": "sc22",
+      "description": "مالكي - ابو رمانة - مزة فيلات شرقية وغربية وشيخ سعد - كفرسوسة - مشروع دمر - شعلان - صالحية - مرجة - باب توما - باب شرقي - وباقى مناطق المدينة",
+      "price_syp": 1000,
+      "price_usd": 7,
+      "active": true,
+      "price_stars": 1000
+    },
+    {
+      "name": "دمشق وريفها 2",
+      "url": "https://t.me/+6KksWL-N3KI3NmY8",
+      "id": "sc23",
+      "description": "دوما - داريا - قدسيا - قطنا - التل - قطيفة - يبرود - نبك",
+      "price_syp": 1000,
+      "price_usd": 7,
+      "active": true,
+      "price_stars": 1000
+    },
+    {
+      "name": "بلوغرات",
+      "url": "https://t.me/+Cd3sTYD6ZX05OWVk",
+      "id": "sc24",
+      "description": "عينات شاملة",
+      "price_syp": 1000,
+      "price_usd": 7,
+      "active": true,
+      "price_stars": 1000
+    },
+    {
+      "name": "🔥 مختارات/نخبة 🔥",
+      "url": "https://t.me/+HbbY_5k3ZA1mMTlk",
+      "id": "sc25",
+      "description": "عينات شاملة 2",
+      "price_syp": 1000,
+      "price_usd": 7,
+      "active": true,
+      "price_stars": 1000
+    }
+  ],
+  "individual_subscription": {
+    "pricing": {
+      "_comment": "اختاري uniform للأسعار المشتركة، أو per_channel للأسعار الخاصة بكل قناة.",
+      "mode": "uniform",
+      "price_syp": 600,
+      "price_usd": 4,
+      "price_stars": 1000
+    },
+    "duration_days": 90,
+    "payment_methods": {
+      "sham_syp": true,
+      "sham_usd": true,
+      "crypto": true,
+      "card": true,
+      "stars_gift": true
+    },
+    "stars_recipient_username": "@VNBNV",
+    "stars_gift_type": "100"
+  }
+}
