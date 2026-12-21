@@ -875,7 +875,7 @@ def _maintenance_mode_view():
     rows.append([InlineKeyboardButton("↩️ استعادة الرد الافتراضي", callback_data="adm_maintenance:default_reply")])
     pending_requests = len(db_list_maintenance_access_requests("pending"))
     rows.append([InlineKeyboardButton(f"⏳ قائمة انتظار المستخدمين ({pending_requests})", callback_data="adm_maintenance:queue")])
-    access_notice = "مفعّلة" if db_get_access_granted_message() else "معطّلة"
+    access_notice = "مفعّلة" if db_get_access_granted_message().get("text") else "معطّلة"
     rows.append([InlineKeyboardButton(f"✍️ رسالة إشعار السماح ({access_notice})", callback_data="adm_maintenance:edit_access_message")])
     rows.append([InlineKeyboardButton("🔙 أدوات الإدارة", callback_data="adm_section:tools")])
     return (
@@ -2039,9 +2039,17 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
             await query.answer("لم يعد الطلب موجودًا.", show_alert=True)
             return
         notification = db_get_access_granted_message()
-        if notification:
+        if notification.get("text"):
             try:
-                await context.bot.send_message(chat_id=target_id, text=notification)
+                entities = [
+                    MessageEntity.de_json(item, context.bot)
+                    for item in notification.get("entities", [])
+                ]
+                await context.bot.send_message(
+                    chat_id=target_id,
+                    text=notification["text"],
+                    entities=entities or None,
+                )
             except TelegramError:
                 logger.info("Could not send access-granted notice to user_id=%s", target_id, exc_info=True)
         await query.answer("تم السماح للمستخدم؛ أصبح مسجلًا في البوت.")
@@ -2055,7 +2063,7 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
         current = db_get_access_granted_message()
         prompt = (
             "أرسل رسالة الإشعار الاختيارية التي ستصل للمستخدم بعد السماح له."
-            if not current else f"رسالة الإشعار الحالية:\n{escape(current)}\n\nأرسل النص الجديد."
+            if not current.get("text") else f"رسالة الإشعار الحالية:\n{escape(current['text'])}\n\nأرسل النص الجديد مع تنسيقه من أدوات Telegram."
         )
         await query.edit_message_text(
             prompt,
