@@ -18,7 +18,7 @@ from copy import copy
 from logging.handlers import RotatingFileHandler
 from config import ADMIN_IDS, BASE_DIR, CFG, TOKEN, validate_config
 from database import init_db, close_db
-from telegram import BotCommand, BotCommandScopeChat, ReactionTypeEmoji
+from telegram import BotCommand, BotCommandScopeChat, MessageEntity, ReactionTypeEmoji
 from telegram.constants import ParseMode
 from telegram.error import BadRequest, Forbidden, NetworkError, RetryAfter, TelegramError, TimedOut
 from telegram.ext import (
@@ -72,8 +72,10 @@ from utils.anti_spam import (
     SPAM_MUTE_SECONDS,
 )
 from database import (
+    DEFAULT_MAINTENANCE_REPLY,
     db_cleanup_logged_messages,
     db_get_maintenance_mode,
+    db_get_maintenance_reply,
     db_get_publisher_channels,
     db_log_message,
     db_user_exists,
@@ -123,7 +125,7 @@ _USER_MESSAGE_FILTER = (
 )
 
 _maintenance_reply_at: dict[int, float] = {}
-_MAINTENANCE_REPLY = "نعتذر، البوت في حالة صيانة حاليًا. يرجى المحاولة لاحقًا."
+_MAINTENANCE_REPLY = DEFAULT_MAINTENANCE_REPLY
 
 
 async def handle_maintenance_gate(update, context):
@@ -179,7 +181,13 @@ async def handle_maintenance_gate(update, context):
                 if sent_at < cutoff:
                     _maintenance_reply_at.pop(user_id, None)
     if should_reply:
-        await message.reply_text(_MAINTENANCE_REPLY)
+        response = db_get_maintenance_reply()
+        entities = [
+            MessageEntity.de_json(entity, context.bot)
+            for entity in response["entities"]
+            if isinstance(entity, dict)
+        ]
+        await message.reply_text(response["text"], entities=entities or None)
     raise ApplicationHandlerStop
 
 
