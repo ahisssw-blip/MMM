@@ -843,10 +843,6 @@ async def _admin_section_view(section: str, user_id: int):
                     f"👁 وضع المراقبة: {'مفعّل' if db_get_monitoring_enabled() else 'معطّل'}",
                     "adm_monitoring:toggle",
                 ),
-                (
-                    f"⏳ طلبات السماح المعلقة: {len(db_list_maintenance_access_requests('pending'))}",
-                    "adm_maintenance:queue",
-                ),
                 ("📥 تحميل المستخدمين", "adm_users_export"),
                 ("💾 نسخة احتياطية فورية", "adm_backup"),
             ],
