@@ -19,7 +19,14 @@ from copy import copy
 from logging.handlers import RotatingFileHandler
 from config import ADMIN_IDS, BASE_DIR, CFG, TOKEN, validate_config
 from database import init_db, close_db
-from telegram import BotCommand, BotCommandScopeChat, MessageEntity, ReactionTypeEmoji
+from telegram import (
+    BotCommand,
+    BotCommandScopeChat,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    MessageEntity,
+    ReactionTypeEmoji,
+)
 from telegram.constants import ParseMode
 from telegram.error import BadRequest, Forbidden, NetworkError, RetryAfter, TelegramError, TimedOut
 from telegram.ext import (
@@ -76,14 +83,16 @@ from database import (
     DEFAULT_MAINTENANCE_REPLY,
     db_add_maintenance_access_request,
     db_cleanup_logged_messages,
+    db_get_user_last_activity,
+    db_touch_user_activity,
     db_get_maintenance_mode,
     db_get_maintenance_reply,
+    db_get_inactive_maintenance_message,
     db_get_maintenance_reply_message_id,
     db_set_maintenance_reply_message_id,
     db_clear_maintenance_reply_message_id,
     db_get_publisher_channels,
     db_log_message,
-    db_user_exists,
     db_upsert_linked_channel,
 )
 from handlers.publisher import (
@@ -130,6 +139,149 @@ _USER_MESSAGE_FILTER = (
 )
 
 _MAINTENANCE_REPLY = DEFAULT_MAINTENANCE_REPLY
+_MAINTENANCE_INACTIVE_AFTER = datetime.timedelta(hours=48)
+
+
+def _parse_utc_timestamp(value):
+    """Parse stored ISO timestamps as UTC, including legacy naive timestamps."""
+    if not value:
+        return None
+    try:
+        result = datetime.datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    if result.tzinfo is None:
+        result = result.replace(tzinfo=datetime.timezone.utc)
+    return result.astimezone(datetime.timezone.utc)
+
+
+def _user_is_inactive(last_active_at: str) -> bool:
+    last_active = _parse_utc_timestamp(last_active_at)
+    if last_active is None:
+        return False
+    return datetime.datetime.now(datetime.timezone.utc) - last_active > _MAINTENANCE_INACTIVE_AFTER
+
+
+async def _send_replaceable_maintenance_notice(bot, user_id: int, response: dict) -> None:
+    previous_reply_id = db_get_maintenance_reply_message_id(int(user_id))
+    if previous_reply_id is not None:
+        try:
+            await bot.delete_message(chat_id=int(user_id), message_id=previous_reply_id)
+        except TelegramError:
+            logger.info(
+                "Could not replace previous maintenance reply for user_id=%s",
+                user_id,
+                exc_info=True,
+            )
+        finally:
+            db_clear_maintenance_reply_message_id(int(user_id))
+    entities = [
+        MessageEntity.de_json(entity, bot)
+        for entity in response.get("entities", [])
+        if isinstance(entity, dict)
+    ]
+    sent_message = await bot.send_message(
+        chat_id=int(user_id), text=response["text"], entities=entities or None
+    )
+    db_set_maintenance_reply_message_id(int(user_id), int(sent_message.message_id))
+
+
+async def _handle_inactive_existing_user(update, context, profile: dict) -> None:
+    """Queue a previously registered user after more than 48 hours of inactivity."""
+    user = update.effective_user
+    message = getattr(update, "message", None)
+    query = getattr(update, "callback_query", None)
+    last_active_at = str(profile.get("last_seen") or profile.get("join_date") or "")
+    phone = str(profile.get("phone") or "")
+    opened = db_add_maintenance_access_request(
+        user,
+        phone,
+        request_type="inactive",
+        last_active_at=last_active_at,
+    )
+
+    if message is not None:
+        text = str(getattr(message, "text", None) or getattr(message, "caption", None) or "")
+        if not text:
+            text = "[محاولة استخدام بعد فترة خمول]"
+        db_log_message(
+            int(user.id), str(user.username or ""), str(user.first_name or ""),
+            text, "maintenance:inactive",
+        )
+        try:
+            await message.delete()
+        except TelegramError:
+            logger.info("Could not delete inactive user's message user_id=%s", user.id, exc_info=True)
+    else:
+        db_log_message(
+            int(user.id), str(user.username or ""), str(user.first_name or ""),
+            "[محاولة استخدام عبر زر بعد فترة خمول]", "maintenance:inactive",
+        )
+
+    if opened:
+        observed_at = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds")
+        full_name = " ".join(filter(None, (user.first_name, user.last_name))) or "غير متوفر"
+        username = f"@{user.username}" if user.username else "غير متوفر"
+        profile_photo_id = None
+        try:
+            photos = await context.bot.get_user_profile_photos(int(user.id), limit=1)
+            if getattr(photos, "total_count", 0) and photos.photos:
+                profile_photo_id = photos.photos[0][-1].file_id
+        except TelegramError:
+            logger.info("No accessible profile photo for inactive user_id=%s", user.id)
+        last_active_text = (
+            _format_damascus_time(last_active_at) if last_active_at else "غير متوفر"
+        )
+        report = (
+            "♻️ <b>طلب إعادة تنشيط بعد انقطاع</b>\n\n"
+            f"الاسم: {escape(full_name)}\n"
+            f"يوزرنيم: {escape(username)}\n"
+            f"المعرّف: <code>{int(user.id)}</code>\n"
+            f"الهاتف: {escape(phone or 'غير متوفر')}\n"
+            f"الصورة: {'مرفقة' if profile_photo_id else 'غير متاحة'}\n"
+            f"آخر استخدام مسجل: <code>{escape(last_active_text)}</code>\n"
+            f"طلب إعادة التنشيط: <code>{escape(_format_damascus_time(observed_at))}</code>"
+        )
+        keyboard = InlineKeyboardMarkup([[
+            InlineKeyboardButton(
+                "✅ إعادة تنشيط",
+                callback_data=f"adm_maintenance:reactivate:{int(user.id)}",
+            ),
+            InlineKeyboardButton(
+                "⏳ إضافة إلى قائمة الانتظار",
+                callback_data=f"adm_maintenance:keep:{int(user.id)}",
+            ),
+        ]])
+        for admin_id in ADMIN_IDS:
+            if profile_photo_id:
+                try:
+                    await context.bot.send_photo(
+                        chat_id=admin_id,
+                        photo=profile_photo_id,
+                        caption=f"صورة الملف الشخصي للمستخدم <code>{int(user.id)}</code>",
+                        parse_mode=ParseMode.HTML,
+                    )
+                except TelegramError:
+                    logger.info("Could not forward inactive-user photo to admin_id=%s", admin_id)
+            try:
+                await context.bot.send_message(
+                    chat_id=admin_id,
+                    text=report,
+                    parse_mode=ParseMode.HTML,
+                    reply_markup=keyboard,
+                )
+            except TelegramError:
+                logger.info("Could not send inactive-user report to admin_id=%s", admin_id)
+
+    if query is not None:
+        try:
+            await query.answer("أُرسل طلب إعادة تنشيطك إلى إدارة البوت.")
+        except TelegramError:
+            pass
+    await _send_replaceable_maintenance_notice(
+        context.bot, int(user.id), db_get_inactive_maintenance_message()
+    )
+    raise ApplicationHandlerStop
 
 
 async def handle_maintenance_gate(update, context):
@@ -139,7 +291,16 @@ async def handle_maintenance_gate(update, context):
     if user is None or message is None or int(user.id) in ADMIN_IDS:
         return
     mode = db_get_maintenance_mode()
-    if mode == "off" or (mode == "existing_only" and db_user_exists(int(user.id))):
+    profile = db_get_user_last_activity(int(user.id))
+    if mode == "off":
+        if profile is not None:
+            db_touch_user_activity(user)
+        return
+    if mode == "existing_only" and profile is not None:
+        last_active_at = str(profile.get("last_seen") or profile.get("join_date") or "")
+        if _user_is_inactive(last_active_at):
+            await _handle_inactive_existing_user(update, context, profile)
+        db_touch_user_activity(user)
         return
 
     text = str(getattr(message, "text", None) or getattr(message, "caption", None) or "").strip()
@@ -224,33 +385,9 @@ async def handle_maintenance_gate(update, context):
             exc_info=True,
         )
 
-    previous_reply_id = db_get_maintenance_reply_message_id(int(user.id))
-    if previous_reply_id is not None:
-        try:
-            await context.bot.delete_message(
-                chat_id=int(user.id), message_id=previous_reply_id
-            )
-        except TelegramError:
-            logger.info(
-                "Could not replace previous maintenance reply for user_id=%s",
-                user.id,
-                exc_info=True,
-            )
-        finally:
-            db_clear_maintenance_reply_message_id(int(user.id))
-
-    response = db_get_maintenance_reply()
-    entities = [
-        MessageEntity.de_json(entity, context.bot)
-        for entity in response["entities"]
-        if isinstance(entity, dict)
-    ]
-    sent_message = await context.bot.send_message(
-        chat_id=int(user.id),
-        text=response["text"],
-        entities=entities or None,
+    await _send_replaceable_maintenance_notice(
+        context.bot, int(user.id), db_get_maintenance_reply()
     )
-    db_set_maintenance_reply_message_id(int(user.id), int(sent_message.message_id))
     raise ApplicationHandlerStop
 
 
@@ -260,7 +397,16 @@ async def handle_maintenance_callback(update, context):
     if user is None or int(user.id) in ADMIN_IDS:
         return
     mode = db_get_maintenance_mode()
-    if mode == "off" or (mode == "existing_only" and db_user_exists(int(user.id))):
+    profile = db_get_user_last_activity(int(user.id))
+    if mode == "off":
+        if profile is not None:
+            db_touch_user_activity(user)
+        return
+    if mode == "existing_only" and profile is not None:
+        last_active_at = str(profile.get("last_seen") or profile.get("join_date") or "")
+        if _user_is_inactive(last_active_at):
+            await _handle_inactive_existing_user(update, context, profile)
+        db_touch_user_activity(user)
         return
     if update.callback_query:
         await update.callback_query.answer(_MAINTENANCE_REPLY, show_alert=True)
