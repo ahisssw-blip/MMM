@@ -168,6 +168,39 @@ class BotIntegrationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             database.db_set_maintenance_mode("invalid")
 
+    def test_custom_maintenance_reply_preserves_telegram_entities(self):
+        entities = [
+            {"type": "bold", "offset": 0, "length": 5},
+            {"type": "italic", "offset": 6, "length": 4},
+        ]
+        database.db_set_maintenance_reply("عريض مائل", entities)
+        self.assertEqual(
+            database.db_get_maintenance_reply(),
+            {"text": "عريض مائل", "entities": entities},
+        )
+        database.db_reset_maintenance_reply()
+        self.assertEqual(
+            database.db_get_maintenance_reply()["text"],
+            database.DEFAULT_MAINTENANCE_REPLY,
+        )
+
+    def test_maintenance_access_request_queue_and_approval(self):
+        user = FakeUser(90002, first_name="Queue_User", username="queueuser")
+        self.assertTrue(database.db_add_maintenance_access_request(user, "+15550001111"))
+        self.assertFalse(database.db_add_maintenance_access_request(user))
+        pending = database.db_list_maintenance_access_requests()
+        self.assertEqual(len(pending), 1)
+        self.assertEqual(pending[0]["phone"], "+15550001111")
+        self.assertFalse(database.db_user_exists(user.id))
+
+        database.db_set_access_granted_message("تم السماح لك بالدخول")
+        self.assertEqual(database.db_get_access_granted_message(), "تم السماح لك بالدخول")
+        request = database.db_decide_maintenance_access(user.id, 777, True)
+        self.assertEqual(request["user_id"], user.id)
+        self.assertTrue(database.db_user_exists(user.id))
+        self.assertEqual(database.db_list_maintenance_access_requests(), [])
+        self.assertEqual(database.db_list_maintenance_access_requests("allowed")[0]["status"], "allowed")
+
     def test_vip_details_config_accepts_pretty_lines_without_changing_text(self):
         raw_config = json.loads(Path(config.CONFIG_FILE).read_text(encoding="utf-8"))
         detail_lines = raw_config["SUBSCRIPTIONS"]["VIP"]["details"]
