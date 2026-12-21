@@ -48,6 +48,7 @@ from database import (
     db_is_phone_confirmation_keyboard_pending,
     db_mark_phone_confirmation_keyboard_shown,
     db_set_maintenance_reply,
+    db_set_access_granted_message,
 )
 from handlers.admin import (
     handle_admin_callback,
@@ -840,6 +841,7 @@ async def _handle_broadcast_callback(
                 delete_after_minutes=minutes,
                 source_chat_id=source_chat_id,
                 source_message_id=source_message_id,
+                entities=flow.get("entities") or [],
             )
         except Exception:
             flow["sending"] = False
@@ -882,6 +884,7 @@ async def _handle_broadcast_callback(
                 delete_after_minutes=minutes,
                 source_chat_id=source_chat_id,
                 source_message_id=source_message_id,
+                entities=flow.get("entities") or [],
             ),
             update=update,
             name=f"broadcast-{broadcast_id}",
@@ -1407,6 +1410,20 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
     if not isinstance(text, str):
         text = ""
+    if user.id in ADMIN_IDS and context.user_data.get("admin_action") == "maintenance_access_message":
+        if not getattr(message, "text", None) or len(message.text) > 4000:
+            await message.reply_text("أرسل نصًا عاديًا لا يتجاوز 4000 حرف، أو عطّل الإشعار من الزر.")
+            return
+        entities = [entity.to_dict() for entity in (getattr(message, "entities", None) or [])]
+        await asyncio.to_thread(db_set_access_granted_message, message.text, entities)
+        context.user_data.pop("admin_action", None)
+        await message.reply_text(
+            "✅ تم حفظ رسالة الإشعار الاختيارية.",
+            reply_markup=InlineKeyboardMarkup(
+                [[InlineKeyboardButton("⚙️ إعدادات الصيانة", callback_data="adm_maintenance:menu")]]
+            ),
+        )
+        return
     if user.id in ADMIN_IDS and context.user_data.get("admin_action") == "maintenance_reply":
         if not getattr(message, "text", None):
             await message.reply_text("أرسل نصًا عاديًا مع التنسيق المطلوب، وليس مرفقًا.")
