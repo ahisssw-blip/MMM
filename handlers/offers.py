@@ -2874,23 +2874,95 @@ async def _replace_admin_current_card(
     state = context.user_data.get("offer_admin_prompt")
     if not state:
         return
+    chat_id = state["chat_id"]
+    message_id = state["message_id"]
+    content_kind = state.get("content_kind", "text")
     try:
-        await context.bot.edit_message_text(
-            chat_id=state["chat_id"],
-            message_id=state["message_id"],
+        if content_kind == "caption":
+            await context.bot.edit_message_caption(
+                chat_id=chat_id,
+                message_id=message_id,
+                caption=text,
+                reply_markup=keyboard,
+                parse_mode=parse_mode,
+            )
+        else:
+            await context.bot.edit_message_text(
+                chat_id=chat_id,
+                message_id=message_id,
+                text=text,
+                reply_markup=keyboard,
+                parse_mode=parse_mode,
+                disable_web_page_preview=True,
+            )
+        return
+    except BadRequest as exc:
+        if content_kind == "caption" or "there is no text in the message to edit" not in str(exc).lower():
+            logger.warning("Could not edit admin offer card", exc_info=True)
+            return
+
+    try:
+        await context.bot.edit_message_caption(
+            chat_id=chat_id,
+            message_id=message_id,
+            caption=text,
+            reply_markup=keyboard,
+            parse_mode=parse_mode,
+        )
+        state["content_kind"] = "caption"
+        return
+    except BadRequest as exc:
+        caption_error = str(exc).lower()
+        if not any(
+            marker in caption_error
+            for marker in (
+                "there is no media",
+                "there is no caption",
+                "message to edit not found",
+            )
+        ):
+            logger.warning("Could not edit admin offer card caption", exc_info=True)
+            return
+    except TelegramError:
+        logger.warning("Could not edit admin offer card caption", exc_info=True)
+        return
+
+    try:
+        replacement = await context.bot.send_message(
+            chat_id=chat_id,
             text=text,
             reply_markup=keyboard,
             parse_mode=parse_mode,
             disable_web_page_preview=True,
         )
     except TelegramError:
-        logger.warning("Could not edit admin offer card", exc_info=True)
+        logger.warning("Could not send replacement admin offer card", exc_info=True)
+        return
+
+    state["message_id"] = replacement.message_id
+    state["content_kind"] = "text"
+    try:
+        await context.bot.edit_message_reply_markup(
+            chat_id=chat_id,
+            message_id=message_id,
+            reply_markup=None,
+        )
+    except TelegramError as exc:
+        logger.info(
+            "Could not remove buttons from replaced admin offer card (%s)",
+            type(exc).__name__,
+        )
 
 
 async def remember_offer_admin_prompt(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     query = update.callback_query
     if query and query.message:
+        message = query.message
+        has_text = getattr(message, "text", None) is not None
+        has_caption = getattr(message, "caption", None) is not None
+        has_media = getattr(message, "effective_attachment", None) is not None
         context.user_data["offer_admin_prompt"] = {
-            "chat_id": query.message.chat_id,
-            "message_id": query.message.message_id,
+            "chat_id": message.chat_id,
+            "message_id": message.message_id,
+            "content_kind": "text" if has_text or not (has_caption or has_media) else "caption",
         }
