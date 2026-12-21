@@ -193,6 +193,57 @@ class BotIntegrationTests(unittest.TestCase):
             database.DEFAULT_MAINTENANCE_REPLY,
         )
 
+    def test_inactive_maintenance_notice_preserves_entities_and_resets_to_default(self):
+        self.assertEqual(
+            database.db_get_inactive_maintenance_message(),
+            {"text": database.DEFAULT_INACTIVE_MAINTENANCE_MESSAGE, "entities": []},
+        )
+        entities = [
+            {"type": "bold", "offset": 0, "length": 4},
+            {"type": "text_link", "offset": 0, "length": 4, "url": "https://example.com"},
+        ]
+        database.db_set_inactive_maintenance_message("تواصل", entities)
+        self.assertEqual(
+            database.db_get_inactive_maintenance_message(),
+            {"text": "تواصل", "entities": entities},
+        )
+        database.db_reset_inactive_maintenance_message()
+        self.assertEqual(
+            database.db_get_inactive_maintenance_message()["text"],
+            database.DEFAULT_INACTIVE_MAINTENANCE_MESSAGE,
+        )
+
+    def test_activity_touch_does_not_register_unknown_users(self):
+        user = FakeUser(90004, first_name="Active_User")
+        database.db_touch_user_activity(user)
+        self.assertFalse(database.db_user_exists(user.id))
+        self._add_test_user(user.id)
+        before = database.db_get_user_last_activity(user.id)["last_seen"]
+        database.db_touch_user_activity(user)
+        after = database.db_get_user_last_activity(user.id)["last_seen"]
+        self.assertGreaterEqual(after, before)
+
+    def test_inactive_access_request_can_be_reopened_after_prior_approval(self):
+        user = FakeUser(90005, first_name="Returning_User")
+        last_active = "2020-01-01T00:00:00+00:00"
+        self.assertTrue(database.db_add_maintenance_access_request(
+            user, request_type="inactive", last_active_at=last_active
+        ))
+        request = database.db_list_maintenance_access_requests("pending")[0]
+        self.assertEqual(request["request_type"], "inactive")
+        self.assertEqual(request["last_active_at"], last_active)
+        self.assertFalse(database.db_add_maintenance_access_request(
+            user, request_type="inactive", last_active_at=last_active
+        ))
+        self.assertIsNotNone(database.db_decide_maintenance_access(user.id, 777, True))
+        self.assertTrue(database.db_add_maintenance_access_request(
+            user, request_type="inactive", last_active_at=last_active
+        ))
+        self.assertEqual(
+            database.db_list_maintenance_access_requests("pending")[0]["request_type"],
+            "inactive",
+        )
+
     def test_maintenance_access_request_queue_and_approval(self):
         user = FakeUser(90002, first_name="Queue_User", username="queueuser")
         self.assertTrue(database.db_add_maintenance_access_request(user, "+15550001111"))
