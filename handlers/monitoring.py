@@ -27,6 +27,8 @@ logger = logging.getLogger(__name__)
 PAGE_SIZE = 7
 MAX_STORED_MESSAGE_LENGTH = 4000
 MESSAGE_TYPE_LABELS = {
+    "message": "رسالة أثناء الصيانة",
+    "command": "أمر أثناء الصيانة",
     "text": "نص",
     "forwarded": "رسالة معاد توجيهها",
     "photo": "صورة",
