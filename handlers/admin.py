@@ -894,7 +894,7 @@ def _maintenance_queue_view():
         name = escape(" ".join(filter(None, (item["first_name"], item["last_name"]))) or "بدون اسم")
         lines.append(
             f"\n\n<b>{name}</b> ({username})\nID: <code>{int(item['user_id'])}</code>\n"
-            f"أول محاولة: {escape(str(item['first_seen_at']))} UTC\n"
+            f"أول محاولة: {escape(_format_damascus_time(item['first_seen_at']))}\n"
             f"الهاتف: {escape(item['phone'] or 'غير متوفر')}"
         )
         rows.append([
