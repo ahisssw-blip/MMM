@@ -31,6 +31,7 @@ from handlers.common import (
     send_phone_confirmation,
 )
 from database import (
+    DEFAULT_MAINTENANCE_REPLY,
     db_get_stats,
     db_get_payments,
     db_count_payments,
@@ -84,6 +85,8 @@ from database import (
     db_set_monitoring_enabled,
     db_get_maintenance_mode,
     db_set_maintenance_mode,
+    db_get_maintenance_reply,
+    db_reset_maintenance_reply,
     db_get_users_with_phone,
 )
 from handlers.payment import (
@@ -858,6 +861,10 @@ def _maintenance_mode_view():
     for value, label in labels.items():
         prefix = "✅ " if value == mode else ""
         rows.append([InlineKeyboardButton(prefix + label, callback_data=f"adm_maintenance:set:{value}")])
+    custom_reply = db_get_maintenance_reply()["text"]
+    reply_preview = "مخصص" if custom_reply != DEFAULT_MAINTENANCE_REPLY else "الافتراضي"
+    rows.append([InlineKeyboardButton(f"✍️ تغيير رد الصيانة ({reply_preview})", callback_data="adm_maintenance:edit_reply")])
+    rows.append([InlineKeyboardButton("↩️ استعادة الرد الافتراضي", callback_data="adm_maintenance:default_reply")])
     rows.append([InlineKeyboardButton("🔙 أدوات الإدارة", callback_data="adm_section:tools")])
     return (
         f"🛠 <b>وضع الصيانة</b>\n\nالحالة الحالية: <b>{labels[mode]}</b>\n{descriptions[mode]}\n\n"
@@ -1962,6 +1969,27 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
     if data == "adm_maintenance:menu":
         text, keyboard = _maintenance_mode_view()
         await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
+        return
+    if data == "adm_maintenance:edit_reply":
+        context.user_data["admin_action"] = "maintenance_reply"
+        await query.edit_message_text(
+            "أرسل الآن نص رد الصيانة كما تريد ظهوره للمستخدم. استخدم أدوات تنسيق Telegram (عريض، مائل، روابط، وغيرها)؛ وسيُحفظ التنسيق كما أرسلته.\n\n"
+            "لإلغاء العملية، اضغط الزر أدناه.",
+            reply_markup=InlineKeyboardMarkup(
+                [[InlineKeyboardButton("إلغاء", callback_data="adm_maintenance:cancel_edit")]]
+            ),
+        )
+        return
+    if data == "adm_maintenance:cancel_edit":
+        context.user_data.pop("admin_action", None)
+        text, keyboard = _maintenance_mode_view()
+        await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
+        return
+    if data == "adm_maintenance:default_reply":
+        db_reset_maintenance_reply()
+        text, keyboard = _maintenance_mode_view()
+        await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
+        await query.answer("تم استعادة رد الصيانة الافتراضي.")
         return
     if data.startswith("adm_maintenance:set:"):
         mode = data.rsplit(":", 1)[-1]
