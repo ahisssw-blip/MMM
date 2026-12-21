@@ -876,8 +876,6 @@ def _maintenance_mode_view():
     ]
     pending_requests = len(db_list_maintenance_access_requests("pending"))
     rows.append([InlineKeyboardButton(f"⏳ طلبات الوصول ({pending_requests})", callback_data="adm_maintenance:queue")])
-    access_notice = "مفعّلة" if db_get_access_granted_message().get("text") else "معطّلة"
-    rows.append([InlineKeyboardButton(f"📨 رسالة السماح ({access_notice})", callback_data="adm_maintenance:edit_access_message")])
     rows.append([InlineKeyboardButton("🧰 أدوات الإدارة", callback_data="adm_section:tools")])
     return (
         f"🛠 <b>وضع الصيانة</b>\n\nالحالة الحالية: <b>{labels[mode]}</b>\n{descriptions[mode]}\n\n"
@@ -906,9 +904,11 @@ def _maintenance_messages_view():
     reply_preview = "مخصص" if custom_reply != DEFAULT_MAINTENANCE_REPLY else "الافتراضي"
     inactive_text = db_get_inactive_maintenance_message()["text"]
     inactive_preview = "مخصص" if inactive_text != DEFAULT_INACTIVE_MAINTENANCE_MESSAGE else "الافتراضي"
+    access_notice = "مفعّلة" if db_get_access_granted_message().get("text") else "معطّلة"
     rows = [
         [InlineKeyboardButton(f"✍️ تعديل رد الصيانة ({reply_preview})", callback_data="adm_maintenance:edit_reply")],
         [InlineKeyboardButton(f"♻️ تعديل رسالة إعادة التنشيط ({inactive_preview})", callback_data="adm_maintenance:edit_inactive_message")],
+        [InlineKeyboardButton(f"📨 رسالة السماح ({access_notice})", callback_data="adm_maintenance:edit_access_message")],
         [InlineKeyboardButton("🔙 رجوع إلى وضع الصيانة", callback_data="adm_maintenance:menu")],
     ]
     return "✍️ <b>إعداد رسائل الصيانة</b>\nاختر الرسالة التي تريد تعديلها:", InlineKeyboardMarkup(rows)
@@ -2093,28 +2093,20 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
                 logger.info("Could not remove old maintenance notice for user_id=%s", target_id)
             finally:
                 db_clear_maintenance_reply_message_id(target_id)
+        # The same optional, formatted message is used for first-time approval and reactivation.
         notification = db_get_access_granted_message()
         if notification.get("text"):
             try:
-                entities = [
-                    MessageEntity.de_json(item, context.bot)
-                    for item in notification.get("entities", [])
-                ]
                 await context.bot.send_message(
                     chat_id=target_id,
                     text=notification["text"],
-                    entities=entities or None,
+                    entities=[
+                        MessageEntity.de_json(item, context.bot)
+                        for item in notification.get("entities", [])
+                    ] or None,
                 )
             except TelegramError:
                 logger.info("Could not send access-granted notice to user_id=%s", target_id, exc_info=True)
-        elif is_reactivation:
-            try:
-                await context.bot.send_message(
-                    chat_id=target_id,
-                    text="✅ تمت إعادة تنشيط حسابك. يمكنك استخدام البوت الآن.",
-                )
-            except TelegramError:
-                logger.info("Could not send reactivation confirmation to user_id=%s", target_id)
         await query.answer(
             "تمت إعادة تنشيط المستخدم." if is_reactivation
             else "تم السماح للمستخدم؛ أصبح مسجلًا في البوت."
@@ -2128,21 +2120,21 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
         context.user_data["admin_action"] = "maintenance_access_message"
         current = db_get_access_granted_message()
         prompt = (
-            "أرسل رسالة الإشعار الاختيارية التي ستصل للمستخدم بعد السماح له."
-            if not current.get("text") else f"رسالة الإشعار الحالية:\n{escape(current['text'])}\n\nأرسل النص الجديد مع تنسيقه من أدوات Telegram."
+            "أرسل رسالة السماح الاختيارية. عند ضبطها ستصل الرسالة نفسها بعد موافقة المشرف على طلب السماح الأولي أو إعادة تنشيط الحساب."
+            if not current.get("text") else f"رسالة السماح الحالية (تُرسل بعد السماح الأولي وإعادة التنشيط):\n{escape(current['text'])}\n\nأرسل النص الجديد مع تنسيقه من أدوات Telegram."
         )
         await query.edit_message_text(
             prompt,
             reply_markup=InlineKeyboardMarkup([
                 [InlineKeyboardButton("تعطيل رسالة الإشعار", callback_data="adm_maintenance:clear_access_message")],
-                [InlineKeyboardButton("إلغاء", callback_data="adm_maintenance:cancel_edit")],
+                [InlineKeyboardButton("إلغاء", callback_data="adm_maintenance:cancel_message_edit")],
             ]),
         )
         return
     if data == "adm_maintenance:clear_access_message":
         db_set_access_granted_message("")
         context.user_data.pop("admin_action", None)
-        text, keyboard = _maintenance_mode_view()
+        text, keyboard = _maintenance_messages_view()
         await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
         await query.answer("تم تعطيل رسالة الإشعار.")
         return
