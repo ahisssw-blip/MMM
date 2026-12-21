@@ -3350,6 +3350,11 @@ class BotIntegrationTests(unittest.TestCase):
             async def get_me(self, **kwargs):
                 return SimpleNamespace(id=42)
 
+        class HealthMessage(FakeMessage):
+            async def reply_text(self, text, **kwargs):
+                self.progress_message = await super().reply_text(text, **kwargs)
+                return self.progress_message
+
         class HealthJobQueue:
             def __init__(self, names):
                 self.scheduler = SimpleNamespace(running=True)
@@ -3378,20 +3383,35 @@ class BotIntegrationTests(unittest.TestCase):
 
         with patch("handlers.healthcheck.validate_config"):
             checks = asyncio.run(collect_health_checks(application))
-            admin_message = FakeMessage()
+            admin_message = HealthMessage()
             admin_update = SimpleNamespace(
                 effective_user=FakeUser(777), effective_message=admin_message
             )
-            asyncio.run(
-                cmd_healthcheck(
-                    admin_update,
-                    SimpleNamespace(application=application),
+
+            async def collect_after_progress(app):
+                self.assertEqual(
+                    admin_message.replies[0][0],
+                    "⏳ جارٍ فحص حالة البوت، يرجى الانتظار...",
                 )
-            )
+                return checks
+
+            with patch(
+                "handlers.healthcheck.collect_health_checks",
+                new=collect_after_progress,
+            ):
+                asyncio.run(
+                    cmd_healthcheck(
+                        admin_update,
+                        SimpleNamespace(application=application),
+                    )
+                )
             asyncio.run(startup_healthcheck_job(SimpleNamespace(application=application)))
 
         self.assertTrue(all(ok for _, ok, _ in checks), checks)
-        self.assertIn("نجحت الفحوص الأساسية كلها (6)", admin_message.replies[0][0])
+        self.assertIn(
+            "نجحت الفحوص الأساسية كلها (6)",
+            admin_message.progress_message.edits[0][0],
+        )
         self.assertEqual([chat_id for chat_id, _ in bot.sent], [777])
 
         job_queue._jobs.pop()
