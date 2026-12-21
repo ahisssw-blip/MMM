@@ -349,6 +349,11 @@ def init_db() -> None:
                 decided_by INTEGER,
                 decided_at TEXT
             );
+            CREATE TABLE IF NOT EXISTS maintenance_reply_messages (
+                user_id INTEGER PRIMARY KEY,
+                message_id INTEGER NOT NULL,
+                updated_at TEXT NOT NULL
+            );
             CREATE INDEX IF NOT EXISTS idx_maintenance_requests_status
                 ON maintenance_access_requests(status,first_seen_at DESC);
             CREATE TABLE IF NOT EXISTS background_jobs (
@@ -1176,6 +1181,41 @@ def db_user_exists(user_id: int) -> bool:
         return get_db().execute(
             "SELECT 1 FROM users WHERE user_id=? LIMIT 1", (int(user_id),)
         ).fetchone() is not None
+
+
+def db_get_maintenance_reply_message_id(user_id: int) -> int | None:
+    """Return the latest replaceable maintenance reply ID for a user, if present."""
+    with db_lock:
+        row = get_db().execute(
+            "SELECT message_id FROM maintenance_reply_messages WHERE user_id=?",
+            (int(user_id),),
+        ).fetchone()
+    return int(row[0]) if row else None
+
+
+def db_set_maintenance_reply_message_id(user_id: int, message_id: int) -> None:
+    """Persist the latest maintenance reply message ID for replacement next time."""
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    with db_lock:
+        conn = get_db()
+        conn.execute(
+            """INSERT INTO maintenance_reply_messages(user_id,message_id,updated_at)
+               VALUES (?,?,?)
+               ON CONFLICT(user_id) DO UPDATE SET
+                   message_id=excluded.message_id,updated_at=excluded.updated_at""",
+            (int(user_id), int(message_id), now),
+        )
+        conn.commit()
+
+
+def db_clear_maintenance_reply_message_id(user_id: int) -> None:
+    """Forget a maintenance response that was deleted or is no longer replaceable."""
+    with db_lock:
+        conn = get_db()
+        conn.execute(
+            "DELETE FROM maintenance_reply_messages WHERE user_id=?", (int(user_id),)
+        )
+        conn.commit()
 
 
 def db_get_maintenance_mode() -> str:
