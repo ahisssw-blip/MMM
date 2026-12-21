@@ -47,6 +47,7 @@ from database import (
     db_clear_phone_confirmation_keyboard,
     db_is_phone_confirmation_keyboard_pending,
     db_mark_phone_confirmation_keyboard_shown,
+    db_set_maintenance_reply,
 )
 from handlers.admin import (
     handle_admin_callback,
@@ -1406,6 +1407,26 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
     if not isinstance(text, str):
         text = ""
+    if user.id in ADMIN_IDS and context.user_data.get("admin_action") == "maintenance_reply":
+        if not getattr(message, "text", None):
+            await message.reply_text("أرسل نصًا عاديًا مع التنسيق المطلوب، وليس مرفقًا.")
+            return
+        entities = [entity.to_dict() for entity in (getattr(message, "entities", None) or [])]
+        try:
+            await asyncio.to_thread(db_set_maintenance_reply, message.text, entities)
+        except ValueError:
+            await message.reply_text(
+                "تعذر حفظ الرد؛ تأكد أنه غير فارغ ولا يتجاوز 4000 حرف. أرسل الرد مجددًا أو ألغِ العملية."
+            )
+            return
+        context.user_data.pop("admin_action", None)
+        await message.reply_text(
+            "✅ تم حفظ رد الصيانة مع تنسيقه. سيظهر بهذا التنسيق للمستخدمين المحجوبين.",
+            reply_markup=InlineKeyboardMarkup(
+                [[InlineKeyboardButton("⚙️ إعدادات الصيانة", callback_data="adm_maintenance:menu")]]
+            ),
+        )
+        return
     if (
         cancelled_phone_prompt
         and user.id not in ADMIN_IDS
