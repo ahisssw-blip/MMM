@@ -12,7 +12,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 import config
-from telegram.error import BadRequest, NetworkError
+from telegram.error import BadRequest, Forbidden, NetworkError
 
 # Use a disposable path before importing modules that load configuration.
 os.environ.setdefault("BOT_DATABASE_PATH", str(Path(tempfile.gettempdir()) / "unused-bot-test.db"))
@@ -2525,6 +2525,51 @@ class BotIntegrationTests(unittest.TestCase):
         self.assertEqual(context.bot.edited[-1][2], current)
         self.assertIs(context.bot.edited[-1][3]["reply_markup"], keyboard)
 
+    def test_offer_admin_card_edits_caption_for_media_message(self):
+        from handlers.offers import _replace_admin_current_card
+
+        class MediaCardBot(FakeBot):
+            async def edit_message_text(self, **kwargs):
+                raise BadRequest("There is no text in the message to edit")
+
+            async def edit_message_caption(self, **kwargs):
+                self.caption_edit = kwargs
+
+        bot = MediaCardBot()
+        state = {"chat_id": 777, "message_id": 501}
+        context = SimpleNamespace(user_data={"offer_admin_prompt": state}, bot=bot)
+        asyncio.run(_replace_admin_current_card(context, 777, "تحديث بطاقة الإدارة"))
+
+        self.assertEqual(bot.caption_edit["caption"], "تحديث بطاقة الإدارة")
+        self.assertEqual(state["content_kind"], "caption")
+
+    def test_offer_admin_card_replaces_non_media_message_without_text(self):
+        from handlers.offers import _replace_admin_current_card
+
+        class PlainCardBot(FakeBot):
+            def __init__(self):
+                super().__init__()
+                self.markup_edits = []
+
+            async def edit_message_text(self, **kwargs):
+                raise BadRequest("There is no text in the message to edit")
+
+            async def edit_message_caption(self, **kwargs):
+                raise BadRequest("There is no media in the message to edit")
+
+            async def edit_message_reply_markup(self, **kwargs):
+                self.markup_edits.append(kwargs)
+
+        bot = PlainCardBot()
+        state = {"chat_id": 777, "message_id": 501}
+        context = SimpleNamespace(user_data={"offer_admin_prompt": state}, bot=bot)
+        asyncio.run(_replace_admin_current_card(context, 777, "بطاقة إدارية جديدة"))
+
+        self.assertEqual(bot.sent[0][1]["text"], "بطاقة إدارية جديدة")
+        self.assertEqual(state["message_id"], 7001)
+        self.assertEqual(state["content_kind"], "text")
+        self.assertIsNone(bot.markup_edits[0]["reply_markup"])
+
     def test_offer_admin_back_buttons_follow_explicit_hierarchy(self):
         from handlers.offers import (
             _offer_admin_home,
@@ -3903,6 +3948,12 @@ class SubscriptionFeatureTests(unittest.TestCase):
         asyncio.run(main.global_error_handler(None, context))
         self.assertEqual(bot.sent, [])
 
+    def test_global_error_handler_does_not_report_user_blocked_bot(self):
+        bot = FakeBot()
+        context = SimpleNamespace(error=Forbidden("bot was blocked by the user"), bot=bot)
+        asyncio.run(main.global_error_handler(None, context))
+        self.assertEqual(bot.sent, [])
+
     def test_global_error_handler_does_not_report_telegram_network_failure(self):
         bot = FakeBot()
         context = SimpleNamespace(error=NetworkError("network unavailable"), bot=bot)
@@ -4293,6 +4344,34 @@ class SubscriptionFeatureTests(unittest.TestCase):
         self.assertIsInstance(bot.sent[0][1]["reply_markup"], ReplyKeyboardRemove)
         self.assertEqual(bot.deleted, [(user.id, 7001)])
         self.assertIs(bot.sent[1][1]["reply_markup"], inline_markup)
+
+    def test_blocked_user_does_not_trigger_keyboard_or_reply_retries(self):
+        from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+        from handlers.common import (
+            begin_phone_keyboard_removal_update,
+            finish_phone_keyboard_removal_update,
+            install_phone_keyboard_removal_middleware,
+            mark_phone_keyboard_removal_target,
+        )
+
+        user = FakeUser(8187)
+        bot = FakeBot(forbidden_ids=(user.id,))
+        install_phone_keyboard_removal_middleware(bot)
+        markup = InlineKeyboardMarkup(
+            [[InlineKeyboardButton("متابعة", callback_data="continue")]]
+        )
+
+        async def send_reply():
+            token = begin_phone_keyboard_removal_update()
+            mark_phone_keyboard_removal_target(user.id)
+            try:
+                await bot.send_message(chat_id=user.id, text="رد", reply_markup=markup)
+            finally:
+                await finish_phone_keyboard_removal_update(bot, token)
+
+        with self.assertRaises(Forbidden):
+            asyncio.run(send_reply())
+        self.assertEqual(len(bot.sent), 1)
 
     def test_any_message_during_phone_wait_cancels_and_hides_keyboard(self):
         from handlers.user import cancel_phone_confirmation_on_interaction
