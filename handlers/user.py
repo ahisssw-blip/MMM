@@ -1419,9 +1419,9 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await asyncio.to_thread(db_set_access_granted_message, message.text, entities)
         context.user_data.pop("admin_action", None)
         await message.reply_text(
-            "✅ تم حفظ رسالة الإشعار الاختيارية.",
+            "✅ تم حفظ رسالة السماح. ستصل الرسالة نفسها بعد السماح الأولي وإعادة التنشيط.",
             reply_markup=InlineKeyboardMarkup(
-                [[InlineKeyboardButton("⚙️ إعدادات الصيانة", callback_data="adm_maintenance:menu")]]
+                [[InlineKeyboardButton("✍️ إعداد رسائل الصيانة", callback_data="adm_maintenance:messages")]]
             ),
         )
         return
