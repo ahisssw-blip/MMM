@@ -82,6 +82,8 @@ from database import (
     db_count_gift_codes,
     db_get_monitoring_enabled,
     db_set_monitoring_enabled,
+    db_get_maintenance_mode,
+    db_set_maintenance_mode,
     db_get_users_with_phone,
 )
 from handlers.payment import (
@@ -818,6 +820,10 @@ async def _admin_section_view(section: str, user_id: int):
             "الأدوات التشغيلية والإجراءات الأقل استخداماً:",
             [
                 (
+                    f"🛠 وضع الصيانة الحالي: { {'off': 'متوقف', 'existing_only': 'المستخدمون السابقون فقط', 'admins_only': 'الجميع عدا المشرفين'}.get(db_get_maintenance_mode(), 'متوقف') }",
+                    "adm_maintenance:menu",
+                ),
+                (
                     f"👁 وضع المراقبة: {'مفعّل' if db_get_monitoring_enabled() else 'معطّل'}",
                     "adm_monitoring:toggle",
                 ),
@@ -834,6 +840,30 @@ async def _admin_section_view(section: str, user_id: int):
         rows.append([InlineKeyboardButton("إدارة القنوات والصلاحيات", callback_data="pub:menu")])
     rows.append([InlineKeyboardButton("🔙 رجوع", callback_data="adm_back")])
     return f"{title}\n\n{description}", InlineKeyboardMarkup(rows)
+
+
+def _maintenance_mode_view():
+    labels = {
+        "off": "متوقف",
+        "existing_only": "المستخدمون المسجلون سابقًا فقط",
+        "admins_only": "الجميع عدا المشرفين",
+    }
+    mode = db_get_maintenance_mode()
+    descriptions = {
+        "off": "البوت يعمل بصورة طبيعية.",
+        "existing_only": "المستخدمون المسجلون قبل تفعيل الصيانة يستطيعون استخدام البوت؛ المستخدم الجديد تصله رسالة الصيانة.",
+        "admins_only": "تُحجب وظائف البوت عن جميع المستخدمين غير المشرفين.",
+    }
+    rows = []
+    for value, label in labels.items():
+        prefix = "✅ " if value == mode else ""
+        rows.append([InlineKeyboardButton(prefix + label, callback_data=f"adm_maintenance:set:{value}")])
+    rows.append([InlineKeyboardButton("🔙 أدوات الإدارة", callback_data="adm_section:tools")])
+    return (
+        f"🛠 <b>وضع الصيانة</b>\n\nالحالة الحالية: <b>{labels[mode]}</b>\n{descriptions[mode]}\n\n"
+        "كل رسالة من مستخدم محجوب تُحفظ في سجل الرسائل المراقبة. الرسائل العادية يُجاب عنها مرة كل دقيقة، والأوامر فورًا.",
+        InlineKeyboardMarkup(rows),
+    )
 
 
 def _users_export_options_view() -> tuple[str, InlineKeyboardMarkup]:
@@ -1928,6 +1958,20 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
     data = query.data
     if update.effective_user.id not in ADMIN_IDS:
         logger.warning("Rejected admin callback from user_id=%s", update.effective_user.id)
+        return
+    if data == "adm_maintenance:menu":
+        text, keyboard = _maintenance_mode_view()
+        await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
+        return
+    if data.startswith("adm_maintenance:set:"):
+        mode = data.rsplit(":", 1)[-1]
+        if mode not in {"off", "existing_only", "admins_only"}:
+            await query.answer("خيار الصيانة غير معروف.", show_alert=True)
+            return
+        db_set_maintenance_mode(mode)
+        text, keyboard = _maintenance_mode_view()
+        await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
+        await query.answer("تم تحديث وضع الصيانة.")
         return
     message = query.message
     if data.startswith("adm_ich:"):
