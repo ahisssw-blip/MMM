@@ -91,6 +91,7 @@ from database import (
     db_reset_maintenance_reply,
     db_list_maintenance_access_requests,
     db_decide_maintenance_access,
+    db_allow_all_maintenance_access_requests,
     db_get_access_granted_message,
     db_set_access_granted_message,
     db_get_inactive_maintenance_message,
@@ -918,12 +919,16 @@ def _maintenance_queue_view():
     requests = db_list_maintenance_access_requests("pending")
     rows = []
     lines = [f"⏳ <b>قائمة انتظار السماح</b> — {len(requests)} طلبًا"]
+    if requests:
+        rows.append([InlineKeyboardButton("✅ السماح للجميع", callback_data="adm_maintenance:queue_allow_all")])
     for item in requests[:20]:
         username = f"@{escape(item['username'])}" if item["username"] else "بدون يوزرنيم"
         name = escape(" ".join(filter(None, (item["first_name"], item["last_name"]))) or "بدون اسم")
+        request_kind = "إعادة تنشيط" if item.get("request_type") == "inactive" else "طلب استخدام جديد"
         lines.append(
-            f"\n\n<b>{name}</b> ({username})\nID: <code>{int(item['user_id'])}</code>\n"
-            f"أول طلب: {escape(_format_damascus_time(item['first_seen_at']))}\n"
+            f"\n\n<b>{name}</b> ({username})\nنوع الطلب: {request_kind}\n"
+            f"ID: <code>{int(item['user_id'])}</code>\n"
+            f"تاريخ الطلب: {escape(_format_damascus_time(item['first_seen_at']))}\n"
             + (
                 f"آخر نشاط مسجل: {escape(_format_damascus_time(item['last_active_at']))}\n"
                 if item.get("request_type") == "inactive" and item.get("last_active_at")
@@ -2056,6 +2061,52 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
         text, keyboard = _maintenance_queue_view()
         await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
         return
+    if data == "adm_maintenance:queue_allow_all":
+        count = len(db_list_maintenance_access_requests("pending"))
+        if not count:
+            text, keyboard = _maintenance_queue_view()
+            await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
+            await query.answer("لا توجد طلبات معلقة.")
+            return
+        await query.edit_message_text(
+            f"⚠️ <b>تأكيد السماح لجميع الطلبات المعلقة</b>\n\nسيتم اعتماد {count} مستخدمًا دفعة واحدة. هل تريد المتابعة؟",
+            reply_markup=InlineKeyboardMarkup([
+                [InlineKeyboardButton("✅ نعم، اسمح للجميع", callback_data="adm_maintenance:queue_allow_all_confirm")],
+                [InlineKeyboardButton("إلغاء والعودة للقائمة", callback_data="adm_maintenance:queue")],
+            ]),
+            parse_mode=ParseMode.HTML,
+        )
+        return
+    if data == "adm_maintenance:queue_allow_all_confirm":
+        approved = db_allow_all_maintenance_access_requests(update.effective_user.id)
+        notification = db_get_access_granted_message()
+        for request_item in approved:
+            previous_reply_id = db_get_maintenance_reply_message_id(int(request_item["user_id"]))
+            if previous_reply_id is not None:
+                try:
+                    await context.bot.delete_message(
+                        chat_id=int(request_item["user_id"]), message_id=previous_reply_id
+                    )
+                except TelegramError:
+                    logger.info("Could not remove old maintenance notice for user_id=%s", request_item["user_id"])
+                finally:
+                    db_clear_maintenance_reply_message_id(int(request_item["user_id"]))
+            if request_item.get("request_type") != "inactive" and notification.get("text"):
+                try:
+                    await context.bot.send_message(
+                        chat_id=int(request_item["user_id"]),
+                        text=notification["text"],
+                        entities=[
+                            MessageEntity.de_json(item, context.bot)
+                            for item in notification.get("entities", [])
+                        ] or None,
+                    )
+                except TelegramError:
+                    logger.info("Could not send access notice to user_id=%s", request_item["user_id"], exc_info=True)
+        text, keyboard = _maintenance_queue_view()
+        await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
+        await query.answer(f"تم السماح لـ {len(approved)} مستخدمًا.")
+        return
     if data.startswith(("adm_maintenance:keep:", "adm_maintenance:queue_keep:")):
         queue_action = data.startswith("adm_maintenance:queue_keep:")
         try:
@@ -2105,7 +2156,7 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
                 db_clear_maintenance_reply_message_id(target_id)
         # The same optional, formatted message is used for first-time approval and reactivation.
         notification = db_get_access_granted_message()
-        if notification.get("text"):
+        if request.get("request_type") != "inactive" and notification.get("text"):
             try:
                 await context.bot.send_message(
                     chat_id=target_id,
