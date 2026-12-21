@@ -1154,6 +1154,43 @@ def db_upsert_user(user: Any) -> bool:
         return is_new
 
 
+def db_user_exists(user_id: int) -> bool:
+    """Return whether a user was registered before the current update."""
+    with db_lock:
+        return get_db().execute(
+            "SELECT 1 FROM users WHERE user_id=? LIMIT 1", (int(user_id),)
+        ).fetchone() is not None
+
+
+def db_get_maintenance_mode() -> str:
+    """Return the configured maintenance mode, defaulting safely to off."""
+    with db_lock:
+        row = get_db().execute(
+            "SELECT setting_value FROM bot_settings WHERE setting_key='maintenance_mode'"
+        ).fetchone()
+        value = str(row[0]).strip() if row else "off"
+        return value if value in {"off", "existing_only", "admins_only"} else "off"
+
+
+def db_set_maintenance_mode(mode: str) -> str:
+    """Persist a validated maintenance mode."""
+    mode = str(mode or "").strip()
+    if mode not in {"off", "existing_only", "admins_only"}:
+        raise ValueError("Unsupported maintenance mode")
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    with db_lock:
+        conn = get_db()
+        conn.execute(
+            """INSERT INTO bot_settings(setting_key,setting_value,updated_at)
+               VALUES ('maintenance_mode',?,?)
+               ON CONFLICT(setting_key) DO UPDATE SET
+                   setting_value=excluded.setting_value,updated_at=excluded.updated_at""",
+            (mode, now),
+        )
+        conn.commit()
+    return mode
+
+
 def db_record_channel_membership_event(
     user_id: int,
     chat_id: int,
