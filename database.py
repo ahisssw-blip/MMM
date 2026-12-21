@@ -554,6 +554,7 @@ def init_db() -> None:
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 admin_id INTEGER,
                 message TEXT,
+                entities_json TEXT NOT NULL DEFAULT '[]',
                 target TEXT,
                 sent_count INTEGER DEFAULT 0,
                 fail_count INTEGER DEFAULT 0,
@@ -955,6 +956,7 @@ def init_db() -> None:
             ("delete_after_minutes", "INTEGER DEFAULT 0"),
             ("source_chat_id", "INTEGER"),
             ("source_message_id", "INTEGER"),
+            ("entities_json", "TEXT NOT NULL DEFAULT '[]'"),
         ):
             _ensure_column(conn, "broadcast_log", column, declaration)
         conn.execute("CREATE INDEX IF NOT EXISTS idx_payments_status ON payments(status)")
@@ -1257,16 +1259,25 @@ def db_reset_maintenance_reply() -> None:
         conn.commit()
 
 
-def db_get_access_granted_message() -> str:
-    """Return the optional notification sent to users approved during maintenance."""
+def db_get_access_granted_message() -> dict[str, Any]:
+    """Return optional approval notification text and Telegram formatting entities."""
     with db_lock:
         row = get_db().execute(
             "SELECT setting_value FROM bot_settings WHERE setting_key='maintenance_access_message'"
         ).fetchone()
-    return str(row[0]) if row else ""
+    if row is None:
+        return {"text": "", "entities": []}
+    try:
+        value = json.loads(str(row[0]))
+        if isinstance(value, dict) and isinstance(value.get("entities", []), list):
+            return {"text": str(value.get("text") or ""), "entities": value.get("entities", [])}
+    except (TypeError, ValueError, json.JSONDecodeError):
+        pass
+    # Backward compatibility for the previous plain-text setting.
+    return {"text": str(row[0]), "entities": []}
 
 
-def db_set_access_granted_message(text: str) -> None:
+def db_set_access_granted_message(text: str, entities: list[dict[str, Any]] | None = None) -> None:
     text = str(text or "")[:4000]
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
     with db_lock:
@@ -1279,7 +1290,7 @@ def db_set_access_granted_message(text: str) -> None:
                    VALUES ('maintenance_access_message',?,?)
                    ON CONFLICT(setting_key) DO UPDATE SET
                        setting_value=excluded.setting_value,updated_at=excluded.updated_at""",
-                (text, now),
+                (json.dumps({"text": text, "entities": list(entities or [])}, ensure_ascii=False), now),
             )
         conn.commit()
 
@@ -2930,6 +2941,7 @@ def db_create_broadcast(
     delete_after_minutes: int = 0,
     source_chat_id: int | None = None,
     source_message_id: int | None = None,
+    entities: list[dict[str, Any]] | None = None,
 ) -> int:
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
     with db_lock:
@@ -2937,14 +2949,15 @@ def db_create_broadcast(
         cursor = conn.execute(
             """
             INSERT INTO broadcast_log
-                (admin_id, message, target, sent_count, fail_count,
+                (admin_id, message, entities_json, target, sent_count, fail_count,
                  created_at, targets_json, last_index, status,
                  delete_after_minutes, source_chat_id, source_message_id)
-            VALUES (?, ?, 'all', 0, 0, ?, ?, 0, 'running', ?, ?, ?)
+            VALUES (?, ?, ?, 'all', 0, 0, ?, ?, 0, 'running', ?, ?, ?)
             """,
             (
                 admin_id,
                 message,
+                json.dumps(list(entities or []), ensure_ascii=False),
                 now,
                 json.dumps(targets),
                 delete_after_minutes,
