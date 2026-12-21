@@ -915,13 +915,17 @@ def _maintenance_messages_view():
     return "✍️ <b>إعداد رسائل الصيانة</b>\nاختر الرسالة التي تريد تعديلها:", InlineKeyboardMarkup(rows)
 
 
-def _maintenance_queue_view():
+def _maintenance_queue_view(page: int = 0):
     requests = db_list_maintenance_access_requests("pending")
+    page_size = 5
+    page_count = max(1, (len(requests) + page_size - 1) // page_size)
+    page = max(0, min(int(page), page_count - 1))
+    page_requests = requests[page * page_size:(page + 1) * page_size]
     rows = []
-    lines = [f"⏳ <b>قائمة انتظار السماح</b> — {len(requests)} طلبًا"]
+    lines = [f"⏳ <b>قائمة طلبات الوصول</b> — {len(requests)} طلبًا"]
     if requests:
         rows.append([InlineKeyboardButton("✅ السماح للجميع", callback_data="adm_maintenance:queue_allow_all")])
-    for item in requests[:20]:
+    for item in page_requests:
         username = f"@{escape(item['username'])}" if item["username"] else "بدون يوزرنيم"
         name = escape(" ".join(filter(None, (item["first_name"], item["last_name"]))) or "بدون اسم")
         request_kind = "إعادة تنشيط" if item.get("request_type") == "inactive" else "طلب استخدام جديد"
@@ -940,14 +944,39 @@ def _maintenance_queue_view():
         rows.append([
             InlineKeyboardButton(
                 f"✅ {'إعادة التنشيط' if inactive else 'السماح'} {int(item['user_id'])}",
-                callback_data=f"adm_maintenance:queue_{'reactivate' if inactive else 'allow'}:{int(item['user_id'])}",
+                callback_data=f"adm_maintenance:queue_{'reactivate' if inactive else 'allow'}:{int(item['user_id'])}:{page}",
             ),
-            InlineKeyboardButton("⏳ إبقاء بالانتظار", callback_data=f"adm_maintenance:queue_keep:{int(item['user_id'])}"),
+            InlineKeyboardButton("⏳ إبقاء بالانتظار", callback_data=f"adm_maintenance:queue_keep:{int(item['user_id'])}:{page}"),
         ])
-    if len(requests) > 20:
-        lines.append("\nتُعرض أول 20 حالة فقط؛ بقية الطلبات تبقى محفوظة في القائمة.")
     if not requests:
         lines.append("\nلا توجد طلبات معلقة.")
+    lines.append(f"\n\nالصفحة <b>{page + 1}</b> من <b>{page_count}</b>")
+    if page_count > 1:
+        nav = []
+        if page > 0:
+            nav.append(InlineKeyboardButton("⬅️ السابق", callback_data=f"adm_maintenance:queue_page:{page - 1}"))
+        if page + 1 < page_count:
+            nav.append(InlineKeyboardButton("التالي ➡️", callback_data=f"adm_maintenance:queue_page:{page + 1}"))
+        rows.append(nav)
+
+        if page_count <= 8:
+            visible = [(str(index + 1), index) for index in range(page_count)]
+        elif page < 3:
+            visible = [(str(index + 1), index) for index in range(4)]
+            visible += [("…", 4), (str(page_count), page_count - 1)]
+        elif page >= page_count - 3:
+            visible = [("1", 0), ("…", max(1, page_count - 5))]
+            visible += [(str(index + 1), index) for index in range(page_count - 4, page_count)]
+        else:
+            visible = [("1", 0), ("…", page - 2)]
+            visible += [(str(index + 1), index) for index in (page - 1, page, page + 1)]
+            visible += [("…", page + 2), (str(page_count), page_count - 1)]
+        page_buttons = []
+        for label, index in visible:
+            if label != "…" and index == page:
+                label = f"✅ {label}"
+            page_buttons.append(InlineKeyboardButton(label, callback_data=f"adm_maintenance:queue_page:{index}"))
+        rows.append(page_buttons)
     rows.append([InlineKeyboardButton("🔙 إعدادات الصيانة", callback_data="adm_maintenance:menu")])
     return "".join(lines), InlineKeyboardMarkup(rows)
 
@@ -2061,6 +2090,15 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
         text, keyboard = _maintenance_queue_view()
         await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
         return
+    if data.startswith("adm_maintenance:queue_page:"):
+        try:
+            page = max(0, int(data.rsplit(":", 1)[1]))
+        except ValueError:
+            await query.answer("رقم الصفحة غير صالح.", show_alert=True)
+            return
+        text, keyboard = _maintenance_queue_view(page)
+        await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
+        return
     if data == "adm_maintenance:queue_allow_all":
         count = len(db_list_maintenance_access_requests("pending"))
         if not count:
@@ -2110,7 +2148,9 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
     if data.startswith(("adm_maintenance:keep:", "adm_maintenance:queue_keep:")):
         queue_action = data.startswith("adm_maintenance:queue_keep:")
         try:
-            target_id = int(data.rsplit(":", 1)[-1])
+            parts = data.split(":")
+            target_id = int(parts[-2]) if queue_action and len(parts) >= 4 else int(parts[-1])
+            page = max(0, int(parts[-1])) if queue_action and len(parts) >= 4 else 0
         except ValueError:
             await query.answer("معرّف المستخدم غير صالح.", show_alert=True)
             return
@@ -2121,7 +2161,7 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
             await query.answer("المستخدم ليس في قائمة الانتظار.", show_alert=True)
             return
         if queue_action:
-            text, keyboard = _maintenance_queue_view()
+            text, keyboard = _maintenance_queue_view(page)
             await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
         else:
             pending_count = len(db_list_maintenance_access_requests("pending"))
@@ -2138,7 +2178,9 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
         queue_action = data.startswith("adm_maintenance:queue_")
         is_reactivation = data.startswith(("adm_maintenance:reactivate:", "adm_maintenance:queue_reactivate:"))
         try:
-            target_id = int(data.rsplit(":", 1)[-1])
+            parts = data.split(":")
+            target_id = int(parts[-2]) if queue_action and len(parts) >= 4 else int(parts[-1])
+            page = max(0, int(parts[-1])) if queue_action and len(parts) >= 4 else 0
         except ValueError:
             await query.answer("معرّف المستخدم غير صالح.", show_alert=True)
             return
@@ -2173,7 +2215,7 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
             else "تم السماح للمستخدم؛ أصبح مسجلًا في البوت."
         )
         if queue_action:
-            text, keyboard = _maintenance_queue_view()
+            text, keyboard = _maintenance_queue_view(page)
             await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
         else:
             pending_count = len(db_list_maintenance_access_requests("pending"))
