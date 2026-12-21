@@ -14,7 +14,6 @@ import logging
 import os
 import re
 import sqlite3
-import time
 import traceback
 from copy import copy
 from logging.handlers import RotatingFileHandler
@@ -79,6 +78,9 @@ from database import (
     db_cleanup_logged_messages,
     db_get_maintenance_mode,
     db_get_maintenance_reply,
+    db_get_maintenance_reply_message_id,
+    db_set_maintenance_reply_message_id,
+    db_clear_maintenance_reply_message_id,
     db_get_publisher_channels,
     db_log_message,
     db_user_exists,
@@ -127,7 +129,6 @@ _USER_MESSAGE_FILTER = (
     & ~filters.COMMAND
 )
 
-_maintenance_reply_at: dict[int, float] = {}
 _MAINTENANCE_REPLY = DEFAULT_MAINTENANCE_REPLY
 
 
@@ -223,26 +224,33 @@ async def handle_maintenance_gate(update, context):
             exc_info=True,
         )
 
-    should_reply = is_command
-    if not is_command:
-        now = time.monotonic()
-        previous = _maintenance_reply_at.get(int(user.id), 0.0)
-        should_reply = now - previous >= 60
-        if should_reply:
-            _maintenance_reply_at[int(user.id)] = now
-        if len(_maintenance_reply_at) > 10000:
-            cutoff = now - 3600
-            for user_id, sent_at in list(_maintenance_reply_at.items()):
-                if sent_at < cutoff:
-                    _maintenance_reply_at.pop(user_id, None)
-    if should_reply:
-        response = db_get_maintenance_reply()
-        entities = [
-            MessageEntity.de_json(entity, context.bot)
-            for entity in response["entities"]
-            if isinstance(entity, dict)
-        ]
-        await message.reply_text(response["text"], entities=entities or None)
+    previous_reply_id = db_get_maintenance_reply_message_id(int(user.id))
+    if previous_reply_id is not None:
+        try:
+            await context.bot.delete_message(
+                chat_id=int(user.id), message_id=previous_reply_id
+            )
+        except TelegramError:
+            logger.info(
+                "Could not replace previous maintenance reply for user_id=%s",
+                user.id,
+                exc_info=True,
+            )
+        finally:
+            db_clear_maintenance_reply_message_id(int(user.id))
+
+    response = db_get_maintenance_reply()
+    entities = [
+        MessageEntity.de_json(entity, context.bot)
+        for entity in response["entities"]
+        if isinstance(entity, dict)
+    ]
+    sent_message = await context.bot.send_message(
+        chat_id=int(user.id),
+        text=response["text"],
+        entities=entities or None,
+    )
+    db_set_maintenance_reply_message_id(int(user.id), int(sent_message.message_id))
     raise ApplicationHandlerStop
 
 
