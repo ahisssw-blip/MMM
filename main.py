@@ -89,7 +89,7 @@ from handlers.publisher import (
     build_publisher_handlers,
     handle_post_reaction,
 )
-from handlers.payment import cleanup_expired_payment_links_job
+from handlers.payment import _format_damascus_time, cleanup_expired_payment_links_job
 from handlers.offers import expire_due_offer_claims_job
 from handlers.individual_channels import cleanup_expired_individual_channel_orders_job
 from handlers.referrals import (
@@ -185,7 +185,7 @@ async def handle_maintenance_gate(update, context):
                 f"المعرّف: <code>{int(user.id)}</code>\n"
                 f"الهاتف: {escape(phone or 'غير متوفر')}\n"
                 f"الصورة: {'مرفقة' if profile_photo_id else 'غير متاحة'}\n"
-                f"أول محاولة: <code>{observed_at}</code> UTC\n"
+                f"أول محاولة: <code>{escape(_format_damascus_time(observed_at))}</code>\n"
                 "تاريخ إنشاء حساب Telegram: غير متاح عبر Bot API."
             )
             from telegram import InlineKeyboardButton, InlineKeyboardMarkup
