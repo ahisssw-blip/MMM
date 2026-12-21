@@ -193,8 +193,12 @@ class BotIntegrationTests(unittest.TestCase):
         self.assertEqual(pending[0]["phone"], "+15550001111")
         self.assertFalse(database.db_user_exists(user.id))
 
-        database.db_set_access_granted_message("تم السماح لك بالدخول")
-        self.assertEqual(database.db_get_access_granted_message(), "تم السماح لك بالدخول")
+        approval_entities = [{"type": "bold", "offset": 0, "length": 4}]
+        database.db_set_access_granted_message("مسموح", approval_entities)
+        self.assertEqual(
+            database.db_get_access_granted_message(),
+            {"text": "مسموح", "entities": approval_entities},
+        )
         request = database.db_decide_maintenance_access(user.id, 777, True)
         self.assertEqual(request["user_id"], user.id)
         self.assertTrue(database.db_user_exists(user.id))
@@ -2838,11 +2842,20 @@ class BotIntegrationTests(unittest.TestCase):
         database.db_upsert_user(FakeUser(1001))
         database.db_upsert_user(FakeUser(1002))
         targets = [1001, 1002]
-        broadcast_id = database.db_create_broadcast(777, "hello *users*", targets)
+        broadcast_entities = [
+            {"type": "bold", "offset": 0, "length": 5},
+            {"type": "text_link", "offset": 0, "length": 5, "url": "https://example.com"},
+        ]
+        broadcast_id = database.db_create_broadcast(
+            777, "hello users", targets, entities=broadcast_entities
+        )
         bot = FakeBot(forbidden_ids={1002})
         status_message = FakeStatusMessage()
         asyncio.run(
-            main.run_broadcast(bot, broadcast_id, "hello *users*", targets, 0, 0, 0, status_message)
+            main.run_broadcast(
+                bot, broadcast_id, "hello users", targets, 0, 0, 0,
+                status_message, entities=broadcast_entities,
+            )
         )
         record = (
             database.get_db()
@@ -2859,7 +2872,11 @@ class BotIntegrationTests(unittest.TestCase):
         )
         self.assertEqual(tuple(record), (2, 1, 1, "completed"))
         self.assertEqual(blocked, 1)
-        self.assertIn(r"\*users\*", bot.sent[0][1]["text"])
+        saved_entities = database.get_db().execute(
+            "SELECT entities_json FROM broadcast_log WHERE id=?", (broadcast_id,)
+        ).fetchone()[0]
+        self.assertEqual(json.loads(saved_entities), broadcast_entities)
+        self.assertEqual(bot.sent[0][1]["text"], "hello users")
         self.assertEqual(len(status_message.edits), 1)
 
     def test_09_welcome_copy_includes_formatted_first_name(self):
