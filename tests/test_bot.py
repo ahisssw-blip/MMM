@@ -168,6 +168,15 @@ class BotIntegrationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             database.db_set_maintenance_mode("invalid")
 
+    def test_latest_maintenance_reply_id_can_be_replaced_and_cleared(self):
+        self.assertIsNone(database.db_get_maintenance_reply_message_id(90003))
+        database.db_set_maintenance_reply_message_id(90003, 1201)
+        self.assertEqual(database.db_get_maintenance_reply_message_id(90003), 1201)
+        database.db_set_maintenance_reply_message_id(90003, 1202)
+        self.assertEqual(database.db_get_maintenance_reply_message_id(90003), 1202)
+        database.db_clear_maintenance_reply_message_id(90003)
+        self.assertIsNone(database.db_get_maintenance_reply_message_id(90003))
+
     def test_custom_maintenance_reply_preserves_telegram_entities(self):
         entities = [
             {"type": "bold", "offset": 0, "length": 5},
