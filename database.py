@@ -338,6 +338,19 @@ def init_db() -> None:
                 setting_value TEXT NOT NULL DEFAULT '',
                 updated_at TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS maintenance_access_requests (
+                user_id INTEGER PRIMARY KEY,
+                username TEXT NOT NULL DEFAULT '',
+                first_name TEXT NOT NULL DEFAULT '',
+                last_name TEXT NOT NULL DEFAULT '',
+                phone TEXT NOT NULL DEFAULT '',
+                first_seen_at TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending',
+                decided_by INTEGER,
+                decided_at TEXT
+            );
+            CREATE INDEX IF NOT EXISTS idx_maintenance_requests_status
+                ON maintenance_access_requests(status,first_seen_at DESC);
             CREATE TABLE IF NOT EXISTS background_jobs (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 job_type TEXT NOT NULL,
@@ -1242,6 +1255,96 @@ def db_reset_maintenance_reply() -> None:
         conn = get_db()
         conn.execute("DELETE FROM bot_settings WHERE setting_key='maintenance_reply'")
         conn.commit()
+
+
+def db_get_access_granted_message() -> str:
+    """Return the optional notification sent to users approved during maintenance."""
+    with db_lock:
+        row = get_db().execute(
+            "SELECT setting_value FROM bot_settings WHERE setting_key='maintenance_access_message'"
+        ).fetchone()
+    return str(row[0]) if row else ""
+
+
+def db_set_access_granted_message(text: str) -> None:
+    text = str(text or "")[:4000]
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    with db_lock:
+        conn = get_db()
+        if not text.strip():
+            conn.execute("DELETE FROM bot_settings WHERE setting_key='maintenance_access_message'")
+        else:
+            conn.execute(
+                """INSERT INTO bot_settings(setting_key,setting_value,updated_at)
+                   VALUES ('maintenance_access_message',?,?)
+                   ON CONFLICT(setting_key) DO UPDATE SET
+                       setting_value=excluded.setting_value,updated_at=excluded.updated_at""",
+                (text, now),
+            )
+        conn.commit()
+
+
+def db_add_maintenance_access_request(user, phone: str = "") -> bool:
+    """Insert a user's first maintenance-access request, returning true if it is new."""
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    with db_lock:
+        conn = get_db()
+        cursor = conn.execute(
+            """INSERT OR IGNORE INTO maintenance_access_requests
+               (user_id,username,first_name,last_name,phone,first_seen_at,status)
+               VALUES (?,?,?,?,?,?, 'pending')""",
+            (int(user.id), str(user.username or ""), str(user.first_name or ""),
+             str(user.last_name or ""), str(phone or ""), now),
+        )
+        if cursor.rowcount:
+            conn.commit()
+            return True
+        conn.execute(
+            """UPDATE maintenance_access_requests SET username=?,first_name=?,last_name=?,
+               phone=CASE WHEN ?<>'' THEN ? ELSE phone END
+               WHERE user_id=? AND status='pending'""",
+            (str(user.username or ""), str(user.first_name or ""), str(user.last_name or ""),
+             str(phone or ""), str(phone or ""), int(user.id)),
+        )
+        conn.commit()
+        return False
+
+
+def db_list_maintenance_access_requests(status: str = "pending") -> list[dict[str, Any]]:
+    with db_lock:
+        rows = get_db().execute(
+            "SELECT * FROM maintenance_access_requests WHERE status=? ORDER BY first_seen_at DESC",
+            (str(status),),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def db_decide_maintenance_access(user_id: int, admin_id: int, allow: bool) -> dict[str, Any] | None:
+    """Approve a request and register the user, or retain it pending in the queue."""
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    with db_lock:
+        conn = get_db()
+        row = conn.execute(
+            "SELECT * FROM maintenance_access_requests WHERE user_id=?", (int(user_id),)
+        ).fetchone()
+        if row is None:
+            return None
+        if allow:
+            conn.execute(
+                """INSERT INTO users(user_id,username,first_name,last_name,phone,join_date,last_seen)
+                   VALUES (?,?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET
+                   username=excluded.username,first_name=excluded.first_name,
+                   last_name=excluded.last_name,
+                   phone=CASE WHEN excluded.phone<>'' THEN excluded.phone ELSE users.phone END""",
+                (int(row["user_id"]), row["username"], row["first_name"], row["last_name"],
+                 row["phone"], now, now),
+            )
+            conn.execute(
+                "UPDATE maintenance_access_requests SET status='allowed',decided_by=?,decided_at=? WHERE user_id=?",
+                (int(admin_id), now, int(user_id)),
+            )
+        conn.commit()
+        return dict(row)
 
 
 def db_record_channel_membership_event(
