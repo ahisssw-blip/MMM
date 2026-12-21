@@ -1493,6 +1493,39 @@ def db_list_maintenance_access_requests(status: str = "pending") -> list[dict[st
     return [dict(row) for row in rows]
 
 
+def db_allow_all_maintenance_access_requests(admin_id: int) -> list[dict[str, Any]]:
+    """Approve all pending requests atomically and return their original details."""
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    with db_lock:
+        conn = get_db()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            rows = conn.execute(
+                "SELECT * FROM maintenance_access_requests WHERE status='pending' ORDER BY first_seen_at DESC"
+            ).fetchall()
+            for row in rows:
+                conn.execute(
+                    """INSERT INTO users(user_id,username,first_name,last_name,phone,join_date,last_seen)
+                       VALUES (?,?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET
+                       username=excluded.username,first_name=excluded.first_name,
+                       last_name=excluded.last_name,
+                       phone=CASE WHEN excluded.phone<>'' THEN excluded.phone ELSE users.phone END,
+                       last_seen=excluded.last_seen""",
+                    (int(row["user_id"]), row["username"], row["first_name"],
+                     row["last_name"], row["phone"], now, now),
+                )
+                conn.execute(
+                    """UPDATE maintenance_access_requests SET status='allowed',decided_by=?,decided_at=?
+                       WHERE user_id=? AND status='pending'""",
+                    (int(admin_id), now, int(row["user_id"])),
+                )
+            conn.commit()
+            return [dict(row) for row in rows]
+        except Exception:
+            conn.rollback()
+            raise
+
+
 def db_decide_maintenance_access(user_id: int, admin_id: int, allow: bool) -> dict[str, Any] | None:
     """Approve a request and register the user, or retain it pending in the queue."""
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
