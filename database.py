@@ -20,6 +20,9 @@ MAX_TXID_LENGTH = 256
 MAX_LOGGED_MESSAGE_LENGTH = 4000
 MONITORED_MESSAGE_RETENTION_DAYS = 90
 DEFAULT_MAINTENANCE_REPLY = "نعتذر، البوت في حالة صيانة حاليًا. يرجى المحاولة لاحقًا."
+DEFAULT_INACTIVE_MAINTENANCE_MESSAGE = (
+    "مرّ أكثر من 48 ساعة على آخر استخدام لحسابك. تواصل مع إدارة البوت لإعادة تنشيط حسابك ومتابعة استخدام البوت."
+)
 
 
 def _rollback_open_transaction_on_error(func):
@@ -345,6 +348,8 @@ def init_db() -> None:
                 last_name TEXT NOT NULL DEFAULT '',
                 phone TEXT NOT NULL DEFAULT '',
                 first_seen_at TEXT NOT NULL,
+                request_type TEXT NOT NULL DEFAULT 'new_user',
+                last_active_at TEXT NOT NULL DEFAULT '',
                 status TEXT NOT NULL DEFAULT 'pending',
                 decided_by INTEGER,
                 decided_at TEXT
@@ -910,6 +915,14 @@ def init_db() -> None:
         ):
             _ensure_column(conn, "offer_payments", column, declaration)
         _ensure_column(conn, "messages_log", "msg_type", "TEXT DEFAULT 'text'")
+        _ensure_column(
+            conn, "maintenance_access_requests", "request_type",
+            "TEXT NOT NULL DEFAULT 'new_user'",
+        )
+        _ensure_column(
+            conn, "maintenance_access_requests", "last_active_at",
+            "TEXT NOT NULL DEFAULT ''",
+        )
         _ensure_column(conn, "gift_subscription_codes", "offer_url", "TEXT NOT NULL DEFAULT ''")
         _ensure_column(conn, "gift_subscription_requests", "offer_id", "INTEGER")
         _ensure_column(conn, "offers", "expiration_mode", "TEXT NOT NULL DEFAULT 'global'")
@@ -1183,6 +1196,36 @@ def db_user_exists(user_id: int) -> bool:
         ).fetchone() is not None
 
 
+def db_get_user_last_activity(user_id: int) -> dict[str, Any] | None:
+    """Return the stored user profile and last activity without changing registration."""
+    with db_lock:
+        row = get_db().execute(
+            "SELECT user_id,username,first_name,last_name,phone,join_date,last_seen "
+            "FROM users WHERE user_id=?",
+            (int(user_id),),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def db_touch_user_activity(user: Any) -> None:
+    """Update last activity for an existing user without registering a new user."""
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds")
+    with db_lock:
+        conn = get_db()
+        conn.execute(
+            """UPDATE users SET username=?,first_name=?,last_name=?,last_seen=?
+               WHERE user_id=?""",
+            (
+                str(getattr(user, "username", None) or ""),
+                str(getattr(user, "first_name", None) or ""),
+                str(getattr(user, "last_name", None) or ""),
+                now,
+                int(user.id),
+            ),
+        )
+        conn.commit()
+
+
 def db_get_maintenance_reply_message_id(user_id: int) -> int | None:
     """Return the latest replaceable maintenance reply ID for a user, if present."""
     with db_lock:
@@ -1299,6 +1342,58 @@ def db_reset_maintenance_reply() -> None:
         conn.commit()
 
 
+def db_get_inactive_maintenance_message() -> dict[str, Any]:
+    """Return the configurable reply for users inactive for over 48 hours."""
+    with db_lock:
+        row = get_db().execute(
+            "SELECT setting_value FROM bot_settings WHERE setting_key='maintenance_inactive_message'"
+        ).fetchone()
+    if row is None:
+        return {"text": DEFAULT_INACTIVE_MAINTENANCE_MESSAGE, "entities": []}
+    try:
+        value = json.loads(str(row[0]))
+        text = str(value.get("text") or "")
+        entities = value.get("entities", [])
+        if text and isinstance(entities, list):
+            return {"text": text, "entities": entities}
+    except (TypeError, ValueError, json.JSONDecodeError):
+        pass
+    # Treat legacy plain-text settings as unformatted text.
+    raw_text = str(row[0] or "")
+    return {"text": raw_text or DEFAULT_INACTIVE_MAINTENANCE_MESSAGE, "entities": []}
+
+
+def db_set_inactive_maintenance_message(
+    text: str, entities: list[dict[str, Any]] | None = None
+) -> None:
+    """Persist the inactive-user maintenance notice and Telegram formatting entities."""
+    text = str(text or "")
+    if not text.strip():
+        raise ValueError("Inactive-user maintenance message cannot be empty")
+    if len(text) > 4000:
+        raise ValueError("Inactive-user maintenance message is too long")
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    payload = json.dumps({"text": text, "entities": list(entities or [])}, ensure_ascii=False)
+    with db_lock:
+        conn = get_db()
+        conn.execute(
+            """INSERT INTO bot_settings(setting_key,setting_value,updated_at)
+               VALUES ('maintenance_inactive_message',?,?)
+               ON CONFLICT(setting_key) DO UPDATE SET
+                   setting_value=excluded.setting_value,updated_at=excluded.updated_at""",
+            (payload, now),
+        )
+        conn.commit()
+
+
+def db_reset_inactive_maintenance_message() -> None:
+    """Restore the default inactive-user maintenance notice."""
+    with db_lock:
+        conn = get_db()
+        conn.execute("DELETE FROM bot_settings WHERE setting_key='maintenance_inactive_message'")
+        conn.commit()
+
+
 def db_get_access_granted_message() -> dict[str, Any]:
     """Return optional approval notification text and Telegram formatting entities."""
     with db_lock:
@@ -1335,30 +1430,58 @@ def db_set_access_granted_message(text: str, entities: list[dict[str, Any]] | No
         conn.commit()
 
 
-def db_add_maintenance_access_request(user, phone: str = "") -> bool:
-    """Insert a user's first maintenance-access request, returning true if it is new."""
+def db_add_maintenance_access_request(
+    user,
+    phone: str = "",
+    request_type: str = "new_user",
+    last_active_at: str = "",
+) -> bool:
+    """Create or reopen a pending maintenance request; true means notify admins."""
+    request_type = str(request_type or "new_user")
+    if request_type not in {"new_user", "inactive"}:
+        raise ValueError("Unsupported maintenance request type")
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
     with db_lock:
         conn = get_db()
         cursor = conn.execute(
             """INSERT OR IGNORE INTO maintenance_access_requests
-               (user_id,username,first_name,last_name,phone,first_seen_at,status)
-               VALUES (?,?,?,?,?,?, 'pending')""",
+               (user_id,username,first_name,last_name,phone,first_seen_at,
+                request_type,last_active_at,status)
+               VALUES (?,?,?,?,?,?,?,?,'pending')""",
             (int(user.id), str(user.username or ""), str(user.first_name or ""),
-             str(user.last_name or ""), str(phone or ""), now),
+             str(user.last_name or ""), str(phone or ""), now, request_type,
+             str(last_active_at or "")),
         )
         if cursor.rowcount:
             conn.commit()
             return True
-        conn.execute(
-            """UPDATE maintenance_access_requests SET username=?,first_name=?,last_name=?,
-               phone=CASE WHEN ?<>'' THEN ? ELSE phone END
-               WHERE user_id=? AND status='pending'""",
-            (str(user.username or ""), str(user.first_name or ""), str(user.last_name or ""),
-             str(phone or ""), str(phone or ""), int(user.id)),
-        )
+        existing = conn.execute(
+            "SELECT status FROM maintenance_access_requests WHERE user_id=?",
+            (int(user.id),),
+        ).fetchone()
+        reopened = bool(existing and str(existing["status"]) != "pending")
+        if reopened:
+            conn.execute(
+                """UPDATE maintenance_access_requests SET username=?,first_name=?,last_name=?,
+                   phone=CASE WHEN ?<>'' THEN ? ELSE phone END, first_seen_at=?,
+                   request_type=?,last_active_at=?,status='pending',decided_by=NULL,decided_at=NULL
+                   WHERE user_id=?""",
+                (str(user.username or ""), str(user.first_name or ""), str(user.last_name or ""),
+                 str(phone or ""), str(phone or ""), now, request_type,
+                 str(last_active_at or ""), int(user.id)),
+            )
+        else:
+            conn.execute(
+                """UPDATE maintenance_access_requests SET username=?,first_name=?,last_name=?,
+                   phone=CASE WHEN ?<>'' THEN ? ELSE phone END,
+                   request_type=?,last_active_at=CASE WHEN ?<>'' THEN ? ELSE last_active_at END
+                   WHERE user_id=? AND status='pending'""",
+                (str(user.username or ""), str(user.first_name or ""), str(user.last_name or ""),
+                 str(phone or ""), str(phone or ""), request_type,
+                 str(last_active_at or ""), str(last_active_at or ""), int(user.id)),
+            )
         conn.commit()
-        return False
+        return reopened
 
 
 def db_list_maintenance_access_requests(status: str = "pending") -> list[dict[str, Any]]:
@@ -1378,7 +1501,7 @@ def db_decide_maintenance_access(user_id: int, admin_id: int, allow: bool) -> di
         row = conn.execute(
             "SELECT * FROM maintenance_access_requests WHERE user_id=?", (int(user_id),)
         ).fetchone()
-        if row is None:
+        if row is None or str(row["status"]) != "pending":
             return None
         if allow:
             conn.execute(
@@ -1386,7 +1509,8 @@ def db_decide_maintenance_access(user_id: int, admin_id: int, allow: bool) -> di
                    VALUES (?,?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET
                    username=excluded.username,first_name=excluded.first_name,
                    last_name=excluded.last_name,
-                   phone=CASE WHEN excluded.phone<>'' THEN excluded.phone ELSE users.phone END""",
+                   phone=CASE WHEN excluded.phone<>'' THEN excluded.phone ELSE users.phone END,
+                   last_seen=excluded.last_seen""",
                 (int(row["user_id"]), row["username"], row["first_name"], row["last_name"],
                  row["phone"], now, now),
             )
