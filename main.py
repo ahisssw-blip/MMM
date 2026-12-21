@@ -46,6 +46,11 @@ from handlers.common import (
     finish_phone_keyboard_removal_update,
     install_phone_keyboard_removal_middleware,
 )
+from handlers.healthcheck import (
+    cmd_healthcheck,
+    send_startup_health_report,
+    startup_healthcheck_job,
+)
 from handlers.user import (
     cmd_start,
     cmd_help,
@@ -498,6 +503,7 @@ async def post_init(application):
         BotCommand("sham_cash_link", "إنشاء رابط شام كاش 💳"),
         BotCommand("ban_user_bot", "حظر/رفع من البوت 🚫"),
         BotCommand("ban_user_channels", "حظر/رفع من القنوات 🚫"),
+        BotCommand("healthcheck", "فحص حالة البوت 🩺"),
     ]
     for admin_id in ADMIN_IDS:
         try:
@@ -517,6 +523,9 @@ async def post_init(application):
             when=0,
             name="resume-broadcasts",
         )
+    else:
+        logger.error("JobQueue is unavailable; background jobs cannot run")
+        await send_startup_health_report(application)
 
 
 async def track_bot_channel(update, context):
@@ -647,6 +656,7 @@ def main():
     app.add_handler(CommandHandler("ban_user_bot", cmd_admin_bot_ban), group=1)
     app.add_handler(CommandHandler("ban_user_channels", cmd_admin_channel_ban), group=1)
     app.add_handler(CommandHandler("help", cmd_help), group=1)
+    app.add_handler(CommandHandler("healthcheck", cmd_healthcheck), group=1)
     app.add_handler(MessageHandler(filters.COMMAND, cancel_pending_admin_action), group=1)
     app.add_handler(
         ChatMemberHandler(
@@ -755,7 +765,13 @@ def main():
             cleanup_temp_broadcast_messages,
             interval=30,
             first=30,
+            name="cleanup-temp-broadcast-messages",
             job_kwargs={"max_instances": 1, "coalesce": True, "misfire_grace_time": 30},
+        )
+        app.job_queue.run_once(
+            startup_healthcheck_job,
+            when=5,
+            name="startup-healthcheck",
         )
     logger.info("🚀 البوت v6.0 يعمل الآن بكافة التعديلات المطلوبة!")
     try:
