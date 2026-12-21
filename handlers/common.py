@@ -55,6 +55,10 @@ _PHONE_KEYBOARD_REMOVAL_TARGET = ContextVar("phone_keyboard_removal_target", def
 _ORIGINAL_BOT_SEND_MESSAGE = {}
 
 
+def _is_user_blocked_error(error) -> bool:
+    return isinstance(error, Forbidden) and "blocked by the user" in str(error).lower()
+
+
 def mark_phone_keyboard_removal_target(user_id: int) -> None:
     _PHONE_KEYBOARD_REMOVAL_TARGET.set(int(user_id))
 
@@ -76,11 +80,19 @@ async def finish_phone_keyboard_removal_update(bot, token) -> None:
                     reply_markup=ReplyKeyboardRemove(),
                     disable_notification=True,
                 )
+            except Forbidden as exc:
+                if _is_user_blocked_error(exc):
+                    logger.info(
+                        "Skipped fallback phone-keyboard removal because the user blocked the bot"
+                    )
+                else:
+                    logger.warning(
+                        "Telegram denied fallback phone-keyboard removal (%s)",
+                        type(exc).__name__,
+                    )
+                return
             except TelegramError:
-                logger.exception(
-                    "Could not send fallback phone-keyboard removal to user_id=%s",
-                    target_user_id,
-                )
+                logger.exception("Could not send fallback phone-keyboard removal")
                 return
 
             await asyncio.to_thread(db_clear_phone_confirmation_keyboard, int(target_user_id))
@@ -133,6 +145,16 @@ def install_phone_keyboard_removal_middleware(bot) -> None:
                     kwargs["reply_markup"] = ReplyKeyboardRemove()
                 try:
                     result = await original_send(chat_id, *args, **kwargs)
+                except Forbidden as exc:
+                    if _is_user_blocked_error(exc):
+                        logger.info(
+                            "Skipped user reply because the user blocked the bot"
+                        )
+                    else:
+                        logger.warning(
+                            "Telegram denied user reply (%s)", type(exc).__name__
+                        )
+                    raise
                 except TelegramError:
                     _PHONE_KEYBOARD_REMOVAL_TARGET.set(target_user_id)
                     raise
@@ -148,11 +170,19 @@ def install_phone_keyboard_removal_middleware(bot) -> None:
                     reply_markup=ReplyKeyboardRemove(),
                     disable_notification=True,
                 )
+            except Forbidden as exc:
+                if _is_user_blocked_error(exc):
+                    logger.info(
+                        "Skipped inline reply because the user blocked the bot"
+                    )
+                else:
+                    logger.warning(
+                        "Telegram denied phone-keyboard removal (%s)",
+                        type(exc).__name__,
+                    )
+                raise
             except TelegramError:
-                logger.exception(
-                    "Could not send phone-keyboard removal before an inline reply to user_id=%s",
-                    target_user_id,
-                )
+                logger.exception("Could not send phone-keyboard removal before inline reply")
                 _PHONE_KEYBOARD_REMOVAL_TARGET.set(target_user_id)
             else:
                 await asyncio.to_thread(
