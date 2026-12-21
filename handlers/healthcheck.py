@@ -193,10 +193,12 @@ def format_health_report(checks: list[tuple[str, bool, str]]) -> str:
 @admin_only
 async def cmd_healthcheck(update, context) -> None:
     """Run diagnostics on demand; only configured administrators can invoke it."""
-    checks = await collect_health_checks(context.application)
     message = getattr(update, "effective_message", None)
-    if message is not None:
-        await message.reply_text(format_health_report(checks))
+    if message is None:
+        return
+    progress_message = await message.reply_text("⏳ جارٍ فحص حالة البوت، يرجى الانتظار...")
+    checks = await collect_health_checks(context.application)
+    await progress_message.edit_text(format_health_report(checks))
 
 
 async def send_startup_health_report(application) -> None:
