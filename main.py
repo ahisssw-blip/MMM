@@ -156,6 +156,16 @@ async def handle_maintenance_gate(update, context):
         "maintenance:command" if is_command else "maintenance:message",
     )
 
+    # Preserve the captured content in SQLite before removing the user's message.
+    try:
+        await message.delete()
+    except TelegramError:
+        logger.info(
+            "Could not delete maintenance-blocked message for user_id=%s",
+            user.id,
+            exc_info=True,
+        )
+
     should_reply = is_command
     if not is_command:
         now = time.monotonic()
