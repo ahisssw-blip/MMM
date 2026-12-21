@@ -87,6 +87,10 @@ from database import (
     db_set_maintenance_mode,
     db_get_maintenance_reply,
     db_reset_maintenance_reply,
+    db_list_maintenance_access_requests,
+    db_decide_maintenance_access,
+    db_get_access_granted_message,
+    db_set_access_granted_message,
     db_get_users_with_phone,
 )
 from handlers.payment import (
@@ -830,6 +834,10 @@ async def _admin_section_view(section: str, user_id: int):
                     f"👁 وضع المراقبة: {'مفعّل' if db_get_monitoring_enabled() else 'معطّل'}",
                     "adm_monitoring:toggle",
                 ),
+                (
+                    f"⏳ طلبات السماح المعلقة: {len(db_list_maintenance_access_requests('pending'))}",
+                    "adm_maintenance:queue",
+                ),
                 ("📥 تحميل المستخدمين", "adm_users_export"),
                 ("💾 نسخة احتياطية فورية", "adm_backup"),
             ],
@@ -865,12 +873,40 @@ def _maintenance_mode_view():
     reply_preview = "مخصص" if custom_reply != DEFAULT_MAINTENANCE_REPLY else "الافتراضي"
     rows.append([InlineKeyboardButton(f"✍️ تغيير رد الصيانة ({reply_preview})", callback_data="adm_maintenance:edit_reply")])
     rows.append([InlineKeyboardButton("↩️ استعادة الرد الافتراضي", callback_data="adm_maintenance:default_reply")])
+    pending_requests = len(db_list_maintenance_access_requests("pending"))
+    rows.append([InlineKeyboardButton(f"⏳ قائمة انتظار المستخدمين ({pending_requests})", callback_data="adm_maintenance:queue")])
+    access_notice = "مفعّلة" if db_get_access_granted_message() else "معطّلة"
+    rows.append([InlineKeyboardButton(f"✍️ رسالة إشعار السماح ({access_notice})", callback_data="adm_maintenance:edit_access_message")])
     rows.append([InlineKeyboardButton("🔙 أدوات الإدارة", callback_data="adm_section:tools")])
     return (
         f"🛠 <b>وضع الصيانة</b>\n\nالحالة الحالية: <b>{labels[mode]}</b>\n{descriptions[mode]}\n\n"
         "كل رسالة من مستخدم محجوب تُحفظ في سجل الرسائل المراقبة. الرسائل العادية يُجاب عنها مرة كل دقيقة، والأوامر فورًا.",
         InlineKeyboardMarkup(rows),
     )
+
+
+def _maintenance_queue_view():
+    requests = db_list_maintenance_access_requests("pending")
+    rows = []
+    lines = [f"⏳ <b>قائمة انتظار السماح</b> — {len(requests)} طلبًا"]
+    for item in requests[:20]:
+        username = f"@{escape(item['username'])}" if item["username"] else "بدون يوزرنيم"
+        name = escape(" ".join(filter(None, (item["first_name"], item["last_name"]))) or "بدون اسم")
+        lines.append(
+            f"\n\n<b>{name}</b> ({username})\nID: <code>{int(item['user_id'])}</code>\n"
+            f"أول محاولة: {escape(str(item['first_seen_at']))} UTC\n"
+            f"الهاتف: {escape(item['phone'] or 'غير متوفر')}"
+        )
+        rows.append([
+            InlineKeyboardButton(f"✅ السماح {int(item['user_id'])}", callback_data=f"adm_maintenance:allow:{int(item['user_id'])}"),
+            InlineKeyboardButton("⏳ إبقاء بالانتظار", callback_data=f"adm_maintenance:keep:{int(item['user_id'])}"),
+        ])
+    if len(requests) > 20:
+        lines.append("\nتُعرض أول 20 حالة فقط؛ بقية الطلبات تبقى محفوظة في القائمة.")
+    if not requests:
+        lines.append("\nلا توجد طلبات معلقة.")
+    rows.append([InlineKeyboardButton("🔙 إعدادات الصيانة", callback_data="adm_maintenance:menu")])
+    return "".join(lines), InlineKeyboardMarkup(rows)
 
 
 def _users_export_options_view() -> tuple[str, InlineKeyboardMarkup]:
@@ -1969,6 +2005,72 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
     if data == "adm_maintenance:menu":
         text, keyboard = _maintenance_mode_view()
         await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
+        return
+    if data == "adm_maintenance:queue":
+        text, keyboard = _maintenance_queue_view()
+        await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
+        return
+    if data.startswith("adm_maintenance:keep:"):
+        try:
+            target_id = int(data.rsplit(":", 1)[-1])
+        except ValueError:
+            await query.answer("معرّف المستخدم غير صالح.", show_alert=True)
+            return
+        pending_ids = {
+            int(item["user_id"]) for item in db_list_maintenance_access_requests("pending")
+        }
+        if target_id not in pending_ids:
+            await query.answer("المستخدم ليس في قائمة الانتظار.", show_alert=True)
+            return
+        try:
+            await query.edit_message_reply_markup(reply_markup=None)
+        except TelegramError:
+            pass
+        await query.answer("سيبقى المستخدم في قائمة الانتظار وتظل الصيانة ظاهرة له.")
+        return
+    if data.startswith("adm_maintenance:allow:"):
+        try:
+            target_id = int(data.rsplit(":", 1)[-1])
+        except ValueError:
+            await query.answer("معرّف المستخدم غير صالح.", show_alert=True)
+            return
+        request = db_decide_maintenance_access(target_id, update.effective_user.id, True)
+        if request is None:
+            await query.answer("لم يعد الطلب موجودًا.", show_alert=True)
+            return
+        notification = db_get_access_granted_message()
+        if notification:
+            try:
+                await context.bot.send_message(chat_id=target_id, text=notification)
+            except TelegramError:
+                logger.info("Could not send access-granted notice to user_id=%s", target_id, exc_info=True)
+        await query.answer("تم السماح للمستخدم؛ أصبح مسجلًا في البوت.")
+        try:
+            await query.edit_message_reply_markup(reply_markup=None)
+        except TelegramError:
+            pass
+        return
+    if data == "adm_maintenance:edit_access_message":
+        context.user_data["admin_action"] = "maintenance_access_message"
+        current = db_get_access_granted_message()
+        prompt = (
+            "أرسل رسالة الإشعار الاختيارية التي ستصل للمستخدم بعد السماح له."
+            if not current else f"رسالة الإشعار الحالية:\n{escape(current)}\n\nأرسل النص الجديد."
+        )
+        await query.edit_message_text(
+            prompt,
+            reply_markup=InlineKeyboardMarkup([
+                [InlineKeyboardButton("تعطيل رسالة الإشعار", callback_data="adm_maintenance:clear_access_message")],
+                [InlineKeyboardButton("إلغاء", callback_data="adm_maintenance:cancel_edit")],
+            ]),
+        )
+        return
+    if data == "adm_maintenance:clear_access_message":
+        db_set_access_granted_message("")
+        context.user_data.pop("admin_action", None)
+        text, keyboard = _maintenance_mode_view()
+        await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
+        await query.answer("تم تعطيل رسالة الإشعار.")
         return
     if data == "adm_maintenance:edit_reply":
         context.user_data["admin_action"] = "maintenance_reply"
