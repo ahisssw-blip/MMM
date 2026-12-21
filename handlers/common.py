@@ -12,6 +12,7 @@ from functools import wraps
 
 from telegram import (
     Update,
+    MessageEntity,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     KeyboardButton,
@@ -367,9 +368,10 @@ async def run_broadcast(
     source_chat_id: int | None = None,
     source_message_id: int | None = None,
     blocked_count: int = 0,
+    entities: list[dict] | None = None,
 ) -> None:
     """Send a broadcast sequentially and persist progress after each recipient."""
-    safe_message = escape_markdown(message, version=1)
+    restored_entities = [MessageEntity.de_json(item, bot) for item in (entities or [])]
     blocked = blocked_count
     for index in range(start_index, len(targets)):
         user_id = int(targets[index])
@@ -393,8 +395,8 @@ async def run_broadcast(
             else:
                 sent_message = await bot.send_message(
                     chat_id=user_id,
-                    text=TEXT["broadcast_body"].format(message=safe_message),
-                    parse_mode=ParseMode.MARKDOWN,
+                    text=message,
+                    entities=restored_entities or None,
                 )
                 sent_message_id = sent_message.message_id
 
@@ -463,6 +465,7 @@ async def resume_broadcasts(application: Application) -> None:
                 source_message_id=row["source_message_id"],
                 delete_after_minutes=int(row["delete_after_minutes"] or 0),
                 blocked_count=int(row["blocked_count"] or 0),
+                entities=json.loads(row["entities_json"] or "[]"),
             )
         except Exception:
             logger.exception("Unable to resume broadcast_id=%s", row["id"])
