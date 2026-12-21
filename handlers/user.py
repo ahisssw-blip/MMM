@@ -219,6 +219,22 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data.pop("broadcast_temp_minutes", None)
     context.user_data.pop("broadcast_flow", None)
     context.user_data.pop("support_action", None)
+    chat = getattr(update, "effective_chat", None)
+    referral_entry = (
+        chat is not None
+        and getattr(chat, "type", None) == "private"
+        and len(context.args or []) == 1
+        and context.args[0] == REFERRAL_START_PAYLOAD
+    )
+    if referral_entry:
+        # Referral-only use must not register the user or refresh last_seen, which
+        # would otherwise let maintenance access be acquired through this link.
+        if await asyncio.to_thread(is_user_banned, user.id):
+            await update.message.reply_text(TEXT["banned_notice"])
+            return
+        await show_referrals(update, context)
+        return
+
     await asyncio.to_thread(db_upsert_user, user)
 
     if await asyncio.to_thread(is_user_banned, user.id):
@@ -226,10 +242,6 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     if context.args and await start_offer_from_deeplink(update, context, context.args[0]):
-        return
-
-    if context.args and context.args[0] == REFERRAL_START_PAYLOAD:
-        await show_referrals(update, context)
         return
 
     if context.args and await handle_temporary_payment_start(update, context, context.args[0]):
