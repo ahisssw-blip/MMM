@@ -874,27 +874,48 @@ def _maintenance_mode_view():
         "existing_only": "المستخدمون المسجلون سابقًا يستطيعون الاستخدام ما لم يتجاوز غيابهم 48 ساعة؛ عندها يُطلب تفعيل حسابهم من الإدارة. المستخدم الجديد تصله رسالة الصيانة.",
         "admins_only": "تُحجب وظائف البوت عن جميع المستخدمين غير المشرفين.",
     }
-    rows = []
-    for value, label in labels.items():
-        prefix = "✅ " if value == mode else ""
-        rows.append([InlineKeyboardButton(prefix + label, callback_data=f"adm_maintenance:set:{value}")])
-    custom_reply = db_get_maintenance_reply()["text"]
-    reply_preview = "مخصص" if custom_reply != DEFAULT_MAINTENANCE_REPLY else "الافتراضي"
-    rows.append([InlineKeyboardButton(f"✍️ تغيير رد الصيانة ({reply_preview})", callback_data="adm_maintenance:edit_reply")])
-    rows.append([InlineKeyboardButton("↩️ استعادة الرد الافتراضي", callback_data="adm_maintenance:default_reply")])
-    inactive_text = db_get_inactive_maintenance_message()["text"]
-    inactive_preview = "مخصص" if inactive_text != DEFAULT_INACTIVE_MAINTENANCE_MESSAGE else "الافتراضي"
-    rows.append([InlineKeyboardButton(f"✍️ رسالة إعادة التنشيط ({inactive_preview})", callback_data="adm_maintenance:edit_inactive_message")])
+    rows = [
+        [InlineKeyboardButton("🔧 تغيير وضع الصيانة", callback_data="adm_maintenance:modes")],
+        [InlineKeyboardButton("✍️ إعداد رسائل الصيانة", callback_data="adm_maintenance:messages")],
+    ]
     pending_requests = len(db_list_maintenance_access_requests("pending"))
-    rows.append([InlineKeyboardButton(f"⏳ قائمة انتظار المستخدمين ({pending_requests})", callback_data="adm_maintenance:queue")])
+    rows.append([InlineKeyboardButton(f"⏳ طلبات الوصول ({pending_requests})", callback_data="adm_maintenance:queue")])
     access_notice = "مفعّلة" if db_get_access_granted_message().get("text") else "معطّلة"
-    rows.append([InlineKeyboardButton(f"✍️ رسالة إشعار السماح ({access_notice})", callback_data="adm_maintenance:edit_access_message")])
-    rows.append([InlineKeyboardButton("🔙 أدوات الإدارة", callback_data="adm_section:tools")])
+    rows.append([InlineKeyboardButton(f"📨 رسالة السماح ({access_notice})", callback_data="adm_maintenance:edit_access_message")])
+    rows.append([InlineKeyboardButton("🧰 أدوات الإدارة", callback_data="adm_section:tools")])
     return (
         f"🛠 <b>وضع الصيانة</b>\n\nالحالة الحالية: <b>{labels[mode]}</b>\n{descriptions[mode]}\n\n"
         "كل رسالة من مستخدم محجوب تُحفظ في سجل الرسائل المراقبة. الرسائل العادية يُجاب عنها مرة كل دقيقة، والأوامر فورًا.",
         InlineKeyboardMarkup(rows),
     )
+
+
+def _maintenance_modes_view():
+    labels = {
+        "off": "متوقف",
+        "existing_only": "المستخدمون المسجلون سابقًا فقط",
+        "admins_only": "الجميع عدا المشرفين",
+    }
+    mode = db_get_maintenance_mode()
+    rows = []
+    for value, label in labels.items():
+        prefix = "✅ " if value == mode else ""
+        rows.append([InlineKeyboardButton(prefix + label, callback_data=f"adm_maintenance:set:{value}")])
+    rows.append([InlineKeyboardButton("🔙 رجوع إلى وضع الصيانة", callback_data="adm_maintenance:menu")])
+    return "🔧 <b>تغيير وضع الصيانة</b>\nاختر الوضع المطلوب:", InlineKeyboardMarkup(rows)
+
+
+def _maintenance_messages_view():
+    custom_reply = db_get_maintenance_reply()["text"]
+    reply_preview = "مخصص" if custom_reply != DEFAULT_MAINTENANCE_REPLY else "الافتراضي"
+    inactive_text = db_get_inactive_maintenance_message()["text"]
+    inactive_preview = "مخصص" if inactive_text != DEFAULT_INACTIVE_MAINTENANCE_MESSAGE else "الافتراضي"
+    rows = [
+        [InlineKeyboardButton(f"✍️ تعديل رد الصيانة ({reply_preview})", callback_data="adm_maintenance:edit_reply")],
+        [InlineKeyboardButton(f"♻️ تعديل رسالة إعادة التنشيط ({inactive_preview})", callback_data="adm_maintenance:edit_inactive_message")],
+        [InlineKeyboardButton("🔙 رجوع إلى وضع الصيانة", callback_data="adm_maintenance:menu")],
+    ]
+    return "✍️ <b>إعداد رسائل الصيانة</b>\nاختر الرسالة التي تريد تعديلها:", InlineKeyboardMarkup(rows)
 
 
 def _maintenance_queue_view():
@@ -2027,6 +2048,14 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
         text, keyboard = _maintenance_mode_view()
         await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
         return
+    if data == "adm_maintenance:modes":
+        text, keyboard = _maintenance_modes_view()
+        await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
+        return
+    if data == "adm_maintenance:messages":
+        text, keyboard = _maintenance_messages_view()
+        await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
+        return
     if data == "adm_maintenance:queue":
         text, keyboard = _maintenance_queue_view()
         await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
@@ -2127,7 +2156,10 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
             "أرسل الآن نص رد الصيانة كما تريد ظهوره للمستخدم. استخدم أدوات تنسيق Telegram (عريض، مائل، روابط، وغيرها)؛ وسيُحفظ التنسيق كما أرسلته.\n\n"
             "لإلغاء العملية، اضغط الزر أدناه.",
             reply_markup=InlineKeyboardMarkup(
-                [[InlineKeyboardButton("إلغاء", callback_data="adm_maintenance:cancel_edit")]]
+                [
+                    [InlineKeyboardButton("↩️ استعادة الرد الافتراضي", callback_data="adm_maintenance:default_reply")],
+                    [InlineKeyboardButton("إلغاء", callback_data="adm_maintenance:cancel_message_edit")],
+                ]
             ),
         )
         return
@@ -2144,16 +2176,21 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
             prompt,
             reply_markup=InlineKeyboardMarkup([
                 [InlineKeyboardButton("↩️ استعادة الرسالة الافتراضية", callback_data="adm_maintenance:default_inactive_message")],
-                [InlineKeyboardButton("إلغاء", callback_data="adm_maintenance:cancel_edit")],
+                [InlineKeyboardButton("إلغاء", callback_data="adm_maintenance:cancel_message_edit")],
             ]),
         )
         return
     if data == "adm_maintenance:default_inactive_message":
         db_reset_inactive_maintenance_message()
         context.user_data.pop("admin_action", None)
-        text, keyboard = _maintenance_mode_view()
+        text, keyboard = _maintenance_messages_view()
         await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
         await query.answer("تم استعادة رسالة إعادة التنشيط الافتراضية.")
+        return
+    if data == "adm_maintenance:cancel_message_edit":
+        context.user_data.pop("admin_action", None)
+        text, keyboard = _maintenance_messages_view()
+        await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
         return
     if data == "adm_maintenance:cancel_edit":
         context.user_data.pop("admin_action", None)
@@ -2162,7 +2199,8 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
         return
     if data == "adm_maintenance:default_reply":
         db_reset_maintenance_reply()
-        text, keyboard = _maintenance_mode_view()
+        context.user_data.pop("admin_action", None)
+        text, keyboard = _maintenance_messages_view()
         await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
         await query.answer("تم استعادة رد الصيانة الافتراضي.")
         return
