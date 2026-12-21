@@ -19,7 +19,7 @@ from config import ADMIN_IDS, BASE_DIR, CFG, TOKEN, validate_config
 from database import init_db, close_db
 from telegram import BotCommand, BotCommandScopeChat, ReactionTypeEmoji
 from telegram.constants import ParseMode
-from telegram.error import BadRequest, NetworkError, RetryAfter, TelegramError, TimedOut
+from telegram.error import BadRequest, Forbidden, NetworkError, RetryAfter, TelegramError, TimedOut
 from telegram.ext import (
     Application,
     BaseUpdateProcessor,
@@ -355,8 +355,15 @@ def _is_unchanged_message_error(error) -> bool:
     return isinstance(error, BadRequest) and "message is not modified" in str(error).lower()
 
 
+def _is_user_blocked_error(error) -> bool:
+    return isinstance(error, Forbidden) and "blocked by the user" in str(error).lower()
+
+
 async def global_error_handler(update, context):
     error = context.error
+    if _is_user_blocked_error(error):
+        logger.info("Telegram rejected a message because the user blocked the bot; no admin alert sent")
+        return
     if _is_expired_callback_query_error(error):
         logger.info("Ignored expired Telegram callback query")
         return
