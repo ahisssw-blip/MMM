@@ -3970,6 +3970,16 @@ def db_toggle_publisher_channel(chat_id: int) -> bool:
         return bool(enabled)
 
 
+def db_delete_publisher_channel(chat_id: int) -> bool:
+    """Remove a publishing channel and its channel-specific template."""
+    with db_lock:
+        conn = get_db()
+        conn.execute("DELETE FROM publisher_templates WHERE chat_id=?", (int(chat_id),))
+        cursor = conn.execute("DELETE FROM publisher_channels WHERE chat_id=?", (int(chat_id),))
+        conn.commit()
+        return cursor.rowcount > 0
+
+
 def db_get_publisher_templates() -> list[sqlite3.Row]:
     with db_lock:
         return (
