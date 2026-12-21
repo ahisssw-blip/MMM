@@ -49,6 +49,7 @@ from database import (
     db_mark_phone_confirmation_keyboard_shown,
     db_set_maintenance_reply,
     db_set_access_granted_message,
+    db_set_inactive_maintenance_message,
 )
 from handlers.admin import (
     handle_admin_callback,
@@ -1419,6 +1420,26 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
         context.user_data.pop("admin_action", None)
         await message.reply_text(
             "✅ تم حفظ رسالة الإشعار الاختيارية.",
+            reply_markup=InlineKeyboardMarkup(
+                [[InlineKeyboardButton("⚙️ إعدادات الصيانة", callback_data="adm_maintenance:menu")]]
+            ),
+        )
+        return
+    if user.id in ADMIN_IDS and context.user_data.get("admin_action") == "maintenance_inactive_message":
+        if not getattr(message, "text", None) or len(message.text) > 4000:
+            await message.reply_text("أرسل رسالة نصية لا تتجاوز 4000 حرف مع التنسيق المطلوب.")
+            return
+        entities = [entity.to_dict() for entity in (getattr(message, "entities", None) or [])]
+        try:
+            await asyncio.to_thread(
+                db_set_inactive_maintenance_message, message.text, entities
+            )
+        except ValueError:
+            await message.reply_text("تعذر حفظ الرسالة؛ تأكد أنها غير فارغة ولا تتجاوز الحد المسموح.")
+            return
+        context.user_data.pop("admin_action", None)
+        await message.reply_text(
+            "✅ تم حفظ رسالة إعادة التنشيط مع تنسيق Telegram.",
             reply_markup=InlineKeyboardMarkup(
                 [[InlineKeyboardButton("⚙️ إعدادات الصيانة", callback_data="adm_maintenance:menu")]]
             ),
