@@ -19,6 +19,7 @@ _connection: sqlite3.Connection | None = None
 MAX_TXID_LENGTH = 256
 MAX_LOGGED_MESSAGE_LENGTH = 4000
 MONITORED_MESSAGE_RETENTION_DAYS = 90
+DEFAULT_MAINTENANCE_REPLY = "نعتذر، البوت في حالة صيانة حاليًا. يرجى المحاولة لاحقًا."
 
 
 def _rollback_open_transaction_on_error(func):
@@ -1189,6 +1190,58 @@ def db_set_maintenance_mode(mode: str) -> str:
         )
         conn.commit()
     return mode
+
+
+def db_get_maintenance_reply() -> dict[str, Any]:
+    """Return the custom maintenance response and its Telegram formatting entities."""
+    with db_lock:
+        row = get_db().execute(
+            "SELECT setting_value FROM bot_settings WHERE setting_key='maintenance_reply'"
+        ).fetchone()
+    if row is None:
+        return {"text": DEFAULT_MAINTENANCE_REPLY, "entities": []}
+    try:
+        value = json.loads(str(row[0]))
+        text = str(value.get("text") or "")
+        entities = value.get("entities", [])
+        if not text or not isinstance(entities, list):
+            raise ValueError("Invalid maintenance reply")
+        return {"text": text, "entities": entities}
+    except (TypeError, ValueError, json.JSONDecodeError):
+        logger.warning("Stored maintenance response is invalid; using the default text")
+        return {"text": DEFAULT_MAINTENANCE_REPLY, "entities": []}
+
+
+def db_set_maintenance_reply(text: str, entities: list[dict[str, Any]] | None = None) -> None:
+    """Persist custom maintenance text and Telegram-native formatting metadata."""
+    text = str(text or "")
+    if not text.strip():
+        raise ValueError("Maintenance reply cannot be empty")
+    if len(text) > 4000:
+        raise ValueError("Maintenance reply is too long")
+    payload = json.dumps(
+        {"text": text, "entities": list(entities or [])},
+        ensure_ascii=False,
+    )
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    with db_lock:
+        conn = get_db()
+        conn.execute(
+            """INSERT INTO bot_settings(setting_key,setting_value,updated_at)
+               VALUES ('maintenance_reply',?,?)
+               ON CONFLICT(setting_key) DO UPDATE SET
+                   setting_value=excluded.setting_value,updated_at=excluded.updated_at""",
+            (payload, now),
+        )
+        conn.commit()
+
+
+def db_reset_maintenance_reply() -> None:
+    """Remove any custom response so the built-in default is used."""
+    with db_lock:
+        conn = get_db()
+        conn.execute("DELETE FROM bot_settings WHERE setting_key='maintenance_reply'")
+        conn.commit()
 
 
 def db_record_channel_membership_event(
