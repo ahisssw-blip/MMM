@@ -104,6 +104,7 @@ from handlers.payment import _format_damascus_time, cleanup_expired_payment_link
 from handlers.offers import expire_due_offer_claims_job
 from handlers.individual_channels import cleanup_expired_individual_channel_orders_job
 from handlers.referrals import (
+    REFERRAL_START_PAYLOAD,
     handle_chat_member_update,
     referral_channel_notification_job,
     referral_membership_check_job,
@@ -186,6 +187,34 @@ async def _send_replaceable_maintenance_notice(bot, user_id: int, response: dict
     db_set_maintenance_reply_message_id(int(user_id), int(sent_message.message_id))
 
 
+def _is_referral_start_message(update) -> bool:
+    message = getattr(update, "effective_message", None)
+    chat = getattr(update, "effective_chat", None)
+    if message is None or chat is None or getattr(chat, "type", None) != "private":
+        return False
+    text = str(getattr(message, "text", "") or "").strip()
+    parts = text.split()
+    if len(parts) != 2 or parts[0].split("@", 1)[0].lower() != "/start":
+        return False
+    return parts[1] == REFERRAL_START_PAYLOAD
+
+
+def _is_referral_callback(update) -> bool:
+    query = getattr(update, "callback_query", None)
+    chat = getattr(update, "effective_chat", None)
+    if (
+        query is None
+        or chat is None
+        or getattr(chat, "type", None) != "private"
+    ):
+        return False
+    data = str(getattr(query, "data", "") or "")
+    if data in {"ref:refresh", "ref:explain", "ref:create", "ref:request"}:
+        return True
+    parts = data.split(":")
+    return len(parts) == 3 and parts[:2] == ["ref", "details"] and parts[2].isdigit()
+
+
 async def _handle_inactive_existing_user(update, context, profile: dict) -> None:
     """Queue a previously registered user after more than 48 hours of inactivity."""
     user = update.effective_user
@@ -234,6 +263,9 @@ async def handle_maintenance_gate(update, context):
     user = update.effective_user
     message = update.effective_message
     if user is None or message is None or int(user.id) in ADMIN_IDS:
+        return
+    # Referral access is isolated from ordinary bot activity: do not touch last_seen.
+    if _is_referral_start_message(update):
         return
     mode = db_get_maintenance_mode()
     profile = db_get_user_last_activity(int(user.id))
@@ -295,6 +327,9 @@ async def handle_maintenance_callback(update, context):
     """Prevent stale inline keyboards from bypassing maintenance restrictions."""
     user = update.effective_user
     if user is None or int(user.id) in ADMIN_IDS:
+        return
+    # Only private-chat referral callbacks are exempt; other stale keyboards stay gated.
+    if _is_referral_callback(update):
         return
     mode = db_get_maintenance_mode()
     profile = db_get_user_last_activity(int(user.id))
