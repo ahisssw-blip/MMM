@@ -3264,15 +3264,89 @@ class BotIntegrationTests(unittest.TestCase):
             )
             conn.commit()
         database.init_db()
-        conversation = database.db_get_or_create_support_conversation(
-            user.id, user.username, user.first_name
+        conversation = database.db_get_user_support_conversation(user.id)
+        self.assertIsNotNone(conversation)
+        conversation_id = int(conversation["id"])
+        migrated_messages = database.db_get_support_conversation_messages(conversation_id)
+        self.assertEqual(
+            [row["message"] for row in migrated_messages],
+            ["رسالة قديمة محفوظة", "رد قديم"],
         )
         database.init_db()
         same = database.db_get_user_support_conversation(user.id)
-        self.assertEqual(same["id"], conversation["id"])
-        messages = database.db_get_support_conversation_messages(conversation["id"])
+        self.assertIsNotNone(same)
+        self.assertEqual(same["id"], conversation_id)
+        messages = database.db_get_support_conversation_messages(conversation_id)
         self.assertEqual([row["message"] for row in messages], ["رسالة قديمة محفوظة", "رد قديم"])
         self.assertEqual(database.db_count_support_conversations(), 1)
+
+    def test_healthcheck_is_admin_only_and_detects_missing_background_jobs(self):
+        from telegram.ext import CommandHandler
+        from handlers.healthcheck import (
+            REQUIRED_COMMANDS,
+            REQUIRED_JOB_NAMES,
+            cmd_healthcheck,
+            collect_health_checks,
+            startup_healthcheck_job,
+        )
+
+        async def dummy_command(update, context):
+            return None
+
+        class HealthBot(FakeBot):
+            async def get_me(self, **kwargs):
+                return SimpleNamespace(id=42)
+
+        class HealthJobQueue:
+            def __init__(self, names):
+                self.scheduler = SimpleNamespace(running=True)
+                self._jobs = [SimpleNamespace(name=name) for name in names]
+
+            def jobs(self):
+                return list(self._jobs)
+
+        bot = HealthBot()
+        job_queue = HealthJobQueue(REQUIRED_JOB_NAMES)
+        application = SimpleNamespace(
+            bot=bot,
+            handlers={
+                1: [CommandHandler(command, dummy_command) for command in REQUIRED_COMMANDS]
+            },
+            error_handlers={main.global_error_handler: False},
+            job_queue=job_queue,
+        )
+
+        unauthorized_message = FakeMessage()
+        unauthorized_update = SimpleNamespace(
+            effective_user=FakeUser(9999), effective_message=unauthorized_message
+        )
+        asyncio.run(cmd_healthcheck(unauthorized_update, SimpleNamespace()))
+        self.assertEqual(unauthorized_message.replies, [])
+
+        with patch("handlers.healthcheck.validate_config"):
+            checks = asyncio.run(collect_health_checks(application))
+            admin_message = FakeMessage()
+            admin_update = SimpleNamespace(
+                effective_user=FakeUser(777), effective_message=admin_message
+            )
+            asyncio.run(
+                cmd_healthcheck(
+                    admin_update,
+                    SimpleNamespace(application=application),
+                )
+            )
+            asyncio.run(startup_healthcheck_job(SimpleNamespace(application=application)))
+
+        self.assertTrue(all(ok for _, ok, _ in checks), checks)
+        self.assertIn("نجحت الفحوص الأساسية كلها (6)", admin_message.replies[0][0])
+        self.assertEqual([chat_id for chat_id, _ in bot.sent], [777])
+
+        job_queue._jobs.pop()
+        with patch("handlers.healthcheck.validate_config"):
+            checks_with_missing_job = asyncio.run(collect_health_checks(application))
+        job_check = next(check for check in checks_with_missing_job if check[0] == "المهام الخلفية")
+        self.assertFalse(job_check[1])
+        self.assertIn("مهام ناقصة", job_check[2])
 
     def test_20_user_support_input_is_saved_deleted_and_existing_message_updated(self):
         user = FakeUser(2001, "Ticket_User")
