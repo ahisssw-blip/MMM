@@ -32,6 +32,8 @@ from handlers.common import (
 )
 from database import (
     DEFAULT_MAINTENANCE_REPLY,
+    DEFAULT_INACTIVE_MAINTENANCE_MESSAGE,
+    DEFAULT_INACTIVE_MAINTENANCE_MESSAGE,
     db_get_stats,
     db_get_payments,
     db_count_payments,
@@ -91,6 +93,13 @@ from database import (
     db_decide_maintenance_access,
     db_get_access_granted_message,
     db_set_access_granted_message,
+    db_get_inactive_maintenance_message,
+    db_reset_inactive_maintenance_message,
+    db_get_maintenance_reply_message_id,
+    db_clear_maintenance_reply_message_id,
+    db_get_inactive_maintenance_message,
+    db_set_inactive_maintenance_message,
+    db_reset_inactive_maintenance_message,
     db_get_users_with_phone,
 )
 from handlers.payment import (
@@ -862,7 +871,7 @@ def _maintenance_mode_view():
     mode = db_get_maintenance_mode()
     descriptions = {
         "off": "البوت يعمل بصورة طبيعية.",
-        "existing_only": "المستخدمون المسجلون قبل تفعيل الصيانة يستطيعون استخدام البوت؛ المستخدم الجديد تصله رسالة الصيانة.",
+        "existing_only": "المستخدمون المسجلون سابقًا يستطيعون الاستخدام ما لم يتجاوز غيابهم 48 ساعة؛ عندها يُطلب تفعيل حسابهم من الإدارة. المستخدم الجديد تصله رسالة الصيانة.",
         "admins_only": "تُحجب وظائف البوت عن جميع المستخدمين غير المشرفين.",
     }
     rows = []
@@ -873,6 +882,9 @@ def _maintenance_mode_view():
     reply_preview = "مخصص" if custom_reply != DEFAULT_MAINTENANCE_REPLY else "الافتراضي"
     rows.append([InlineKeyboardButton(f"✍️ تغيير رد الصيانة ({reply_preview})", callback_data="adm_maintenance:edit_reply")])
     rows.append([InlineKeyboardButton("↩️ استعادة الرد الافتراضي", callback_data="adm_maintenance:default_reply")])
+    inactive_text = db_get_inactive_maintenance_message()["text"]
+    inactive_preview = "مخصص" if inactive_text != DEFAULT_INACTIVE_MAINTENANCE_MESSAGE else "الافتراضي"
+    rows.append([InlineKeyboardButton(f"✍️ رسالة إعادة التنشيط ({inactive_preview})", callback_data="adm_maintenance:edit_inactive_message")])
     pending_requests = len(db_list_maintenance_access_requests("pending"))
     rows.append([InlineKeyboardButton(f"⏳ قائمة انتظار المستخدمين ({pending_requests})", callback_data="adm_maintenance:queue")])
     access_notice = "مفعّلة" if db_get_access_granted_message().get("text") else "معطّلة"
@@ -894,11 +906,20 @@ def _maintenance_queue_view():
         name = escape(" ".join(filter(None, (item["first_name"], item["last_name"]))) or "بدون اسم")
         lines.append(
             f"\n\n<b>{name}</b> ({username})\nID: <code>{int(item['user_id'])}</code>\n"
-            f"أول محاولة: {escape(_format_damascus_time(item['first_seen_at']))}\n"
-            f"الهاتف: {escape(item['phone'] or 'غير متوفر')}"
+            f"أول طلب: {escape(_format_damascus_time(item['first_seen_at']))}\n"
+            + (
+                f"آخر نشاط مسجل: {escape(_format_damascus_time(item['last_active_at']))}\n"
+                if item.get("request_type") == "inactive" and item.get("last_active_at")
+                else ""
+            )
+            + f"الهاتف: {escape(item['phone'] or 'غير متوفر')}"
         )
+        inactive = item.get("request_type") == "inactive"
         rows.append([
-            InlineKeyboardButton(f"✅ السماح {int(item['user_id'])}", callback_data=f"adm_maintenance:allow:{int(item['user_id'])}"),
+            InlineKeyboardButton(
+                f"✅ {'إعادة التنشيط' if inactive else 'السماح'} {int(item['user_id'])}",
+                callback_data=f"adm_maintenance:{'reactivate' if inactive else 'allow'}:{int(item['user_id'])}",
+            ),
             InlineKeyboardButton("⏳ إبقاء بالانتظار", callback_data=f"adm_maintenance:keep:{int(item['user_id'])}"),
         ])
     if len(requests) > 20:
@@ -2028,7 +2049,8 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
             pass
         await query.answer("سيبقى المستخدم في قائمة الانتظار وتظل الصيانة ظاهرة له.")
         return
-    if data.startswith("adm_maintenance:allow:"):
+    if data.startswith(("adm_maintenance:allow:", "adm_maintenance:reactivate:")):
+        is_reactivation = data.startswith("adm_maintenance:reactivate:")
         try:
             target_id = int(data.rsplit(":", 1)[-1])
         except ValueError:
@@ -2036,8 +2058,16 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
             return
         request = db_decide_maintenance_access(target_id, update.effective_user.id, True)
         if request is None:
-            await query.answer("لم يعد الطلب موجودًا.", show_alert=True)
+            await query.answer("لم يعد الطلب معلقًا أو سبق اتخاذ إجراء بشأنه.", show_alert=True)
             return
+        previous_reply_id = db_get_maintenance_reply_message_id(target_id)
+        if previous_reply_id is not None:
+            try:
+                await context.bot.delete_message(chat_id=target_id, message_id=previous_reply_id)
+            except TelegramError:
+                logger.info("Could not remove old maintenance notice for user_id=%s", target_id)
+            finally:
+                db_clear_maintenance_reply_message_id(target_id)
         notification = db_get_access_granted_message()
         if notification.get("text"):
             try:
@@ -2052,7 +2082,18 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
                 )
             except TelegramError:
                 logger.info("Could not send access-granted notice to user_id=%s", target_id, exc_info=True)
-        await query.answer("تم السماح للمستخدم؛ أصبح مسجلًا في البوت.")
+        elif is_reactivation:
+            try:
+                await context.bot.send_message(
+                    chat_id=target_id,
+                    text="✅ تمت إعادة تنشيط حسابك. يمكنك استخدام البوت الآن.",
+                )
+            except TelegramError:
+                logger.info("Could not send reactivation confirmation to user_id=%s", target_id)
+        await query.answer(
+            "تمت إعادة تنشيط المستخدم." if is_reactivation
+            else "تم السماح للمستخدم؛ أصبح مسجلًا في البوت."
+        )
         try:
             await query.edit_message_reply_markup(reply_markup=None)
         except TelegramError:
@@ -2089,6 +2130,30 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
                 [[InlineKeyboardButton("إلغاء", callback_data="adm_maintenance:cancel_edit")]]
             ),
         )
+        return
+    if data == "adm_maintenance:edit_inactive_message":
+        context.user_data["admin_action"] = "maintenance_inactive_message"
+        current = db_get_inactive_maintenance_message()
+        prompt = (
+            "أرسل رسالة إعادة التنشيط التي ستصل للمستخدم بعد غياب يتجاوز 48 ساعة. "
+            "استخدم تنسيق Telegram المطلوب؛ سيُحفظ كما هو."
+            if current["text"] == DEFAULT_INACTIVE_MAINTENANCE_MESSAGE
+            else f"الرسالة الحالية:\n{escape(current['text'])}\n\nأرسل الرسالة الجديدة مع تنسيق Telegram."
+        )
+        await query.edit_message_text(
+            prompt,
+            reply_markup=InlineKeyboardMarkup([
+                [InlineKeyboardButton("↩️ استعادة الرسالة الافتراضية", callback_data="adm_maintenance:default_inactive_message")],
+                [InlineKeyboardButton("إلغاء", callback_data="adm_maintenance:cancel_edit")],
+            ]),
+        )
+        return
+    if data == "adm_maintenance:default_inactive_message":
+        db_reset_inactive_maintenance_message()
+        context.user_data.pop("admin_action", None)
+        text, keyboard = _maintenance_mode_view()
+        await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
+        await query.answer("تم استعادة رسالة إعادة التنشيط الافتراضية.")
         return
     if data == "adm_maintenance:cancel_edit":
         context.user_data.pop("admin_action", None)
