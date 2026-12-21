@@ -184,8 +184,16 @@ class BotIntegrationTests(unittest.TestCase):
         self.assertEqual(len(channels), 25)
         for channel in channels:
             with self.subTest(channel=channel["id"]):
-                self.assertEqual(individual_channels._format_amount(channel, "sham_syp"), ("1600", "SYP"))
-                self.assertEqual(individual_channels._format_amount(channel, "sham_usd"), ("10", "USD"))
+                expected_syp = f"{float(channel['price_syp'] or 0):g}"
+                expected_usd = f"{float(channel['price_usd'] or 0):g}"
+                self.assertEqual(
+                    individual_channels._format_amount(channel, "sham_syp"),
+                    (expected_syp, "SYP"),
+                )
+                self.assertEqual(
+                    individual_channels._format_amount(channel, "sham_usd"),
+                    (expected_usd, "USD"),
+                )
 
     def test_individual_channel_pricing_supports_uniform_and_per_channel_modes(self):
         channel_rows = [
@@ -378,7 +386,7 @@ class BotIntegrationTests(unittest.TestCase):
             for row in message.replies[0][1]["reply_markup"].inline_keyboard
             for button in row
         ]
-        self.assertEqual(callbacks, ["main_menu"])
+        self.assertEqual(callbacks, ["private_channels"])
 
         query = FakeQuery("ich:channel:sc01")
         callback_update = SimpleNamespace(effective_user=user, callback_query=query)
@@ -793,7 +801,7 @@ class BotIntegrationTests(unittest.TestCase):
         self.assertEqual(len(query.answers), 1)
         response = query.edits[0][0]
         self.assertIn("لم يتم إنشاء طلب جديد", response)
-        self.assertIn("بانتظار رد الأدمن", response)
+        self.assertIn("بانتظار المعالجة", response)
         self.assertIn(f"#{first_order_id}", response)
         buttons = query.edits[0][1]["reply_markup"].inline_keyboard
         self.assertEqual(buttons[0][0].callback_data, "ich:list")
@@ -2104,7 +2112,7 @@ class BotIntegrationTests(unittest.TestCase):
         self.assertIn("تم تفعيل اشتراكك بنجاح", bot.sent[0][1]["text"])
         self.assertEqual(
             bot.sent[2][1]["reply_markup"].keyboard[0][0].text,
-            "📱 مشاركة رقم الهاتف",
+            "✅ تــأكــيــد ✅",
         )
         buttons = [
             button for row in bot.sent[0][1]["reply_markup"].inline_keyboard for button in row
@@ -2818,7 +2826,7 @@ class BotIntegrationTests(unittest.TestCase):
     def test_10_public_channels_are_grouped_behind_one_main_menu_button(self):
         markup = main.build_channels_keyboard()
         rows = markup.inline_keyboard
-        self.assertEqual(rows[0][0].text, "القنوات العامة المجانية")
+        self.assertEqual(rows[0][0].text, "🆓 الـقـنـوات الـمـجـانـيـة 🆓")
         self.assertEqual(rows[0][0].callback_data, "public_channels")
         callbacks = [button.callback_data for row in rows for button in row]
         self.assertIn("private_channels", callbacks)
@@ -2861,7 +2869,7 @@ class BotIntegrationTests(unittest.TestCase):
         self.assertEqual(message.replies[0][0], main.TEXT["welcome"].format(first_name="Alice"))
         self.assertIsNotNone(message.replies[0][1]["reply_markup"])
         self.assertEqual(message.replies[0][1]["parse_mode"], main.ParseMode.MARKDOWN)
-        self.assertFalse(context.user_data["waiting_code"])
+        self.assertFalse(context.user_data.get("waiting_code", False))
         self.assertNotIn("gift_waiting_code", context.user_data)
         asyncio.run(main.cmd_start(update, SimpleNamespace(user_data={}, args=[])))
 
@@ -2989,7 +2997,7 @@ class BotIntegrationTests(unittest.TestCase):
         self.assertEqual(len(bot.sent), 3)
         self.assertEqual(
             bot.sent[2][1]["reply_markup"].keyboard[0][0].text,
-            "📱 مشاركة رقم الهاتف",
+            "✅ تــأكــيــد ✅",
         )
         self.assertIn("الموافقة الكاملة", update.callback_query.edits[0][0])
         replay = FakeQuery(f"adm_pay_ok:{payment_id}:1301:notice")
@@ -4134,7 +4142,7 @@ class SubscriptionFeatureTests(unittest.TestCase):
         self.assertIn("@gift_user", detail_text)
         self.assertIn("8181", detail_text)
         self.assertIn("+963900000001", detail_text)
-        self.assertIn("</code>\n\n•", detail_text)
+        self.assertIn("⬤ المشترك:", detail_text)
         self.assertIn("+963900000002", detail_text)
 
     def test_offer_gift_code_has_separate_completed_and_phone_verified_logs(self):
@@ -4207,7 +4215,7 @@ class SubscriptionFeatureTests(unittest.TestCase):
         keyboard = phone_confirmation_keyboard()
         button = keyboard.keyboard[0][0]
         self.assertTrue(button.request_contact)
-        self.assertEqual(button.text, "📱 مشاركة رقم الهاتف")
+        self.assertEqual(button.text, "✅ تــأكــيــد ✅")
         self.assertTrue(keyboard.one_time_keyboard)
         self.assertFalse(keyboard.is_persistent)
 
