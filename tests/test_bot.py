@@ -156,6 +156,18 @@ class BotIntegrationTests(unittest.TestCase):
             )
             database.get_db().commit()
 
+    def test_maintenance_mode_defaults_off_and_persists_valid_modes(self):
+        self.assertEqual(database.db_get_maintenance_mode(), "off")
+        self.assertFalse(database.db_user_exists(90001))
+        self._add_test_user(90001)
+        self.assertTrue(database.db_user_exists(90001))
+
+        for mode in ("existing_only", "admins_only", "off"):
+            self.assertEqual(database.db_set_maintenance_mode(mode), mode)
+            self.assertEqual(database.db_get_maintenance_mode(), mode)
+        with self.assertRaises(ValueError):
+            database.db_set_maintenance_mode("invalid")
+
     def test_vip_details_config_accepts_pretty_lines_without_changing_text(self):
         raw_config = json.loads(Path(config.CONFIG_FILE).read_text(encoding="utf-8"))
         detail_lines = raw_config["SUBSCRIPTIONS"]["VIP"]["details"]
