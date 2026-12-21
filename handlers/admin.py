@@ -935,9 +935,9 @@ def _maintenance_queue_view():
         rows.append([
             InlineKeyboardButton(
                 f"✅ {'إعادة التنشيط' if inactive else 'السماح'} {int(item['user_id'])}",
-                callback_data=f"adm_maintenance:{'reactivate' if inactive else 'allow'}:{int(item['user_id'])}",
+                callback_data=f"adm_maintenance:queue_{'reactivate' if inactive else 'allow'}:{int(item['user_id'])}",
             ),
-            InlineKeyboardButton("⏳ إبقاء بالانتظار", callback_data=f"adm_maintenance:keep:{int(item['user_id'])}"),
+            InlineKeyboardButton("⏳ إبقاء بالانتظار", callback_data=f"adm_maintenance:queue_keep:{int(item['user_id'])}"),
         ])
     if len(requests) > 20:
         lines.append("\nتُعرض أول 20 حالة فقط؛ بقية الطلبات تبقى محفوظة في القائمة.")
@@ -2056,7 +2056,8 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
         text, keyboard = _maintenance_queue_view()
         await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
         return
-    if data.startswith("adm_maintenance:keep:"):
+    if data.startswith(("adm_maintenance:keep:", "adm_maintenance:queue_keep:")):
+        queue_action = data.startswith("adm_maintenance:queue_keep:")
         try:
             target_id = int(data.rsplit(":", 1)[-1])
         except ValueError:
@@ -2068,14 +2069,23 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
         if target_id not in pending_ids:
             await query.answer("المستخدم ليس في قائمة الانتظار.", show_alert=True)
             return
-        try:
-            await query.edit_message_reply_markup(reply_markup=None)
-        except TelegramError:
-            pass
+        if queue_action:
+            text, keyboard = _maintenance_queue_view()
+            await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
+        else:
+            pending_count = len(db_list_maintenance_access_requests("pending"))
+            await query.edit_message_text(
+                "⏳ <b>تم إبقاء المستخدم في قائمة الانتظار.</b>\nلن تصله رسالة، وستظل الصيانة ظاهرة له.",
+                reply_markup=InlineKeyboardMarkup([[
+                    InlineKeyboardButton(f"عرض الطلبات المعلقة ({pending_count})", callback_data="adm_maintenance:queue")
+                ]]),
+                parse_mode=ParseMode.HTML,
+            )
         await query.answer("سيبقى المستخدم في قائمة الانتظار وتظل الصيانة ظاهرة له.")
         return
-    if data.startswith(("adm_maintenance:allow:", "adm_maintenance:reactivate:")):
-        is_reactivation = data.startswith("adm_maintenance:reactivate:")
+    if data.startswith(("adm_maintenance:allow:", "adm_maintenance:reactivate:", "adm_maintenance:queue_allow:", "adm_maintenance:queue_reactivate:")):
+        queue_action = data.startswith("adm_maintenance:queue_")
+        is_reactivation = data.startswith(("adm_maintenance:reactivate:", "adm_maintenance:queue_reactivate:"))
         try:
             target_id = int(data.rsplit(":", 1)[-1])
         except ValueError:
@@ -2111,10 +2121,20 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
             "تمت إعادة تنشيط المستخدم." if is_reactivation
             else "تم السماح للمستخدم؛ أصبح مسجلًا في البوت."
         )
-        try:
-            await query.edit_message_reply_markup(reply_markup=None)
-        except TelegramError:
-            pass
+        if queue_action:
+            text, keyboard = _maintenance_queue_view()
+            await query.edit_message_text(text, reply_markup=keyboard, parse_mode=ParseMode.HTML)
+        else:
+            pending_count = len(db_list_maintenance_access_requests("pending"))
+            await query.edit_message_text(
+                "✅ <b>تمت إعادة تنشيط المستخدم.</b>" if is_reactivation else "✅ <b>تمت الموافقة على المستخدم.</b>",
+                reply_markup=InlineKeyboardMarkup([[
+                    InlineKeyboardButton(f"عرض الطلبات المعلقة ({pending_count})", callback_data="adm_maintenance:queue")
+                ]]) if pending_count else InlineKeyboardMarkup([[
+                    InlineKeyboardButton("فتح قائمة الطلبات", callback_data="adm_maintenance:queue")
+                ]]),
+                parse_mode=ParseMode.HTML,
+            )
         return
     if data == "adm_maintenance:edit_access_message":
         context.user_data["admin_action"] = "maintenance_access_message"
