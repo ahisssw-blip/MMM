@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 import config
 from telegram.error import BadRequest, Forbidden, NetworkError
 
@@ -167,6 +167,77 @@ class BotIntegrationTests(unittest.TestCase):
             self.assertEqual(database.db_get_maintenance_mode(), mode)
         with self.assertRaises(ValueError):
             database.db_set_maintenance_mode("invalid")
+
+    def test_referral_start_bypasses_every_maintenance_mode_without_activity_touch(self):
+        user = FakeUser(90011)
+        message = FakeMessage("/start free_referrals")
+        update = SimpleNamespace(
+            effective_user=user,
+            effective_message=message,
+            effective_chat=message.chat,
+        )
+        context = SimpleNamespace(bot=FakeBot())
+
+        for mode in ("existing_only", "admins_only", "off"):
+            with self.subTest(mode=mode), patch.object(
+                main, "db_get_maintenance_mode", return_value=mode
+            ) as get_mode, patch.object(main, "db_get_user_last_activity") as get_profile, patch.object(
+                main, "db_touch_user_activity"
+            ) as touch:
+                asyncio.run(main.handle_maintenance_gate(update, context))
+                get_mode.assert_not_called()
+                get_profile.assert_not_called()
+                touch.assert_not_called()
+                self.assertFalse(message.deleted)
+
+    def test_only_valid_private_referral_callbacks_bypass_maintenance(self):
+        user = FakeUser(90012)
+        for mode in ("existing_only", "admins_only", "off"):
+            for data in ("ref:refresh", "ref:details:0", "ref:create", "ref:request", "ref:explain"):
+                query = FakeQuery(data)
+                update = SimpleNamespace(
+                    effective_user=user,
+                    effective_chat=SimpleNamespace(type="private"),
+                    callback_query=query,
+                )
+                with self.subTest(mode=mode, data=data), patch.object(
+                    main, "db_get_maintenance_mode", return_value=mode
+                ) as get_mode:
+                    asyncio.run(main.handle_maintenance_callback(update, SimpleNamespace()))
+                    get_mode.assert_not_called()
+
+        query = FakeQuery("ref:outside_bot:1")
+        update = SimpleNamespace(
+            effective_user=user,
+            effective_chat=SimpleNamespace(type="private"),
+            callback_query=query,
+        )
+        with patch.object(main, "db_get_maintenance_mode", return_value="admins_only"), patch.object(
+            main, "db_get_user_last_activity", return_value=None
+        ):
+            from telegram.ext import ApplicationHandlerStop
+
+            with self.assertRaises(ApplicationHandlerStop):
+                asyncio.run(main.handle_maintenance_callback(update, SimpleNamespace()))
+        self.assertTrue(query.answers)
+
+    def test_referral_start_does_not_register_or_reactivate_user(self):
+        from handlers.user import REFERRAL_START_PAYLOAD
+
+        user = FakeUser(90013)
+        message = FakeMessage("/start free_referrals")
+        update = SimpleNamespace(
+            effective_user=user,
+            message=message,
+            effective_chat=message.chat,
+        )
+        context = SimpleNamespace(user_data={}, args=[REFERRAL_START_PAYLOAD])
+        with patch("handlers.user.db_upsert_user") as upsert, patch(
+            "handlers.user.is_user_banned", return_value=False
+        ), patch("handlers.user.show_referrals", new=AsyncMock()) as show:
+            asyncio.run(main.cmd_start(update, context))
+        upsert.assert_not_called()
+        show.assert_awaited_once_with(update, context)
 
     def test_latest_maintenance_reply_id_can_be_replaced_and_cleared(self):
         self.assertIsNone(database.db_get_maintenance_reply_message_id(90003))
