@@ -1441,7 +1441,7 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await message.reply_text(
             "✅ تم حفظ رسالة إعادة التنشيط مع تنسيق Telegram.",
             reply_markup=InlineKeyboardMarkup(
-                [[InlineKeyboardButton("⚙️ إعدادات الصيانة", callback_data="adm_maintenance:menu")]]
+                [[InlineKeyboardButton("✍️ إعداد رسائل الصيانة", callback_data="adm_maintenance:messages")]]
             ),
         )
         return
@@ -1461,7 +1461,7 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await message.reply_text(
             "✅ تم حفظ رد الصيانة مع تنسيقه. سيظهر بهذا التنسيق للمستخدمين المحجوبين.",
             reply_markup=InlineKeyboardMarkup(
-                [[InlineKeyboardButton("⚙️ إعدادات الصيانة", callback_data="adm_maintenance:menu")]]
+                [[InlineKeyboardButton("✍️ إعداد رسائل الصيانة", callback_data="adm_maintenance:messages")]]
             ),
         )
         return
