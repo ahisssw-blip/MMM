@@ -41,6 +41,7 @@ from database import (
     db_get_post_reaction_log,
     db_upsert_user,
     db_set_post_reaction,
+    db_delete_publisher_channel,
     db_set_publisher_template,
     db_toggle_publisher_channel,
     db_toggle_publisher_template,
@@ -137,7 +138,13 @@ def _channels_keyboard(channels: list[Any], select: bool = False) -> InlineKeybo
             status = "مفعّلة" if channel["enabled"] else "متوقفة"
             label = f"{'تعطيل' if channel['enabled'] else 'تفعيل'} · {status} · {title[:30]}"
             data = f"pub:toggle:{channel['chat_id']}"
-        rows.append([InlineKeyboardButton(label, callback_data=data)])
+        if select:
+            rows.append([InlineKeyboardButton(label, callback_data=data)])
+        else:
+            rows.append([
+                InlineKeyboardButton(label, callback_data=data),
+                InlineKeyboardButton("🗑 حذف", callback_data=f"pub:delete_channel:{channel['chat_id']}"),
+            ])
     rows.append(
         [
             InlineKeyboardButton(
@@ -750,6 +757,40 @@ async def callback_router(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     if data == "pub:channels":
         await query.answer()
         await _safe_edit(query, "قنوات النشر المسجلة:", _channels_keyboard(db_get_publisher_channels()))
+        return MENU
+    if data.startswith("pub:delete_channel:"):
+        try:
+            chat_id = int(data.rsplit(":", 1)[1])
+        except ValueError:
+            await query.answer("معرّف القناة غير صالح.", show_alert=True)
+            return MENU
+        channel = next((item for item in db_get_publisher_channels() if int(item["chat_id"]) == chat_id), None)
+        if channel is None:
+            await query.answer("القناة غير موجودة.", show_alert=True)
+            return MENU
+        title = str(channel["title"] or chat_id)
+        await query.answer()
+        await _safe_edit(
+            query,
+            f"هل تريد حذف قناة النشر <b>{escape(title)}</b>؟\nسيُحذف قالبها، لكن المنشورات السابقة المحفوظة لن تُحذف.",
+            InlineKeyboardMarkup([
+                [InlineKeyboardButton("🗑 نعم، احذف القناة", callback_data=f"pub:delete_confirm:{chat_id}")],
+                [InlineKeyboardButton("إلغاء", callback_data="pub:channels")],
+            ]),
+            parse_mode=ParseMode.HTML,
+        )
+        return MENU
+    if data.startswith("pub:delete_confirm:"):
+        try:
+            chat_id = int(data.rsplit(":", 1)[1])
+        except ValueError:
+            await query.answer("معرّف القناة غير صالح.", show_alert=True)
+            return MENU
+        if not db_delete_publisher_channel(chat_id):
+            await query.answer("القناة غير موجودة أو حُذفت مسبقًا.", show_alert=True)
+            return MENU
+        await query.answer("تم حذف قناة النشر وقالبها.")
+        await _safe_edit(query, "✅ تم حذف القناة. قنوات النشر المسجلة:", _channels_keyboard(db_get_publisher_channels()))
         return MENU
     if data == "pub:templates":
         await query.answer()
