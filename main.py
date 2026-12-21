@@ -8,6 +8,8 @@
 """
 
 import asyncio
+import datetime
+from html import escape
 import logging
 import os
 import re
@@ -73,6 +75,7 @@ from utils.anti_spam import (
 )
 from database import (
     DEFAULT_MAINTENANCE_REPLY,
+    db_add_maintenance_access_request,
     db_cleanup_logged_messages,
     db_get_maintenance_mode,
     db_get_maintenance_reply,
@@ -157,6 +160,58 @@ async def handle_maintenance_gate(update, context):
         int(user.id), str(user.username or ""), str(user.first_name or ""), text,
         "maintenance:command" if is_command else "maintenance:message",
     )
+
+    if mode == "existing_only":
+        contact = getattr(message, "contact", None)
+        phone = ""
+        if contact and getattr(contact, "user_id", None) == int(user.id):
+            phone = str(getattr(contact, "phone_number", "") or "")
+        is_first_request = db_add_maintenance_access_request(user, phone)
+        if is_first_request:
+            observed_at = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds")
+            full_name = " ".join(filter(None, (user.first_name, user.last_name))) or "غير متوفر"
+            username = f"@{user.username}" if user.username else "غير متوفر"
+            profile_photo_id = None
+            try:
+                profile_photos = await context.bot.get_user_profile_photos(int(user.id), limit=1)
+                if getattr(profile_photos, "total_count", 0) and profile_photos.photos:
+                    profile_photo_id = profile_photos.photos[0][-1].file_id
+            except TelegramError:
+                logger.info("No accessible profile photo for user_id=%s", user.id)
+            report = (
+                "🆕 <b>طلب استخدام جديد أثناء الصيانة</b>\n\n"
+                f"الاسم: {escape(full_name)}\n"
+                f"يوزرنيم: {escape(username)}\n"
+                f"المعرّف: <code>{int(user.id)}</code>\n"
+                f"الهاتف: {escape(phone or 'غير متوفر')}\n"
+                f"الصورة: {'مرفقة' if profile_photo_id else 'غير متاحة'}\n"
+                f"أول محاولة: <code>{observed_at}</code> UTC\n"
+                "تاريخ إنشاء حساب Telegram: غير متاح عبر Bot API."
+            )
+            from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+
+            keyboard = InlineKeyboardMarkup([[
+                InlineKeyboardButton("✅ السماح", callback_data=f"adm_maintenance:allow:{int(user.id)}"),
+                InlineKeyboardButton("⏳ إضافة إلى قائمة الانتظار", callback_data=f"adm_maintenance:keep:{int(user.id)}"),
+            ]])
+            for admin_id in ADMIN_IDS:
+                if profile_photo_id:
+                    try:
+                        await context.bot.send_photo(
+                            chat_id=admin_id,
+                            photo=profile_photo_id,
+                            caption=f"صورة الملف الشخصي للمستخدم <code>{int(user.id)}</code>",
+                            parse_mode=ParseMode.HTML,
+                        )
+                    except TelegramError:
+                        logger.info("Could not forward profile photo to admin_id=%s", admin_id, exc_info=True)
+                try:
+                    await context.bot.send_message(
+                        chat_id=admin_id, text=report, parse_mode=ParseMode.HTML,
+                        reply_markup=keyboard,
+                    )
+                except TelegramError:
+                    logger.info("Could not send maintenance access report to admin_id=%s", admin_id, exc_info=True)
 
     # Preserve the captured content in SQLite before removing the user's message.
     try:
