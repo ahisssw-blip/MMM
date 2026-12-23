@@ -247,14 +247,19 @@ async def _handle_inactive_existing_user(update, context, profile: dict) -> None
             "[محاولة استخدام عبر زر بعد فترة خمول]", "maintenance:inactive",
         )
 
+    response = db_get_inactive_maintenance_message()
     if query is not None:
+        # A callback may come from a group (or a user who never opened the bot).
+        # Telegram forbids starting a private conversation in that situation;
+        # deliver the notice in the callback alert instead of messaging user.id.
+        notice = str(response.get("text") or "")
+        alert_text = notice[:200] or "أُرسل طلب إعادة تنشيطك إلى إدارة البوت."
         try:
-            await query.answer("أُرسل طلب إعادة تنشيطك إلى إدارة البوت.")
+            await query.answer(alert_text, show_alert=True)
         except TelegramError:
-            pass
-    await _send_replaceable_maintenance_notice(
-        context.bot, int(user.id), db_get_inactive_maintenance_message()
-    )
+            logger.info("Could not answer inactive user's callback user_id=%s", user.id)
+    else:
+        await _send_replaceable_maintenance_notice(context.bot, int(user.id), response)
     raise ApplicationHandlerStop
 
 
