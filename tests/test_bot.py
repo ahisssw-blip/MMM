@@ -127,6 +127,24 @@ class BotIntegrationTests(unittest.TestCase):
         main.spam_tracker.clear()
         main.spam_warned.clear()
 
+    def test_blocked_user_is_reactivated_after_returning(self):
+        user = FakeUser(90021)
+        database.db_upsert_user(user)
+        database.db_mark_user_blocked(user.id)
+
+        database.db_upsert_user(user)
+        row = database.get_db().execute(
+            "SELECT is_blocked FROM users WHERE user_id=?", (user.id,)
+        ).fetchone()
+        self.assertEqual(row["is_blocked"], 0)
+
+        database.db_mark_user_blocked(user.id)
+        database.db_touch_user_activity(user)
+        row = database.get_db().execute(
+            "SELECT is_blocked FROM users WHERE user_id=?", (user.id,)
+        ).fetchone()
+        self.assertEqual(row["is_blocked"], 0)
+
     def tearDown(self):
         database.close_db()
         self.temp_dir.cleanup()
