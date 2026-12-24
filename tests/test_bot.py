@@ -266,6 +266,31 @@ class BotIntegrationTests(unittest.TestCase):
         database.db_clear_maintenance_reply_message_id(90003)
         self.assertIsNone(database.db_get_maintenance_reply_message_id(90003))
 
+    def test_payment_history_repairs_stale_opener_from_temporary_link(self):
+        token_hash = hashlib.sha256(b"stale-payment-history-token").hexdigest()
+        database.db_create_temporary_payment_link(
+            token_hash, "sham", {"payment_code": "test"}, 10
+        )
+        link, status = database.db_claim_temporary_payment_link(token_hash, 90025)
+        self.assertEqual(status, "ok")
+
+        # Simulate a stale history snapshot while the authoritative link is claimed.
+        with database.db_lock:
+            conn = database.get_db()
+            conn.execute(
+                """UPDATE payment_link_history SET status='active',claimed_user_id=NULL
+                   WHERE gateway='sham' AND link_seq=?""",
+                (int(link["link_seq"]),),
+            )
+            conn.commit()
+
+        history = database.db_get_payment_link_history_by_sequence(
+            "sham", int(link["link_seq"])
+        )
+        self.assertEqual(history["status"], "claimed")
+        self.assertEqual(history["claimed_user_id"], 90025)
+        self.assertEqual(database.db_count_payment_link_history("sham", "claimed"), 1)
+
     def test_custom_maintenance_reply_preserves_telegram_entities(self):
         entities = [
             {"type": "bold", "offset": 0, "length": 5},
