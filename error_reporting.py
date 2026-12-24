@@ -14,7 +14,8 @@ import threading
 import time
 import traceback
 from collections import OrderedDict
-from datetime import datetime, timezone
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from telegram.error import TelegramError
 
@@ -89,10 +90,10 @@ def exception_details(error: BaseException, limit: int = 7000) -> str:
 
 
 def _format_record(record: logging.LogRecord) -> str:
-    timestamp = datetime.fromtimestamp(record.created, tz=timezone.utc).isoformat(timespec="seconds")
+    timestamp = datetime.fromtimestamp(record.created, tz=ZoneInfo("Asia/Damascus"))
     lines = [
         "🚨 خطأ مسجّل في البوت",
-        f"الوقت (UTC): {timestamp}",
+        f"الوقت (بتوقيت دمشق): {timestamp.isoformat(timespec='seconds')}",
         f"المستوى: {record.levelname}",
         f"المصدر: {record.name}",
         f"الموضع: {record.pathname}:{record.lineno} داخل {record.funcName}",
