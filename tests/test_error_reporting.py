@@ -1,14 +1,36 @@
 import asyncio
 import datetime
+import logging
 import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
+from zoneinfo import ZoneInfo
 
 from telegram import Chat, Message, Update, User
 
 import background_jobs
 import main
 from handlers.user import handle_text
+from error_reporting import _format_record
+
+
+class ErrorReportTimezoneTests(unittest.TestCase):
+    def test_error_timestamp_is_formatted_in_damascus_timezone(self):
+        record = logging.LogRecord(
+            name="test",
+            level=logging.ERROR,
+            pathname="example.py",
+            lineno=1,
+            msg="sample error",
+            args=(),
+            exc_info=None,
+        )
+        created = datetime.datetime(2026, 12, 24, 0, 10, 2, tzinfo=datetime.timezone.utc)
+        record.created = created.timestamp()
+
+        formatted = _format_record(record)
+        expected = created.astimezone(ZoneInfo("Asia/Damascus")).isoformat(timespec="seconds")
+        self.assertIn(f"الوقت (بتوقيت دمشق): {expected}", formatted)
 
 
 class MessageRoutingRegressionTests(unittest.TestCase):
