@@ -2967,9 +2967,47 @@ PAYMENT_LINK_HISTORY_STATUSES = {
 }
 
 
+def _reconcile_payment_link_history(gateway: str | None = None) -> None:
+    """Repair stale history snapshots from the authoritative temporary-link rows."""
+    clauses = [
+        "(h.status IS NOT l.status OR h.claimed_user_id IS NOT l.claimed_user_id "
+        "OR h.payment_id IS NOT l.payment_id)"
+    ]
+    params: list[Any] = []
+    if gateway is not None:
+        clauses.append("l.gateway=?")
+        params.append(gateway)
+    with db_lock:
+        conn = get_db()
+        rows = conn.execute(
+            """SELECT l.gateway,l.link_seq,l.status,l.claimed_user_id,l.payment_id
+               FROM temporary_payment_links AS l
+               JOIN payment_link_history AS h
+                 ON h.gateway=l.gateway AND h.link_seq=l.link_seq
+               WHERE """ + " AND ".join(clauses),
+            params,
+        ).fetchall()
+        for row in rows:
+            conn.execute(
+                """UPDATE payment_link_history
+                   SET status=?,claimed_user_id=?,payment_id=?
+                   WHERE gateway=? AND link_seq=?""",
+                (
+                    row["status"],
+                    row["claimed_user_id"],
+                    row["payment_id"],
+                    row["gateway"],
+                    int(row["link_seq"]),
+                ),
+            )
+        if rows:
+            conn.commit()
+
+
 def db_count_payment_link_history(gateway: str, status: str = "all", search: str = "") -> int:
     if gateway not in PAYMENT_GATEWAYS or status not in PAYMENT_LINK_HISTORY_STATUSES:
         raise ValueError("Invalid payment-link history filter")
+    _reconcile_payment_link_history(gateway)
     clauses = ["gateway=?"]
     params: list[Any] = [gateway]
     if status != "all":
@@ -3003,6 +3041,7 @@ def db_get_payment_link_history(
 ) -> list[dict[str, Any]]:
     if gateway not in PAYMENT_GATEWAYS or status not in PAYMENT_LINK_HISTORY_STATUSES:
         raise ValueError("Invalid payment-link history filter")
+    _reconcile_payment_link_history(gateway)
     clauses = ["gateway=?"]
     params: list[Any] = [gateway]
     if status != "all":
@@ -3033,6 +3072,7 @@ def db_get_payment_link_history(
 def db_get_payment_link_history_by_sequence(gateway: str, link_seq: int) -> dict[str, Any] | None:
     if gateway not in PAYMENT_GATEWAYS:
         raise ValueError("Invalid payment gateway")
+    _reconcile_payment_link_history(gateway)
     with db_lock:
         row = (
             get_db()
