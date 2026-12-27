@@ -595,7 +595,7 @@ def _keyboard_from_data(
             ]
         )
     if attendance_enabled:
-        keyboard.append([InlineKeyboardButton("اثبت حضورك", callback_data="pa:checkin")])
+        keyboard.append([InlineKeyboardButton("🙋‍♂️ اثـبـت حـضـورك ✅", callback_data="pa:checkin")])
     return InlineKeyboardMarkup(keyboard) if keyboard else None
 
 
