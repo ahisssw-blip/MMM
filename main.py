@@ -98,6 +98,7 @@ from database import (
 from handlers.publisher import (
     apply_publisher_template,
     build_publisher_handlers,
+    handle_post_attendance,
     handle_post_reaction,
 )
 from handlers.payment import _format_damascus_time, cleanup_expired_payment_links_job
@@ -932,6 +933,7 @@ def main():
         )
     )
     app.add_handler(CallbackQueryHandler(handle_post_reaction, pattern=r"^pr:"), group=1)
+    app.add_handler(CallbackQueryHandler(handle_post_attendance, pattern=r"^pa:"), group=1)
     app.add_handler(CallbackQueryHandler(handle_callback), group=1)
     app.add_handler(MessageHandler(filters.CONTACT, handle_contact), group=1)
     app.add_handler(
