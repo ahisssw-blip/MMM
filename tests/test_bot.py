@@ -4113,22 +4113,33 @@ class SubscriptionFeatureTests(unittest.TestCase):
         self.assertEqual(rows[0]["user_id"], 4242)
         markup = _keyboard_from_data([], None, None, attendance_enabled=True)
         button = markup.inline_keyboard[0][0]
-        self.assertEqual(button.text, "اثبت حضورك")
+        self.assertTrue(button.text.endswith("(0)"))
         self.assertEqual(button.callback_data, "pa:checkin")
+        self.assertEqual(database.db_get_post_attendance_count(-100123, 9002), 1)
 
     def test_attendance_callback_confirms_first_press_and_reports_duplicate(self):
-        from handlers.publisher import handle_post_attendance
+        from handlers.publisher import _keyboard_from_data, handle_post_attendance
 
         database.db_upsert_managed_post(
             -100124, 9003, "text", "Post", "", "HTML", "", "[]", False, "[]", True
         )
+        database.db_record_post_attendance(-100124, 9003, 1111)
         user = FakeUser(5252, "Attendee", "attendee")
-        context = SimpleNamespace(user_data={})
+        edited_markups = []
+        initial_markup = _keyboard_from_data([], None, None, attendance_enabled=True)
+
+        class Bot:
+            async def edit_message_reply_markup(self, **kwargs):
+                edited_markups.append(kwargs["reply_markup"])
+
+        context = SimpleNamespace(user_data={}, bot=Bot())
         answers = []
 
         class Query:
             data = "pa:checkin"
-            message = SimpleNamespace(chat=SimpleNamespace(id=-100124), message_id=9003)
+            message = SimpleNamespace(
+                chat=SimpleNamespace(id=-100124), message_id=9003, reply_markup=initial_markup
+            )
 
             async def answer(self, *args, **kwargs):
                 answers.append((args[0] if args else "", kwargs))
@@ -4144,7 +4155,10 @@ class SubscriptionFeatureTests(unittest.TestCase):
         self.assertEqual(answers[0][0][len(first_prefix):], answers[1][0][len(repeat_prefix):])
         self.assertTrue(answers[0][1]["show_alert"])
         self.assertTrue(answers[1][1]["show_alert"])
-        self.assertEqual(database.db_get_post_attendance_log(chat_id=-100124, message_id=9003)[1], 1)
+        self.assertEqual(database.db_get_post_attendance_log(chat_id=-100124, message_id=9003)[1], 2)
+        self.assertEqual(database.db_get_post_attendance_count(-100124, 9003), 2)
+        self.assertEqual(len(edited_markups), 2)
+        self.assertEqual(edited_markups[0].inline_keyboard[0][0].text[-3:], "(2)")
 
     def test_partial_payment_status_is_visible_and_audited(self):
         database.db_set_subscription_payment_status(4242, 777, "10", "5", "USD", "دفعة أولى")
