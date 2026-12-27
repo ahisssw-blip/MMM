@@ -4309,6 +4309,18 @@ def db_record_post_attendance(chat_id: int, message_id: int, user_id: int) -> tu
         return cursor.rowcount == 1, str(row[0]) if row else now
 
 
+def db_get_post_attendance_count(chat_id: int, message_id: int) -> int:
+    with db_lock:
+        return int(
+            get_db()
+            .execute(
+                "SELECT COUNT(*) FROM post_attendance WHERE chat_id=? AND message_id=?",
+                (int(chat_id), int(message_id)),
+            )
+            .fetchone()[0]
+        )
+
+
 def db_get_post_attendance_log(
     limit: int = 10,
     offset: int = 0,
