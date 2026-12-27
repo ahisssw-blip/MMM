@@ -4131,13 +4131,19 @@ class SubscriptionFeatureTests(unittest.TestCase):
             message = SimpleNamespace(chat=SimpleNamespace(id=-100124), message_id=9003)
 
             async def answer(self, *args, **kwargs):
-                answers.append(args[0] if args else "")
+                answers.append((args[0] if args else "", kwargs))
 
         update = SimpleNamespace(callback_query=Query(), effective_user=user)
         asyncio.run(handle_post_attendance(update, context))
         asyncio.run(handle_post_attendance(update, context))
 
-        self.assertEqual(answers, ["تم إثبات حضورك.", "حضورك مسجل مسبقًا."])
+        first_prefix = "✅ تم إثبات حضورك.\n🕒 وقت التسجيل: "
+        repeat_prefix = "حضورك مسجل مسبقًا.\n🕒 وقت التسجيل: "
+        self.assertTrue(answers[0][0].startswith(first_prefix))
+        self.assertTrue(answers[1][0].startswith(repeat_prefix))
+        self.assertEqual(answers[0][0][len(first_prefix):], answers[1][0][len(repeat_prefix):])
+        self.assertTrue(answers[0][1]["show_alert"])
+        self.assertTrue(answers[1][1]["show_alert"])
         self.assertEqual(database.db_get_post_attendance_log(chat_id=-100124, message_id=9003)[1], 1)
 
     def test_partial_payment_status_is_visible_and_audited(self):
