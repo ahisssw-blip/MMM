@@ -39,6 +39,8 @@ from database import (
     db_get_publisher_templates,
     db_get_post_reaction_counts,
     db_get_post_reaction_log,
+    db_get_post_attendance_log,
+    db_record_post_attendance,
     db_upsert_user,
     db_set_post_reaction,
     db_delete_publisher_channel,
@@ -58,6 +60,7 @@ EDIT_POST_WAIT_LINK, EDIT_POST_MENU, EDIT_POST_REACTIONS, EDIT_POST_WAIT_BUTTON 
 WAIT_COPY_BUTTON = 16
 TEMPLATE_WAIT_COPY = 17
 WAIT_FANS_LINK = 18
+WAIT_ATTENDANCE_LINK = 19
 
 CANCEL = "pub:cancel"
 REACTIONS = {
@@ -113,6 +116,8 @@ def _create_post_page_keyboard() -> InlineKeyboardMarkup:
             [InlineKeyboardButton("🧩 قوالب النشر لكل قناة", callback_data="pub:templates")],
             [InlineKeyboardButton("💖 سجل المعجبين", callback_data="pub:fans:0")],
             [InlineKeyboardButton("🔎 معجبو منشور عبر الرابط", callback_data="pub:fans_post")],
+            [InlineKeyboardButton("📋 سجل التفقد", callback_data="pub:attendance:0")],
+            [InlineKeyboardButton("🔎 تفقد منشور عبر الرابط", callback_data="pub:attendance_post")],
             [InlineKeyboardButton("✏️ تعديل منشور", callback_data="pub:edit_post")],
             [InlineKeyboardButton("🔙 لوحة التحكم", callback_data="pub:admin_back")],
         ]
@@ -169,6 +174,7 @@ def _draft(context: ContextTypes.DEFAULT_TYPE) -> dict[str, Any]:
             "buttons": [],
             "copy_button": None,
             "reaction_keys": [],
+            "attendance_enabled": False,
         },
     )
 
@@ -349,6 +355,7 @@ def _options_keyboard(draft: dict[str, Any]) -> InlineKeyboardMarkup:
         if copy_button
         else "➕ إضافة زر نص قابل للنسخ"
     )
+    attendance = "✅ زر إثبات الحضور" if draft.get("attendance_enabled") else "➕ إضافة زر إثبات الحضور"
     return InlineKeyboardMarkup(
         [
             [InlineKeyboardButton(text_state, callback_data="pub:add_text")],
@@ -362,6 +369,7 @@ def _options_keyboard(draft: dict[str, Any]) -> InlineKeyboardMarkup:
                 InlineKeyboardButton(link, callback_data="pub:add_button"),
             ],
             [InlineKeyboardButton(copy_state, callback_data="pub:add_copy_button")],
+            [InlineKeyboardButton(attendance, callback_data="pub:toggle_attendance")],
             [InlineKeyboardButton("👁 معاينة الملخص", callback_data="pub:preview")],
             [InlineKeyboardButton("🚀 نشر المنشور", callback_data="pub:publish")],
             [InlineKeyboardButton("🔙 اختيار قناة أخرى", callback_data="pub:choose_channel")],
@@ -488,6 +496,36 @@ def _render_post_fans(rows: list[Any], total: int, message_id: int) -> str:
     return f"💖 معجبو المنشور {message_id} — {total} تفاعل\n\n" + "\n\n".join(cards)
 
 
+def _render_attendance(rows: list[Any], total: int, message_id: int | None = None) -> str:
+    heading = "📋 سجل التفقد" + (f" للمنشور {message_id}" if message_id else "")
+    if not rows:
+        return heading + "\n\nلا توجد أسماء مسجلة لهذا المنشور حتى الآن."
+    cards = []
+    for row in rows:
+        name = escape(" ".join(part for part in (row["first_name"], row["last_name"]) if part).strip())
+        username = f"@{escape(row['username'])}" if row["username"] else "غير متوفر"
+        phone = f"\nرقم الهاتف: {_format_copyable_phone(row['phone'])}" if row["phone"] else ""
+        title = escape(row["channel_title"] or str(row["chat_id"]))
+        cards.append(
+            f"✅ {name or 'اسم غير متوفر'} — 🕒 {_format_reaction_time(row['checked_in_at'])}\n"
+            f"اليوزرنيم: {username}\nمعرّف Telegram: <code>{row['user_id']}</code>{phone}\n"
+            f"المنشور: {title} — {row['message_id']}"
+        )
+    return f"{heading} — {total} إثبات حضور\n\n" + "\n\n".join(cards)
+
+
+def _attendance_keyboard(offset: int, total: int, chat_id: int | None = None, message_id: int | None = None) -> InlineKeyboardMarkup:
+    prefix = "pub:attendance_postpage" if chat_id is not None else "pub:attendance"
+    args = f":{chat_id}:{message_id}" if chat_id is not None else ""
+    rows = []
+    if offset > 0:
+        rows.append([InlineKeyboardButton("⬅️ السابق", callback_data=f"{prefix}:{max(0, offset - 10)}{args}")])
+    if offset + 10 < total:
+        rows.append([InlineKeyboardButton("التالي ➡️", callback_data=f"{prefix}:{offset + 10}{args}")])
+    rows.append([InlineKeyboardButton("🔙 صفحة إنشاء منشور", callback_data="pub:create_post_page")])
+    return InlineKeyboardMarkup(rows)
+
+
 def _parse_url_buttons(raw: str) -> list[list[dict[str, str]]]:
     if not raw.strip() or raw.strip().lower() in {"لا", "بدون", "حذف", "none", "remove"}:
         return []
@@ -531,6 +569,7 @@ def _keyboard_from_data(
     reaction_counts: dict[str, int] | None = None,
     reaction_keys: list[str] | None = None,
     copy_button: dict[str, str] | None = None,
+    attendance_enabled: bool = False,
 ) -> InlineKeyboardMarkup | None:
     keyboard = [
         [InlineKeyboardButton(button["text"], url=button["url"]) for button in row] for row in rows
@@ -555,6 +594,8 @@ def _keyboard_from_data(
                 if key in REACTIONS
             ]
         )
+    if attendance_enabled:
+        keyboard.append([InlineKeyboardButton("اثبت حضورك", callback_data="pa:checkin")])
     return InlineKeyboardMarkup(keyboard) if keyboard else None
 
 
@@ -687,7 +728,9 @@ async def _save_edited_post(context: ContextTypes.DEFAULT_TYPE, post: dict[str, 
     if record is None:
         raise ValueError("managed post not found")
     counts = db_get_post_reaction_counts(int(post["chat_id"]), int(post["message_id"]))
-    markup = _keyboard_from_data(post["buttons"], counts, post["reaction_keys"])
+    markup = _keyboard_from_data(
+        post["buttons"], counts, post["reaction_keys"], attendance_enabled=bool(record["attendance_enabled"])
+    )
     await context.bot.edit_message_reply_markup(
         chat_id=int(post["chat_id"]),
         message_id=int(post["message_id"]),
@@ -704,6 +747,7 @@ async def _save_edited_post(context: ContextTypes.DEFAULT_TYPE, post: dict[str, 
         json.dumps(post["buttons"], ensure_ascii=False),
         bool(post["reaction_keys"]),
         json.dumps(post["reaction_keys"], ensure_ascii=False),
+        bool(record["attendance_enabled"]),
     )
 
 
@@ -796,6 +840,37 @@ async def callback_router(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         await query.answer()
         await _safe_edit(query, "اختر القناة التي تريد تعديل قالبها:", _template_channels_keyboard())
         return TEMPLATE_MENU
+    if data.startswith("pub:attendance:"):
+        try:
+            offset = max(0, int(data.rsplit(":", 1)[1]))
+        except ValueError:
+            offset = 0
+        rows, total = db_get_post_attendance_log(limit=10, offset=offset)
+        await query.answer()
+        await _safe_edit(query, _render_attendance(rows, total), _attendance_keyboard(offset, total), parse_mode=ParseMode.HTML)
+        return CHOOSE_CHANNEL
+    if data == "pub:attendance_post":
+        await query.answer()
+        context.user_data["publisher_prompt_message_id"] = query.message.message_id
+        await _safe_edit(
+            query,
+            "أرسل رابط منشور القناة لعرض سجل التفقد، مثل:\nhttps://t.me/channel/123",
+            InlineKeyboardMarkup([[InlineKeyboardButton("🔙 رجوع", callback_data="pub:create_post_page")]]),
+        )
+        return WAIT_ATTENDANCE_LINK
+    if data.startswith("pub:attendance_postpage:"):
+        try:
+            _, _, raw_offset, raw_chat_id, raw_message_id = data.split(":", 4)
+            offset, chat_id, message_id = max(0, int(raw_offset)), int(raw_chat_id), int(raw_message_id)
+            record = db_get_managed_post(chat_id, message_id)
+            if record is None or not record["attendance_enabled"]:
+                raise ValueError("attendance unavailable")
+            rows, total = db_get_post_attendance_log(10, offset, chat_id, message_id)
+            await query.answer()
+            await _safe_edit(query, _render_attendance(rows, total, message_id), _attendance_keyboard(offset, total, chat_id, message_id), parse_mode=ParseMode.HTML)
+        except (TypeError, ValueError, KeyError):
+            await query.answer("تعذر العثور على سجل التفقد.", show_alert=True)
+        return CHOOSE_CHANNEL
     if data.startswith("pub:fans:"):
         try:
             offset = max(0, int(data.rsplit(":", 1)[1]))
@@ -1070,6 +1145,11 @@ async def callback_router(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         await query.answer("تم تحديث معاينة الروابط.")
         await _safe_edit(query, "خيارات المنشور:", _options_keyboard(draft))
         return OPTIONS
+    if data == "pub:toggle_attendance":
+        draft["attendance_enabled"] = not draft.get("attendance_enabled", False)
+        await query.answer("تم تفعيل زر إثبات الحضور." if draft["attendance_enabled"] else "تم إلغاء زر إثبات الحضور.")
+        await _safe_edit(query, "خيارات المنشور:", _options_keyboard(draft))
+        return OPTIONS
     if data == "pub:reaction_menu":
         await query.answer()
         await _safe_edit(query, "اختر أزرار التفاعلات التي ستظهر أسفل المنشور:", _reaction_keyboard(draft))
@@ -1117,6 +1197,7 @@ async def callback_router(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
             f"التشويش: {'مفعّل' if draft['blur'] else 'متوقف'}\n"
             f"معاينة الروابط: {'مخفية' if draft['disable_preview'] else 'مفعّلة'}\n"
             f"التفاعلات: {len(draft['reaction_keys'])}\n"
+            f"إثبات الحضور: {'مفعّل' if draft.get('attendance_enabled') else 'متوقف'}\n"
             f"أزرار الروابط: {sum(len(row) for row in draft['buttons'])}"
         )
         await query.answer()
@@ -1327,6 +1408,29 @@ async def receive_fans_post_link(update: Update, context: ContextTypes.DEFAULT_T
     return CHOOSE_CHANNEL
 
 
+async def receive_attendance_post_link(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+    message = update.effective_message
+    try:
+        chat_ref, message_id = _parse_post_link(message.text or "")
+        chat = await context.bot.get_chat(chat_ref)
+        record = db_get_managed_post(int(chat.id), message_id)
+        if chat.type != ChatType.CHANNEL or record is None or not record["attendance_enabled"]:
+            raise ValueError("لا يوجد زر تفقد مفعّل لهذا المنشور.")
+        rows, total = db_get_post_attendance_log(10, 0, int(chat.id), message_id)
+    except (TelegramError, TypeError, ValueError) as exc:
+        await _delete_input(message)
+        error = str(exc) if isinstance(exc, ValueError) else "تعذر الوصول إلى القناة أو المنشور."
+        if update.effective_chat:
+            await context.bot.send_message(chat_id=update.effective_chat.id, text=f"{error}\nأرسل رابطًا صحيحًا أو اضغط رجوع.")
+        return WAIT_ATTENDANCE_LINK
+    await _delete_input(message)
+    await _show_prompt_result(
+        update, context, _render_attendance(rows, total, message_id),
+        _attendance_keyboard(0, total, int(chat.id), message_id), parse_mode=ParseMode.HTML,
+    )
+    return CHOOSE_CHANNEL
+
+
 async def receive_edit_post_link(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     message = update.effective_message
     try:
@@ -1473,6 +1577,7 @@ async def _publish(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
             {} if draft["reaction_keys"] else None,
             draft["reaction_keys"],
             draft.get("copy_button"),
+            bool(draft.get("attendance_enabled")),
         )
         sent: Message | None = None
         media = draft["media"]
@@ -1518,6 +1623,7 @@ async def _publish(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
             buttons_json,
             bool(draft["reaction_keys"]),
             json.dumps(draft["reaction_keys"], ensure_ascii=False),
+            bool(draft.get("attendance_enabled")),
         )
         await query.edit_message_text(
             f"✅ تم نشر المنشور بنجاح على القناة: {title}",
@@ -1552,7 +1658,9 @@ async def handle_post_reaction(update: Update, context: ContextTypes.DEFAULT_TYP
         counts = db_set_post_reaction(query.message.chat.id, query.message.message_id, update.effective_user.id, key)
         await query.answer("تم تسجيل تفاعلك.")
         buttons = json.loads(record["buttons_json"] or "[]")
-        markup = _keyboard_from_data(buttons, counts, configured)
+        markup = _keyboard_from_data(
+            buttons, counts, configured, attendance_enabled=bool(record["attendance_enabled"])
+        )
         await context.bot.edit_message_reply_markup(
             chat_id=query.message.chat.id,
             message_id=query.message.message_id,
@@ -1571,6 +1679,29 @@ async def handle_post_reaction(update: Update, context: ContextTypes.DEFAULT_TYP
             await query.answer("تعذر تسجيل التفاعل.", show_alert=True)
         except TelegramError:
             logger.debug("Could not answer failed reaction callback", exc_info=True)
+
+
+async def handle_post_attendance(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    query = update.callback_query
+    if not query or not query.message or not update.effective_user:
+        return
+    try:
+        chat_id, message_id = int(query.message.chat.id), int(query.message.message_id)
+        record = db_get_managed_post(chat_id, message_id)
+        if not record or not record["attendance_enabled"]:
+            await query.answer("إثبات الحضور غير متاح لهذا المنشور.", show_alert=True)
+            return
+        await asyncio.to_thread(db_upsert_user, update.effective_user)
+        inserted, checked_at = db_record_post_attendance(chat_id, message_id, update.effective_user.id)
+        await query.answer("تم إثبات حضورك." if inserted else "حضورك مسجل مسبقًا.", show_alert=True)
+    except (TimedOut, RetryAfter, NetworkError) as exc:
+        logger.warning("Telegram temporarily unavailable during post check-in (%s)", type(exc).__name__)
+    except Exception:
+        logger.exception("Could not record post attendance")
+        try:
+            await query.answer("تعذر تسجيل حضورك، حاول مجددًا.", show_alert=True)
+        except TelegramError:
+            logger.debug("Could not answer failed attendance callback", exc_info=True)
 
 
 _PUBLISHER_STATE_KEY = "_publisher_conversation_state"
@@ -1630,6 +1761,7 @@ async def _publisher_message_dispatcher(
         WAIT_BUTTON: receive_button,
         WAIT_COPY_BUTTON: receive_copy_button,
         WAIT_FANS_LINK: receive_fans_post_link,
+        WAIT_ATTENDANCE_LINK: receive_attendance_post_link,
         TEMPLATE_WAIT_LINK: receive_template_link,
         TEMPLATE_WAIT_COPY: receive_template_copy,
         EDIT_POST_WAIT_LINK: receive_edit_post_link,
