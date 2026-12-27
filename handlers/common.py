@@ -20,7 +20,7 @@ from telegram import (
     ReplyKeyboardRemove,
 )
 from telegram.constants import ParseMode
-from telegram.error import BadRequest, Forbidden, TelegramError
+from telegram.error import BadRequest, Forbidden, TelegramError, TimedOut
 from telegram.ext import Application, ContextTypes
 from telegram.helpers import escape_markdown
 
@@ -54,6 +54,31 @@ BOT_HOME_START_PAYLOAD = "home"
 MAX_TEMP_DELETE_ATTEMPTS = 5
 _PHONE_KEYBOARD_REMOVAL_TARGET = ContextVar("phone_keyboard_removal_target", default=None)
 _ORIGINAL_BOT_SEND_MESSAGE = {}
+PHONE_KEYBOARD_REMOVAL_RETRIES = 1
+
+
+async def _send_phone_keyboard_removal(send_message, user_id: int):
+    """Retry a timed-out keyboard-removal request once with a longer read timeout."""
+    for attempt in range(PHONE_KEYBOARD_REMOVAL_RETRIES + 1):
+        try:
+            return await send_message(
+                chat_id=int(user_id),
+                text="\u2063",
+                reply_markup=ReplyKeyboardRemove(),
+                disable_notification=True,
+                connect_timeout=10,
+                read_timeout=45,
+                write_timeout=20,
+                pool_timeout=10,
+            )
+        except TimedOut:
+            if attempt >= PHONE_KEYBOARD_REMOVAL_RETRIES:
+                raise
+            logger.warning(
+                "Telegram timed out while removing phone keyboard for user_id=%s; retrying once",
+                user_id,
+            )
+            await asyncio.sleep(0.5)
 
 
 def _is_user_blocked_error(error) -> bool:
@@ -75,11 +100,8 @@ async def finish_phone_keyboard_removal_update(bot, token) -> None:
             _PHONE_KEYBOARD_REMOVAL_TARGET.set(None)
             original_send = _ORIGINAL_BOT_SEND_MESSAGE.get(id(bot), bot.send_message)
             try:
-                removal_message = await original_send(
-                    chat_id=int(target_user_id),
-                    text="\u2063",
-                    reply_markup=ReplyKeyboardRemove(),
-                    disable_notification=True,
+                removal_message = await _send_phone_keyboard_removal(
+                    original_send, int(target_user_id)
                 )
             except Forbidden as exc:
                 if _is_user_blocked_error(exc):
@@ -165,11 +187,8 @@ def install_phone_keyboard_removal_middleware(bot) -> None:
                 return result
 
             try:
-                removal_message = await original_send(
-                    chat_id=int(target_user_id),
-                    text="\u2063",
-                    reply_markup=ReplyKeyboardRemove(),
-                    disable_notification=True,
+                removal_message = await _send_phone_keyboard_removal(
+                    original_send, int(target_user_id)
                 )
             except Forbidden as exc:
                 if _is_user_blocked_error(exc):
@@ -182,8 +201,11 @@ def install_phone_keyboard_removal_middleware(bot) -> None:
                         type(exc).__name__,
                     )
                 raise
-            except TelegramError:
-                logger.exception("Could not send phone-keyboard removal before inline reply")
+            except TelegramError as exc:
+                logger.warning(
+                    "Phone-keyboard removal failed after retry (%s); will try update-final fallback",
+                    type(exc).__name__,
+                )
                 _PHONE_KEYBOARD_REMOVAL_TARGET.set(target_user_id)
             else:
                 await asyncio.to_thread(
