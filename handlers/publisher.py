@@ -1693,7 +1693,12 @@ async def handle_post_attendance(update: Update, context: ContextTypes.DEFAULT_T
             return
         await asyncio.to_thread(db_upsert_user, update.effective_user)
         inserted, checked_at = db_record_post_attendance(chat_id, message_id, update.effective_user.id)
-        await query.answer("تم إثبات حضورك." if inserted else "حضورك مسجل مسبقًا.", show_alert=True)
+        status = "✅ تم إثبات حضورك." if inserted else "حضورك مسجل مسبقًا."
+        registered_time = _format_reaction_time(checked_at)
+        await query.answer(
+            f"{status}\n🕒 وقت التسجيل: {registered_time}",
+            show_alert=True,
+        )
     except (TimedOut, RetryAfter, NetworkError) as exc:
         logger.warning("Telegram temporarily unavailable during post check-in (%s)", type(exc).__name__)
     except Exception:
