@@ -4609,6 +4609,55 @@ class SubscriptionFeatureTests(unittest.TestCase):
         self.assertEqual(bot.deleted, [(user.id, 7001)])
         self.assertIs(bot.sent[1][1]["reply_markup"], inline_markup)
 
+    def test_phone_keyboard_removal_retries_once_after_timeout(self):
+        from telegram import InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardRemove
+        from telegram.error import TimedOut
+        from handlers.common import (
+            begin_phone_keyboard_removal_update,
+            finish_phone_keyboard_removal_update,
+            install_phone_keyboard_removal_middleware,
+            mark_phone_keyboard_removal_target,
+        )
+
+        class FlakyBot(FakeBot):
+            def __init__(self):
+                super().__init__()
+                self.attempts = 0
+
+            async def send_message(self, chat_id, **kwargs):
+                self.attempts += 1
+                if self.attempts == 1:
+                    raise TimedOut("simulated Telegram timeout")
+                self.sent.append((chat_id, kwargs))
+                return SimpleNamespace(
+                    message_id=7000 + len(self.sent),
+                    chat=SimpleNamespace(id=chat_id),
+                )
+
+        user = FakeUser(8188)
+        database.db_mark_phone_confirmation_keyboard_shown(user.id)
+        bot = FlakyBot()
+        install_phone_keyboard_removal_middleware(bot)
+        inline_markup = InlineKeyboardMarkup(
+            [[InlineKeyboardButton("متابعة", callback_data="continue")]]
+        )
+
+        async def send_reply():
+            token = begin_phone_keyboard_removal_update()
+            mark_phone_keyboard_removal_target(user.id)
+            await bot.send_message(
+                chat_id=user.id, text="رد بعد إعادة المحاولة", reply_markup=inline_markup
+            )
+            await finish_phone_keyboard_removal_update(bot, token)
+
+        asyncio.run(send_reply())
+
+        self.assertEqual(bot.attempts, 3)
+        self.assertIsInstance(bot.sent[0][1]["reply_markup"], ReplyKeyboardRemove)
+        self.assertEqual(bot.sent[1][1]["text"], "رد بعد إعادة المحاولة")
+        self.assertIs(bot.sent[1][1]["reply_markup"], inline_markup)
+        self.assertFalse(database.db_is_phone_confirmation_keyboard_pending(user.id))
+
     def test_blocked_user_does_not_trigger_keyboard_or_reply_retries(self):
         from telegram import InlineKeyboardButton, InlineKeyboardMarkup
         from handlers.common import (
