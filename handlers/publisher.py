@@ -40,6 +40,7 @@ from database import (
     db_get_post_reaction_counts,
     db_get_post_reaction_log,
     db_get_post_attendance_log,
+    db_get_post_attendance_count,
     db_record_post_attendance,
     db_upsert_user,
     db_set_post_reaction,
@@ -570,6 +571,7 @@ def _keyboard_from_data(
     reaction_keys: list[str] | None = None,
     copy_button: dict[str, str] | None = None,
     attendance_enabled: bool = False,
+    attendance_count: int = 0,
 ) -> InlineKeyboardMarkup | None:
     keyboard = [
         [InlineKeyboardButton(button["text"], url=button["url"]) for button in row] for row in rows
@@ -595,8 +597,30 @@ def _keyboard_from_data(
             ]
         )
     if attendance_enabled:
-        keyboard.append([InlineKeyboardButton("🙋‍♂️ اثـبـت حـضـورك ✅", callback_data="pa:checkin")])
+        keyboard.append([InlineKeyboardButton(_attendance_button_label(attendance_count), callback_data="pa:checkin")])
     return InlineKeyboardMarkup(keyboard) if keyboard else None
+
+
+def _attendance_button_label(count: int) -> str:
+    return f"🙋‍♂️ اثـبـت حـضورك ✅ ({max(0, int(count))})"
+
+
+def _markup_with_attendance_count(markup: InlineKeyboardMarkup | None, count: int) -> InlineKeyboardMarkup | None:
+    if markup is None:
+        return None
+    rows = []
+    changed = False
+    label = _attendance_button_label(count)
+    for row in markup.inline_keyboard:
+        updated_row = []
+        for button in row:
+            if button.callback_data == "pa:checkin" and button.text != label:
+                updated_row.append(InlineKeyboardButton(label, callback_data="pa:checkin"))
+                changed = True
+            else:
+                updated_row.append(button)
+        rows.append(updated_row)
+    return InlineKeyboardMarkup(rows) if changed else None
 
 
 async def _safe_edit(
@@ -729,7 +753,11 @@ async def _save_edited_post(context: ContextTypes.DEFAULT_TYPE, post: dict[str, 
         raise ValueError("managed post not found")
     counts = db_get_post_reaction_counts(int(post["chat_id"]), int(post["message_id"]))
     markup = _keyboard_from_data(
-        post["buttons"], counts, post["reaction_keys"], attendance_enabled=bool(record["attendance_enabled"])
+        post["buttons"],
+        counts,
+        post["reaction_keys"],
+        attendance_enabled=bool(record["attendance_enabled"]),
+        attendance_count=db_get_post_attendance_count(int(post["chat_id"]), int(post["message_id"])),
     )
     await context.bot.edit_message_reply_markup(
         chat_id=int(post["chat_id"]),
@@ -1659,7 +1687,11 @@ async def handle_post_reaction(update: Update, context: ContextTypes.DEFAULT_TYP
         await query.answer("تم تسجيل تفاعلك.")
         buttons = json.loads(record["buttons_json"] or "[]")
         markup = _keyboard_from_data(
-            buttons, counts, configured, attendance_enabled=bool(record["attendance_enabled"])
+            buttons,
+            counts,
+            configured,
+            attendance_enabled=bool(record["attendance_enabled"]),
+            attendance_count=db_get_post_attendance_count(query.message.chat.id, query.message.message_id),
         )
         await context.bot.edit_message_reply_markup(
             chat_id=query.message.chat.id,
@@ -1695,10 +1727,28 @@ async def handle_post_attendance(update: Update, context: ContextTypes.DEFAULT_T
         inserted, checked_at = db_record_post_attendance(chat_id, message_id, update.effective_user.id)
         status = "✅ تم إثبات حضورك." if inserted else "حضورك مسجل مسبقًا."
         registered_time = _format_reaction_time(checked_at)
+        attendance_count = db_get_post_attendance_count(chat_id, message_id)
         await query.answer(
             f"{status}\n🕒 وقت التسجيل: {registered_time}",
             show_alert=True,
         )
+        updated_markup = _markup_with_attendance_count(
+            getattr(query.message, "reply_markup", None), attendance_count
+        )
+        if updated_markup:
+            try:
+                await context.bot.edit_message_reply_markup(
+                    chat_id=chat_id,
+                    message_id=message_id,
+                    reply_markup=updated_markup,
+                )
+            except TelegramError:
+                logger.warning(
+                    "Attendance was recorded but the public counter could not be updated for chat_id=%s message_id=%s",
+                    chat_id,
+                    message_id,
+                    exc_info=True,
+                )
     except (TimedOut, RetryAfter, NetworkError) as exc:
         logger.warning("Telegram temporarily unavailable during post check-in (%s)", type(exc).__name__)
     except Exception:
