@@ -715,6 +715,7 @@ def init_db() -> None:
                 media_file_id TEXT NOT NULL DEFAULT '',
                 buttons_json TEXT NOT NULL DEFAULT '[]',
                 reactions_enabled INTEGER NOT NULL DEFAULT 0,
+                attendance_enabled INTEGER NOT NULL DEFAULT 0,
                 created_at TEXT NOT NULL DEFAULT '',
                 updated_at TEXT NOT NULL DEFAULT '',
                 PRIMARY KEY (chat_id, message_id)
@@ -729,6 +730,15 @@ def init_db() -> None:
                 FOREIGN KEY (chat_id, message_id)
                     REFERENCES managed_posts(chat_id, message_id)
                     ON DELETE CASCADE
+            );
+            CREATE TABLE IF NOT EXISTS post_attendance (
+                chat_id INTEGER NOT NULL,
+                message_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                checked_in_at TEXT NOT NULL,
+                PRIMARY KEY (chat_id, message_id, user_id),
+                FOREIGN KEY (chat_id, message_id)
+                    REFERENCES managed_posts(chat_id, message_id) ON DELETE CASCADE
             );
             CREATE TABLE IF NOT EXISTS support_tickets (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -807,6 +817,7 @@ def init_db() -> None:
         ):
             _ensure_column(conn, "payments", column, declaration)
         _ensure_column(conn, "managed_posts", "reaction_keys_json", "TEXT NOT NULL DEFAULT '[]'")
+        _ensure_column(conn, "managed_posts", "attendance_enabled", "INTEGER NOT NULL DEFAULT 0")
         _ensure_column(
             conn, "temporary_payment_links", "delete_attempts", "INTEGER NOT NULL DEFAULT 0"
         )
@@ -4160,6 +4171,7 @@ def db_upsert_managed_post(
     buttons_json: str,
     reactions_enabled: bool,
     reaction_keys_json: str = "[]",
+    attendance_enabled: bool = False,
 ) -> None:
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
     with db_lock:
@@ -4168,14 +4180,15 @@ def db_upsert_managed_post(
             """
             INSERT INTO managed_posts
                 (chat_id, message_id, kind, text, caption, parse_mode, media_file_id,
-                 buttons_json, reactions_enabled, reaction_keys_json, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 buttons_json, reactions_enabled, reaction_keys_json, attendance_enabled, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(chat_id, message_id) DO UPDATE SET
                 kind=excluded.kind, text=excluded.text, caption=excluded.caption,
                 parse_mode=excluded.parse_mode, media_file_id=excluded.media_file_id,
                 buttons_json=excluded.buttons_json,
                 reactions_enabled=excluded.reactions_enabled,
-                reaction_keys_json=excluded.reaction_keys_json, updated_at=excluded.updated_at
+                reaction_keys_json=excluded.reaction_keys_json,
+                attendance_enabled=excluded.attendance_enabled, updated_at=excluded.updated_at
             """,
             (
                 chat_id,
@@ -4188,6 +4201,7 @@ def db_upsert_managed_post(
                 buttons_json,
                 int(reactions_enabled),
                 reaction_keys_json,
+                int(attendance_enabled),
                 now,
                 now,
             ),
@@ -4273,6 +4287,52 @@ def db_get_post_reaction_log(
                LEFT JOIN publisher_channels AS c ON c.chat_id = r.chat_id""" + where + """
                ORDER BY r.updated_at DESC, r.chat_id, r.message_id
                LIMIT ? OFFSET ?""",
+            (*params, limit, offset),
+        ).fetchall()
+        return rows, total
+
+
+def db_record_post_attendance(chat_id: int, message_id: int, user_id: int) -> tuple[bool, str]:
+    """Record one user's attendance once; return (inserted, timestamp)."""
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    with db_lock:
+        conn = get_db()
+        cursor = conn.execute(
+            "INSERT OR IGNORE INTO post_attendance(chat_id, message_id, user_id, checked_in_at) VALUES (?, ?, ?, ?)",
+            (int(chat_id), int(message_id), int(user_id), now),
+        )
+        row = conn.execute(
+            "SELECT checked_in_at FROM post_attendance WHERE chat_id=? AND message_id=? AND user_id=?",
+            (int(chat_id), int(message_id), int(user_id)),
+        ).fetchone()
+        conn.commit()
+        return cursor.rowcount == 1, str(row[0]) if row else now
+
+
+def db_get_post_attendance_log(
+    limit: int = 10,
+    offset: int = 0,
+    chat_id: int | None = None,
+    message_id: int | None = None,
+) -> tuple[list[sqlite3.Row], int]:
+    limit = max(1, min(int(limit), 100))
+    offset = max(0, int(offset))
+    where = " WHERE a.chat_id=? AND a.message_id=?" if chat_id is not None and message_id is not None else ""
+    params = (int(chat_id), int(message_id)) if where else ()
+    with db_lock:
+        conn = get_db()
+        total = int(conn.execute("SELECT COUNT(*) FROM post_attendance AS a" + where, params).fetchone()[0])
+        rows = conn.execute(
+            """SELECT a.chat_id, a.message_id, a.user_id, a.checked_in_at,
+                      COALESCE(u.first_name, '') AS first_name,
+                      COALESCE(u.last_name, '') AS last_name,
+                      COALESCE(u.username, '') AS username,
+                      COALESCE(u.phone, '') AS phone,
+                      COALESCE(c.title, '') AS channel_title
+               FROM post_attendance AS a
+               LEFT JOIN users AS u ON u.user_id=a.user_id
+               LEFT JOIN publisher_channels AS c ON c.chat_id=a.chat_id""" + where +
+            " ORDER BY a.checked_in_at DESC LIMIT ? OFFSET ?",
             (*params, limit, offset),
         ).fetchall()
         return rows, total
