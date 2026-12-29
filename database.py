@@ -704,6 +704,8 @@ def init_db() -> None:
                 buttons_json TEXT NOT NULL DEFAULT '[]',
                 copy_text TEXT NOT NULL DEFAULT '',
                 copy_label TEXT NOT NULL DEFAULT '',
+                footer_text TEXT NOT NULL DEFAULT '',
+                footer_entities_json TEXT NOT NULL DEFAULT '[]',
                 updated_at TEXT NOT NULL DEFAULT '',
                 FOREIGN KEY (chat_id) REFERENCES publisher_channels(chat_id)
                     ON DELETE CASCADE
@@ -1136,6 +1138,8 @@ def init_db() -> None:
         _ensure_column(conn, "publisher_templates", "copy_text", "TEXT NOT NULL DEFAULT ''")
         _ensure_column(conn, "publisher_templates", "copy_label", "TEXT NOT NULL DEFAULT ''")
         _ensure_column(conn, "publisher_templates", "buttons_json", "TEXT NOT NULL DEFAULT '[]'")
+        _ensure_column(conn, "publisher_templates", "footer_text", "TEXT NOT NULL DEFAULT ''")
+        _ensure_column(conn, "publisher_templates", "footer_entities_json", "TEXT NOT NULL DEFAULT '[]'")
         legacy_hidden_table = conn.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='referral_admin_hidden_requests'"
         ).fetchone()
@@ -4134,7 +4138,9 @@ def db_get_publisher_templates() -> list[sqlite3.Row]:
                           COALESCE(t.link_url, '') AS link_url,
                           COALESCE(t.buttons_json, '[]') AS buttons_json,
                           COALESCE(t.copy_text, '') AS copy_text,
-                          COALESCE(t.copy_label, '') AS copy_label
+                          COALESCE(t.copy_label, '') AS copy_label,
+                          COALESCE(t.footer_text, '') AS footer_text,
+                          COALESCE(t.footer_entities_json, '[]') AS footer_entities_json
                    FROM publisher_channels AS c
                    LEFT JOIN publisher_templates AS t ON t.chat_id=c.chat_id
                   ORDER BY c.title COLLATE NOCASE, c.chat_id"""
@@ -4152,7 +4158,9 @@ def db_get_publisher_template(chat_id: int) -> sqlite3.Row | None:
                       COALESCE(t.link_url, '') AS link_url,
                       COALESCE(t.buttons_json, '[]') AS buttons_json,
                       COALESCE(t.copy_text, '') AS copy_text,
-                      COALESCE(t.copy_label, '') AS copy_label
+                      COALESCE(t.copy_label, '') AS copy_label,
+                      COALESCE(t.footer_text, '') AS footer_text,
+                      COALESCE(t.footer_entities_json, '[]') AS footer_entities_json
                  FROM publisher_channels AS c
                  LEFT JOIN publisher_templates AS t ON t.chat_id=c.chat_id
                 WHERE c.chat_id=?""",
@@ -4169,6 +4177,8 @@ def db_set_publisher_template(
     copy_text: str = "",
     copy_label: str = "",
     buttons_json: str = "[]",
+    footer_text: str = "",
+    footer_entities_json: str = "[]",
 ) -> None:
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
     with db_lock:
@@ -4176,8 +4186,9 @@ def db_set_publisher_template(
         conn.execute(
             """INSERT INTO publisher_templates
                    (chat_id, enabled, reaction_keys_json, link_text, link_url,
-                    buttons_json, copy_text, copy_label, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    buttons_json, copy_text, copy_label, footer_text,
+                    footer_entities_json, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                ON CONFLICT(chat_id) DO UPDATE SET
                    enabled=excluded.enabled,
                    reaction_keys_json=excluded.reaction_keys_json,
@@ -4186,9 +4197,11 @@ def db_set_publisher_template(
                    buttons_json=excluded.buttons_json,
                    copy_text=excluded.copy_text,
                    copy_label=excluded.copy_label,
+                   footer_text=excluded.footer_text,
+                   footer_entities_json=excluded.footer_entities_json,
                    updated_at=excluded.updated_at""",
             (int(chat_id), int(enabled), reaction_keys_json, link_text, link_url,
-             buttons_json, copy_text, copy_label, now),
+             buttons_json, copy_text, copy_label, footer_text, footer_entities_json, now),
         )
         conn.commit()
 
