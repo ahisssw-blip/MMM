@@ -592,7 +592,7 @@ def _append_formatted_text(
     entities = _template_entities(base_entities or [])
     if not footer_text:
         return base_text, entities
-    separator = "\n\n\n" if base_text else ""
+    separator = "\n\n" if base_text else ""
     offset_shift = len((base_text + separator).encode("utf-16-le")) // 2
     for entity in _template_entities(footer_entities or []):
         shifted = dict(entity)
@@ -1369,7 +1369,7 @@ async def callback_router(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         context.user_data["publisher_prompt_message_id"] = query.message.message_id
         await _safe_edit(
             query,
-            "أرسل النص الذي سيُلحق بنص المنشور مع تنسيقه في Telegram؛ سيظهر بعده بسطرين فارغين. "
+            "أرسل النص الذي سيُلحق بنص المنشور مع تنسيقه في Telegram؛ سيظهر بعده بسطر فارغ واحد. "
             "سيُحفظ العريض والمائل والتسطير والروابط والتنسيقات المدعومة كما هي.\n"
             "أرسل «بدون» لحذف النص اللاحق.",
             _template_cancel_keyboard(),
@@ -2015,7 +2015,7 @@ async def apply_publisher_template(update: Update, context: ContextTypes.DEFAULT
     final_entities = current_entities
     if footer_text and not (
         current_text == footer_text
-        or current_text.endswith("\n\n\n" + footer_text)
+        or current_text.endswith("\n\n" + footer_text)
     ):
         updated_text, final_entities = _append_formatted_text(
             current_text, current_entities, footer_text, footer_entities
