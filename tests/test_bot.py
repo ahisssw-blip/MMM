@@ -4407,6 +4407,123 @@ class SubscriptionFeatureTests(unittest.TestCase):
         self.assertEqual(stored[0][1]["style"], "primary")
         self.assertEqual(stored[1][0]["text"], "الشروط")
 
+    def test_publisher_appends_formatted_template_footer_after_two_blank_lines(self):
+        from handlers import publisher
+
+        chat_id = -10012348
+        database.db_upsert_publisher_channel(chat_id, "قناة النص اللاحق", "", True, True, True)
+        footer = "اشترك الآن"
+        footer_entities = [{"type": "italic", "offset": 0, "length": len(footer)}]
+        database.db_set_publisher_template(
+            chat_id,
+            True,
+            "[]",
+            "",
+            "",
+            "",
+            "",
+            "[]",
+            footer,
+            json.dumps(footer_entities, ensure_ascii=False),
+        )
+        base_text = "مساء الخير 😊"
+        base_entities = [{"type": "bold", "offset": 0, "length": 4}]
+        bot = FakeBot()
+        context = SimpleNamespace(
+            user_data={
+                "publisher_draft": {
+                    "chat_id": chat_id,
+                    "text": base_text,
+                    "text_entities": base_entities,
+                    "media": [],
+                    "blur": False,
+                    "disable_preview": False,
+                    "buttons": [],
+                    "copy_button": None,
+                    "reaction_keys": [],
+                    "attendance_enabled": False,
+                }
+            },
+            bot=bot,
+        )
+        query = FakeQuery("pub:publish")
+        update = SimpleNamespace(callback_query=query, effective_user=FakeUser(777))
+
+        with patch.object(publisher, "OWNER_ID", 777), patch.object(
+            publisher, "_refresh_rights", new=AsyncMock(return_value=(True, "قناة النص اللاحق"))
+        ):
+            asyncio.run(publisher._publish(update, context))
+
+        sent_text = bot.sent[0][1]["text"]
+        self.assertEqual(sent_text, base_text + "\n\n\n" + footer)
+        sent_entities = bot.sent[0][1]["entities"]
+        self.assertEqual(sent_entities[0].type, "bold")
+        self.assertEqual(sent_entities[0].offset, 0)
+        self.assertEqual(sent_entities[1].type, "italic")
+        expected_offset = len((base_text + "\n\n\n").encode("utf-16-le")) // 2
+        self.assertEqual(sent_entities[1].offset, expected_offset)
+
+    def test_template_footer_editor_persists_telegram_entities_and_uniform_scope(self):
+        from handlers.publisher import _active_template_footer
+
+        chat_id = -10012349
+        database.db_upsert_publisher_channel(chat_id, "قناة مخصصة", "", True, True, True)
+        channel_entities = [{"type": "bold", "offset": 0, "length": 5}]
+        database.db_set_publisher_template(
+            chat_id, True, "[]", "", "", "", "", "[]", "قناة", json.dumps(channel_entities)
+        )
+        self.assertEqual(_active_template_footer(chat_id), ("قناة", channel_entities))
+
+        uniform_entities = [{"type": "text_link", "offset": 0, "length": 6, "url": "https://example.com"}]
+        database.db_set_publisher_uniform_template(
+            {"footer_text": "موحد", "footer_entities": uniform_entities}
+        )
+        database.db_toggle_publisher_uniform_template()
+        self.assertEqual(_active_template_footer(chat_id), ("موحد", uniform_entities))
+
+        database.db_toggle_publisher_uniform_template()
+        self.assertEqual(_active_template_footer(chat_id), ("قناة", channel_entities))
+
+    def test_template_footer_input_saves_original_message_entities(self):
+        from telegram import MessageEntity
+        from handlers import publisher
+
+        chat_id = -10012350
+        database.db_upsert_publisher_channel(chat_id, "قناة التنسيق", "", True, True, True)
+        message = FakeMessage("كلمة عريضة")
+        message.entities = [MessageEntity(MessageEntity.BOLD, 0, 5)]
+        context = SimpleNamespace(
+            user_data={
+                "publisher_template_draft": {
+                    "scope": "channel",
+                    "chat_id": chat_id,
+                    "enabled": False,
+                    "reaction_keys": [],
+                    "buttons": [],
+                    "copy_label": "",
+                    "copy_text": "",
+                    "footer_text": "",
+                    "footer_entities": [],
+                },
+                "publisher_prompt_message_id": 987,
+            },
+            bot=FakeBot(),
+        )
+        update = SimpleNamespace(
+            effective_message=message,
+            effective_chat=SimpleNamespace(id=777),
+        )
+
+        result = asyncio.run(publisher.receive_template_footer(update, context))
+
+        row = database.db_get_publisher_template(chat_id)
+        self.assertEqual(result, publisher.TEMPLATE_EDITOR)
+        self.assertEqual(row["footer_text"], "كلمة عريضة")
+        self.assertEqual(
+            json.loads(row["footer_entities_json"]),
+            [{"type": "bold", "offset": 0, "length": 5}],
+        )
+
     def test_attendance_callback_confirms_first_press_and_reports_duplicate(self):
         from handlers.publisher import _keyboard_from_data, handle_post_attendance
 
