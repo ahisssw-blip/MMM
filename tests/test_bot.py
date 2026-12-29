@@ -4517,13 +4517,13 @@ class SubscriptionFeatureTests(unittest.TestCase):
         asyncio.run(apply_publisher_template(update, context))
 
         self.assertEqual(len(bot.edited), 1)
-        expected_text = base_text + "\n\n\n" + footer
+        expected_text = base_text + "\n\n" + footer
         self.assertEqual(bot.edited[0][2], expected_text)
         self.assertIs(bot.edited[0][3]["reply_markup"], existing_markup)
         entities = bot.edited[0][3]["entities"]
         self.assertEqual(entities[0].type, MessageEntity.BOLD)
         self.assertEqual(entities[1].type, MessageEntity.ITALIC)
-        expected_offset = len((base_text + "\n\n\n").encode("utf-16-le")) // 2
+        expected_offset = len((base_text + "\n\n").encode("utf-16-le")) // 2
         self.assertEqual(entities[1].offset, expected_offset)
 
         post.text = expected_text
@@ -4531,7 +4531,7 @@ class SubscriptionFeatureTests(unittest.TestCase):
         asyncio.run(apply_publisher_template(update, context))
         self.assertEqual(len(bot.edited), 1)
 
-    def test_publisher_appends_formatted_template_footer_after_two_blank_lines(self):
+    def test_publisher_appends_formatted_template_footer_after_one_blank_line(self):
         from handlers import publisher
 
         chat_id = -10012348
@@ -4579,12 +4579,12 @@ class SubscriptionFeatureTests(unittest.TestCase):
             asyncio.run(publisher._publish(update, context))
 
         sent_text = bot.sent[0][1]["text"]
-        self.assertEqual(sent_text, base_text + "\n\n\n" + footer)
+        self.assertEqual(sent_text, base_text + "\n\n" + footer)
         sent_entities = bot.sent[0][1]["entities"]
         self.assertEqual(sent_entities[0].type, "bold")
         self.assertEqual(sent_entities[0].offset, 0)
         self.assertEqual(sent_entities[1].type, "italic")
-        expected_offset = len((base_text + "\n\n\n").encode("utf-16-le")) // 2
+        expected_offset = len((base_text + "\n\n").encode("utf-16-le")) // 2
         self.assertEqual(sent_entities[1].offset, expected_offset)
 
     def test_template_footer_editor_persists_telegram_entities_and_uniform_scope(self):
