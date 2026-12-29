@@ -273,9 +273,27 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
             logger.exception("Could not restore Telegram formatting entities for payment details")
             entities = []
         keyboard = None
-        if details.get("url"):
+        buttons = details.get("buttons") or []
+        if buttons:
+            style_names = {"primary", "success", "danger"}
+            rendered = []
+            for item in buttons[:3]:
+                if not isinstance(item, dict) or not item.get("label") or not item.get("url"):
+                    continue
+                style = item.get("style", "primary")
+                rendered.append(
+                    InlineKeyboardButton(
+                        str(item["label"]),
+                        url=str(item["url"]),
+                        style=style if style in style_names else "primary",
+                    )
+                )
+            if rendered:
+                rows = [rendered] if details.get("button_layout") != "vertical" else [[b] for b in rendered]
+                keyboard = InlineKeyboardMarkup(rows)
+        elif details.get("url"):
             keyboard = InlineKeyboardMarkup(
-                [[InlineKeyboardButton("فتح الرابط", url=details["url"])]]
+                [[InlineKeyboardButton("فتح الرابط", url=details["url"])] ]
             )
         await update.message.reply_text(
             details["text"],
