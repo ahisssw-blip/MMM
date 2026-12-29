@@ -85,6 +85,12 @@ def _cancel_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([[InlineKeyboardButton("🔙 إلغاء", callback_data="pub:back")]])
 
 
+def _template_cancel_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        [[InlineKeyboardButton("🔙 رجوع للقالب", callback_data="pub:template_editor")]]
+    )
+
+
 def _edit_post_cancel_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         [[InlineKeyboardButton("🔙 صفحة إنشاء منشور", callback_data="pub:create_post_page")]]
@@ -98,8 +104,7 @@ def _menu_keyboard() -> InlineKeyboardMarkup:
                 InlineKeyboardButton("➕ إضافة قناة نشر", callback_data="pub:add_channel"),
                 InlineKeyboardButton("📡 قنوات النشر", callback_data="pub:channels"),
             ],
-            [InlineKeyboardButton("🧩 قوالب النشر لكل قناة", callback_data="pub:templates")],
-            [InlineKeyboardButton("🔙 لوحة التحكم", callback_data="pub:admin_back")],
+            [InlineKeyboardButton("🔙 رجوع", callback_data="pub:settings_back")],
         ]
     )
 
@@ -158,8 +163,8 @@ def _channels_keyboard(channels: list[Any], select: bool = False) -> InlineKeybo
     rows.append(
         [
             InlineKeyboardButton(
-                "🔙 صفحة إنشاء منشور" if select else "🔙 رجوع",
-                callback_data="pub:create_post_page" if select else "pub:back",
+                "🔙 صفحة إنشاء منشور" if select else "🔙 إدارة قنوات النشر",
+                callback_data="pub:create_post_page" if select else "pub:menu_back",
             )
         ]
     )
@@ -866,7 +871,7 @@ async def start_new_post(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         await _safe_edit(
             update.callback_query,
             "لا توجد قناة نشر مفعّلة. أضف قناة أولًا من إدارة قنوات النشر.",
-            _menu_keyboard(),
+            _create_post_page_keyboard(),
         )
         return MENU
     await _safe_edit(
@@ -982,6 +987,17 @@ async def callback_router(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         return ConversationHandler.END
     if data == CANCEL:
         return await _cancel(update, context)
+    if data == "pub:menu_back":
+        await query.answer()
+        await _safe_edit(query, "إدارة قنوات النشر:", _menu_keyboard())
+        return MENU
+    if data == "pub:settings_back":
+        from handlers.admin import _admin_section_view
+
+        text, markup = await _admin_section_view("settings", update.effective_user.id)
+        await query.answer()
+        await _safe_edit(query, text, markup)
+        return ConversationHandler.END
     if data == "pub:admin_back":
         from handlers.admin import edit_admin_panel_message
 
@@ -1010,7 +1026,7 @@ async def callback_router(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
             await _safe_edit(
                 query,
                 "لا توجد قناة نشر مفعّلة. أضف قناة أولًا من إدارة قنوات النشر.",
-                _menu_keyboard(),
+                _create_post_page_keyboard(),
             )
             return MENU
         await _safe_edit(query, "اختر قناة النشر:", _channels_keyboard(channels, True))
@@ -1019,7 +1035,11 @@ async def callback_router(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         return await start_new_post(update, context)
     if data == "pub:add_channel":
         await query.answer()
-        await _safe_edit(query, "أرسل معرّف القناة أو @username. يجب أن يكون البوت مشرفًا بصلاحية النشر.", _cancel_keyboard())
+        await _safe_edit(
+            query,
+            "أرسل معرّف القناة أو @username. يجب أن يكون البوت مشرفًا بصلاحية النشر.",
+            InlineKeyboardMarkup([[InlineKeyboardButton("🔙 رجوع", callback_data="pub:menu_back")]]),
+        )
         return WAIT_CHANNEL
     if data == "pub:channels":
         await query.answer()
@@ -1075,7 +1095,8 @@ async def callback_router(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
             template = _template_from_settings(context)
             if not _template_has_content(template):
                 await query.answer(
-                    "أضف زرًا أو تفاعلًا إلى القالب الموحد قبل تشغيله.", show_alert=True
+                    "أضف زر رابط أو زر نسخ أو تفاعلًا أو نصًا لاحقًا إلى القالب الموحد قبل تشغيله.",
+                    show_alert=True,
                 )
                 return TEMPLATE_MENU
         enabled = db_toggle_publisher_uniform_template()
@@ -1265,7 +1286,7 @@ async def callback_router(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
             "أرسل أزرار الروابط، كل زر بهذه الصيغة: اسم الزر - https://example.com\n"
             "يمكن وضع عدة أزرار في الصف نفسه بفاصل ;، وكل صف في سطر.\n"
             "أرسل «بدون» لحذف جميع أزرار الروابط.",
-            _cancel_keyboard(),
+            _template_cancel_keyboard(),
         )
         return TEMPLATE_WAIT_LINK
     if data == "pub:template_link_colors":
@@ -1340,7 +1361,7 @@ async def callback_router(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         await _safe_edit(
             query,
             "أرسل البيانات بهذه الصيغة:\nاسم الزر - النص أو الكود الذي سيُنسخ\nأرسل «بدون» لحذف زر النسخ.",
-            _cancel_keyboard(),
+            _template_cancel_keyboard(),
         )
         return TEMPLATE_WAIT_COPY
     if data == "pub:template_footer":
@@ -1351,13 +1372,16 @@ async def callback_router(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
             "أرسل النص الذي سيُلحق بنص المنشور مع تنسيقه في Telegram؛ سيظهر بعده بسطرين فارغين. "
             "سيُحفظ العريض والمائل والتسطير والروابط والتنسيقات المدعومة كما هي.\n"
             "أرسل «بدون» لحذف النص اللاحق.",
-            _cancel_keyboard(),
+            _template_cancel_keyboard(),
         )
         return TEMPLATE_WAIT_FOOTER
     if data == "pub:template_toggle":
         template = _template(context)
         if not template["enabled"] and not _template_has_content(template):
-            await query.answer("أضف زرًا واحدًا على الأقل قبل تشغيل القالب.", show_alert=True)
+            await query.answer(
+                "أضف زر رابط أو زر نسخ أو تفاعلًا أو نصًا لاحقًا قبل تشغيل القالب.",
+                show_alert=True,
+            )
             return TEMPLATE_EDITOR
         template["enabled"] = (
             db_toggle_publisher_uniform_template()
@@ -1580,7 +1604,9 @@ async def receive_channel(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         await context.bot.send_message(
             chat_id=update.effective_chat.id,
             text="تعذر ربط القناة. تحقق من المعرّف وصلاحية البوت.",
-            reply_markup=_cancel_keyboard(),
+            reply_markup=InlineKeyboardMarkup(
+                [[InlineKeyboardButton("🔙 رجوع", callback_data="pub:menu_back")]]
+            ),
         )
         return WAIT_CHANNEL
 
@@ -1696,7 +1722,7 @@ async def receive_template_link(update: Update, context: ContextTypes.DEFAULT_TY
         _persist_template(template)
     except ValueError as exc:
         await _delete_input(message)
-        await _show_prompt_result(update, context, str(exc), _cancel_keyboard())
+        await _show_prompt_result(update, context, str(exc), _template_cancel_keyboard())
         return TEMPLATE_WAIT_LINK
     await _delete_input(message)
     await _show_prompt_result(
@@ -1718,7 +1744,7 @@ async def receive_template_copy(update: Update, context: ContextTypes.DEFAULT_TY
         _persist_template(template)
     except ValueError as exc:
         await _delete_input(message)
-        await _show_prompt_result(update, context, str(exc), _cancel_keyboard())
+        await _show_prompt_result(update, context, str(exc), _template_cancel_keyboard())
         return TEMPLATE_WAIT_COPY
     await _delete_input(message)
     await _show_prompt_result(
@@ -1743,7 +1769,7 @@ async def receive_template_footer(update: Update, context: ContextTypes.DEFAULT_
             update,
             context,
             "أرسل نصًا غير فارغ، أو أرسل «بدون» لإزالة النص اللاحق.",
-            _cancel_keyboard(),
+            _template_cancel_keyboard(),
         )
         return TEMPLATE_WAIT_FOOTER
     elif len(value) > 4096:
@@ -1752,7 +1778,7 @@ async def receive_template_footer(update: Update, context: ContextTypes.DEFAULT_
             update,
             context,
             "النص اللاحق أطول من الحد الأقصى المسموح به في رسالة Telegram (4096 حرفًا).",
-            _cancel_keyboard(),
+            _template_cancel_keyboard(),
         )
         return TEMPLATE_WAIT_FOOTER
     else:
@@ -1762,10 +1788,21 @@ async def receive_template_footer(update: Update, context: ContextTypes.DEFAULT_
         )
     _persist_template(template)
     await _delete_input(message)
+    if template["footer_text"]:
+        result_text = "تم حفظ النص اللاحق وتنسيقه في القالب."
+        if not template["enabled"]:
+            activation = (
+                "فعّل القالب الموحد من زر «تشغيل القالب الموحد» ليُطبّق على قنوات النشر."
+                if template.get("scope") == "uniform"
+                else "فعّل القالب من زر «تشغيل القالب» حتى يُضاف إلى منشورات هذه القناة."
+            )
+            result_text += "\n" + activation
+    else:
+        result_text = "تم حذف النص اللاحق من القالب."
     await _show_prompt_result(
         update,
         context,
-        "تم حفظ النص اللاحق وتنسيقه في القالب." if template["footer_text"] else "تم حذف النص اللاحق من القالب.",
+        result_text,
         _template_editor_keyboard(template),
     )
     return TEMPLATE_EDITOR
@@ -1912,11 +1949,9 @@ async def apply_publisher_template(update: Update, context: ContextTypes.DEFAULT
     post = update.channel_post
     if post is None or getattr(post, "media_group_id", None):
         return
-    # A post created through the publisher already contains its final keyboard.
-    # Do not let the automatic template handler replace a copy-text button (or
-    # any other deliberate buttons) a moment after Telegram displays the post.
-    if getattr(post, "reply_markup", None):
-        return
+    # Preserve any keyboard already attached to a direct post. The footer can
+    # still be appended without replacing buttons the author deliberately set.
+    existing_markup = getattr(post, "reply_markup", None)
     try:
         row = db_get_publisher_template(int(post.chat_id))
         settings = db_get_publisher_template_settings()
@@ -1931,6 +1966,8 @@ async def apply_publisher_template(update: Update, context: ContextTypes.DEFAULT
         reaction_keys = shared.get("reaction_keys", [])
         copy_label = shared.get("copy_label", "")
         copy_text = shared.get("copy_text", "")
+        footer_text = str(shared.get("footer_text") or "")
+        footer_entities = _template_entities(shared.get("footer_entities", []))
     else:
         if not row["template_enabled"]:
             return
@@ -1945,29 +1982,86 @@ async def apply_publisher_template(update: Update, context: ContextTypes.DEFAULT
         )
         copy_label = row["copy_label"]
         copy_text = row["copy_text"]
+        footer_text = str(row["footer_text"] or "") if "footer_text" in row.keys() else ""
+        footer_entities = _template_entities(
+            row["footer_entities_json"] if "footer_entities_json" in row.keys() else "[]"
+        )
     if not isinstance(reaction_keys, list):
         return
     reaction_keys = [key for key in reaction_keys if key in REACTIONS]
     copy_button = None
     if copy_label and copy_text:
         copy_button = {"label": str(copy_label), "text": str(copy_text)}
-    if not buttons and not copy_button and not reaction_keys:
+    if not buttons and not copy_button and not reaction_keys and not footer_text:
         return
     if post.text:
         kind, text, caption, media_file_id = "text", post.text, "", ""
+        source_entities = _serialized_entities(post.entities)
+        current_text = text
+        current_entities = source_entities
     elif post.photo:
         kind, text, caption, media_file_id = "photo", "", post.caption or "", post.photo[-1].file_id
+        source_entities = _serialized_entities(post.caption_entities)
+        current_text = caption
+        current_entities = source_entities
     elif post.video:
         kind, text, caption, media_file_id = "video", "", post.caption or "", post.video.file_id
+        source_entities = _serialized_entities(post.caption_entities)
+        current_text = caption
+        current_entities = source_entities
     else:
         return
-    markup = _keyboard_from_data(buttons, {}, reaction_keys, copy_button)
-    try:
-        await context.bot.edit_message_reply_markup(
-            chat_id=post.chat_id,
-            message_id=post.message_id,
-            reply_markup=markup,
+    content_changed = False
+    final_entities = current_entities
+    if footer_text and not (
+        current_text == footer_text
+        or current_text.endswith("\n\n\n" + footer_text)
+    ):
+        updated_text, final_entities = _append_formatted_text(
+            current_text, current_entities, footer_text, footer_entities
         )
+        maximum_length = 1024 if kind in {"photo", "video"} else 4096
+        if len(updated_text) <= maximum_length:
+            content_changed = updated_text != current_text
+            if kind == "text":
+                text = updated_text
+            else:
+                caption = updated_text
+        else:
+            logger.warning(
+                "Publisher template footer exceeds Telegram content limit for chat_id=%s message_id=%s",
+                post.chat_id,
+                post.message_id,
+            )
+    markup = existing_markup or _keyboard_from_data(buttons, {}, reaction_keys, copy_button)
+    try:
+        if content_changed and kind == "text":
+            kwargs = {
+                "chat_id": post.chat_id,
+                "message_id": post.message_id,
+                "text": text,
+                "entities": _restored_entities(final_entities, context.bot),
+                "reply_markup": markup,
+            }
+            if getattr(post, "link_preview_options", None) is not None:
+                kwargs["link_preview_options"] = post.link_preview_options
+            await context.bot.edit_message_text(**kwargs)
+        elif content_changed:
+            await context.bot.edit_message_caption(
+                chat_id=post.chat_id,
+                message_id=post.message_id,
+                caption=caption,
+                caption_entities=_restored_entities(final_entities, context.bot),
+                reply_markup=markup,
+            )
+        elif markup is not None and existing_markup is None:
+            await context.bot.edit_message_reply_markup(
+                chat_id=post.chat_id,
+                message_id=post.message_id,
+                reply_markup=markup,
+            )
+        else:
+            return
         db_upsert_managed_post(
             int(post.chat_id),
             int(post.message_id),
@@ -2266,8 +2360,8 @@ async def _publisher_callback_dispatcher(
     if data.startswith("pub:"):
         _set_publisher_state(context, await callback_router(update, context))
     else:
-        await _cancel_other_callback(update, context)
         _set_publisher_state(context, ConversationHandler.END)
+        return
     raise ApplicationHandlerStop
 
 
@@ -2334,13 +2428,6 @@ def build_publisher_handlers() -> list[tuple[object, int]]:
 
 
 async def _cancel_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
-    context.user_data.pop("publisher_draft", None)
-    context.user_data.pop("publisher_edit_post", None)
-    context.user_data.pop("publisher_template_draft", None)
-    return ConversationHandler.END
-
-
-async def _cancel_other_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     context.user_data.pop("publisher_draft", None)
     context.user_data.pop("publisher_edit_post", None)
     context.user_data.pop("publisher_template_draft", None)
