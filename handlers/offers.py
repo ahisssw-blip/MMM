@@ -2860,6 +2860,15 @@ async def _edit_admin_prompt(
             parse_mode=parse_mode,
             disable_web_page_preview=True,
         )
+    except BadRequest as exc:
+        if "message is not modified" in str(exc).lower():
+            logger.debug(
+                "Offer admin prompt already has the requested content for chat_id=%s message_id=%s",
+                state.get("chat_id"),
+                state.get("message_id"),
+            )
+            return
+        logger.warning("Could not edit offer admin prompt", exc_info=True)
     except TelegramError:
         logger.warning("Could not edit offer admin prompt", exc_info=True)
 
