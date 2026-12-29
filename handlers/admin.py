@@ -58,6 +58,7 @@ from database import (
     db_get_temporary_payment_link_by_hash,
     db_get_variable_payment_details,
     db_set_variable_payment_details,
+    db_set_variable_payment_buttons,
     db_list_subscriptions,
     db_count_subscriptions,
     db_search_bot_users,
@@ -488,10 +489,55 @@ def variable_details_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         [
             [InlineKeyboardButton("إضافة نص شرحي أو تعديله", callback_data="adm_vd:text")],
+            [InlineKeyboardButton("إدارة أزرار الصفحة", callback_data="adm_vd:buttons")],
             [InlineKeyboardButton("الرابط", callback_data="adm_vd:url")],
             [InlineKeyboardButton("🔙 رجوع", callback_data="adm_main")],
         ]
     )
+
+
+def variable_details_buttons_keyboard(details: dict) -> InlineKeyboardMarkup:
+    buttons = details.get("buttons") or []
+    rows = []
+    for index, item in enumerate(buttons[:3]):
+        label = str(item.get("label") or f"زر {index + 1}") if isinstance(item, dict) else f"زر {index + 1}"
+        rows.append([InlineKeyboardButton(f"✏️ {label[:40]}", callback_data=f"adm_vd:button_edit:{index}")])
+    if len(buttons) < 3:
+        rows.append([InlineKeyboardButton("➕ إضافة زر", callback_data="adm_vd:button_add")])
+    layout = details.get("button_layout", "horizontal")
+    rows.append([
+        InlineKeyboardButton(
+            ("✅ " if layout == "horizontal" else "") + "بجانب بعض",
+            callback_data="adm_vd:layout_horizontal",
+        ),
+        InlineKeyboardButton(
+            ("✅ " if layout == "vertical" else "") + "فوق بعض",
+            callback_data="adm_vd:layout_vertical",
+        ),
+    ])
+    rows.append([InlineKeyboardButton("🔙 رجوع", callback_data="adm_vd:menu")])
+    return InlineKeyboardMarkup(rows)
+
+
+def variable_details_button_editor_keyboard(index: int, style: str) -> InlineKeyboardMarkup:
+    style_labels = {"primary": "أزرق", "success": "أخضر", "danger": "أحمر"}
+    rows = [[InlineKeyboardButton("✏️ تعديل الاسم أو الرابط", callback_data=f"adm_vd:button_change:{index}")]]
+    rows.append(
+        [
+            InlineKeyboardButton(
+                ("✅ " if style == key else "") + label,
+                callback_data=f"adm_vd:button_style:{index}:{key}",
+            )
+            for key, label in style_labels.items()
+        ]
+    )
+    rows.extend(
+        [
+            [InlineKeyboardButton("🗑 حذف الزر", callback_data=f"adm_vd:button_delete:{index}")],
+            [InlineKeyboardButton("🔙 رجوع للأزرار", callback_data="adm_vd:buttons")],
+        ]
+    )
+    return InlineKeyboardMarkup(rows)
 
 
 def variable_details_text_keyboard(has_text: bool) -> InlineKeyboardMarkup:
@@ -3049,6 +3095,112 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
                 reply_markup=InlineKeyboardMarkup(
                     [[InlineKeyboardButton("🔙 رجوع", callback_data="adm_vd:url")]]
                 ),
+            )
+            return
+        if action == "buttons":
+            buttons = details.get("buttons") or []
+            summary = "\n".join(
+                f"{i + 1}. {escape(str(item.get('label') or ''))} — "
+                f"{ {'primary': 'أزرق', 'success': 'أخضر', 'danger': 'أحمر'}.get(item.get('style'), 'أزرق') }"
+                for i, item in enumerate(buttons[:3])
+                if isinstance(item, dict)
+            ) or "لا توجد أزرار مخصصة بعد."
+            await query.edit_message_text(
+                "إدارة أزرار صفحة التفاصيل\n"
+                "يمكن إضافة حتى 3 أزرار؛ لكل زر اسم ورابط ولون. الألوان المتاحة: أزرق، أخضر، أحمر.\n"
+                "عند وجود أزرار مخصصة، تظهر بدل زر الرابط القديم للمستخدمين؛ وإذا حذفتها كلها يعود الرابط القديم.\n\n"
+                + summary,
+                reply_markup=variable_details_buttons_keyboard(details),
+                parse_mode=ParseMode.HTML,
+            )
+            return
+        if action in {"button_add", "button_change"} or action.startswith("button_change:"):
+            if action == "button_add":
+                if len(details.get("buttons") or []) >= 3:
+                    await query.answer("الحد الأعلى ثلاثة أزرار.", show_alert=True)
+                    return
+                mode, index = "add", None
+            else:
+                try:
+                    index = int(action.split(":", 1)[1])
+                except (ValueError, IndexError):
+                    index = -1
+                if index < 0 or index >= len(details.get("buttons") or []):
+                    await query.answer("هذا الزر لم يعد موجودًا. أعد فتح إدارة الأزرار.", show_alert=True)
+                    return
+                mode = "edit"
+            context.user_data["admin_action"] = {
+                "type": "variable_details",
+                "field": "button",
+                "mode": mode,
+                "index": index,
+            }
+            await query.edit_message_text(
+                "أرسل اسم الزر في السطر الأول ورابط HTTPS في السطر الثاني.\n"
+                "مثال:\nالدفع عبر الموقع\nhttps://example.com/pay\n\n"
+                "يمكن تغيير اللون بعد الحفظ من إعداد الزر.",
+                reply_markup=InlineKeyboardMarkup(
+                    [[InlineKeyboardButton("🔙 رجوع", callback_data="adm_vd:buttons")]]
+                ),
+            )
+            return
+        if action.startswith("button_edit:"):
+            try:
+                index = int(action.split(":", 1)[1])
+                button = details["buttons"][index]
+            except (ValueError, IndexError, KeyError, TypeError):
+                await query.answer("هذا الزر لم يعد موجودًا. أعد فتح إدارة الأزرار.", show_alert=True)
+                return
+            style = button.get("style", "primary")
+            style_name = {"primary": "أزرق", "success": "أخضر", "danger": "أحمر"}.get(style, "أزرق")
+            await query.edit_message_text(
+                f"<b>{escape(str(button.get('label') or ''))}</b>\n"
+                f"الرابط: <code>{escape(str(button.get('url') or ''))}</code>\nاللون الحالي: {style_name}",
+                reply_markup=variable_details_button_editor_keyboard(index, style),
+                parse_mode=ParseMode.HTML,
+            )
+            return
+        if action.startswith("button_style:"):
+            try:
+                _, raw_index, style = action.split(":", 2)
+                index = int(raw_index)
+                if style not in {"primary", "success", "danger"}:
+                    raise ValueError
+                buttons = list(details.get("buttons") or [])
+                buttons[index]["style"] = style
+                db_set_variable_payment_buttons(buttons, details.get("button_layout", "horizontal"))
+            except (ValueError, IndexError, KeyError, TypeError):
+                await query.answer("تعذر تحديث اللون؛ أعد فتح إعداد الزر.", show_alert=True)
+                return
+            style_name = {"primary": "الأزرق", "success": "الأخضر", "danger": "الأحمر"}[style]
+            await query.answer(f"تم اختيار اللون {style_name}.")
+            await query.edit_message_text(
+                f"تم تحديث لون الزر إلى {style_name}.",
+                reply_markup=variable_details_button_editor_keyboard(index, style),
+            )
+            return
+        if action.startswith("button_delete:"):
+            try:
+                index = int(action.split(":", 1)[1])
+                buttons = list(details.get("buttons") or [])
+                del buttons[index]
+                db_set_variable_payment_buttons(buttons, details.get("button_layout", "horizontal"))
+            except (ValueError, IndexError, TypeError):
+                await query.answer("هذا الزر لم يعد موجودًا.", show_alert=True)
+                return
+            details = db_get_variable_payment_details()
+            await query.edit_message_text(
+                "تم حذف الزر.\n\nإدارة أزرار صفحة التفاصيل",
+                reply_markup=variable_details_buttons_keyboard(details),
+            )
+            return
+        if action in {"layout_horizontal", "layout_vertical"}:
+            layout = "horizontal" if action == "layout_horizontal" else "vertical"
+            db_set_variable_payment_buttons(details.get("buttons") or [], layout)
+            details = db_get_variable_payment_details()
+            await query.edit_message_text(
+                "تم تحديث ترتيب الأزرار.",
+                reply_markup=variable_details_buttons_keyboard(details),
             )
             return
         await query.edit_message_text("الخيار غير معروف.", reply_markup=variable_details_keyboard())
