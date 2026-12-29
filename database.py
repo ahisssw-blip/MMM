@@ -453,6 +453,8 @@ def init_db() -> None:
                 text TEXT NOT NULL DEFAULT '',
                 entities_json TEXT NOT NULL DEFAULT '[]',
                 url TEXT NOT NULL DEFAULT '',
+                buttons_json TEXT NOT NULL DEFAULT '[]',
+                button_layout TEXT NOT NULL DEFAULT 'horizontal',
                 updated_at TEXT NOT NULL DEFAULT ''
             );
             CREATE TABLE IF NOT EXISTS offers (
@@ -936,6 +938,8 @@ def init_db() -> None:
         )
         _ensure_column(conn, "gift_subscription_codes", "offer_url", "TEXT NOT NULL DEFAULT ''")
         _ensure_column(conn, "gift_subscription_requests", "offer_id", "INTEGER")
+        _ensure_column(conn, "variable_payment_details", "buttons_json", "TEXT NOT NULL DEFAULT '[]'")
+        _ensure_column(conn, "variable_payment_details", "button_layout", "TEXT NOT NULL DEFAULT 'horizontal'")
         _ensure_column(conn, "offers", "expiration_mode", "TEXT NOT NULL DEFAULT 'global'")
         _ensure_column(conn, "offers", "description", "TEXT NOT NULL DEFAULT ''")
         _ensure_column(conn, "offer_links", "token_value", "TEXT NOT NULL DEFAULT ''")
@@ -3162,6 +3166,13 @@ def db_get_variable_payment_details() -> dict[str, Any]:
             result["entities"] = json.loads(result.pop("entities_json") or "[]")
         except (TypeError, json.JSONDecodeError):
             result["entities"] = []
+        try:
+            buttons = json.loads(result.pop("buttons_json", "[]") or "[]")
+            result["buttons"] = buttons if isinstance(buttons, list) else []
+        except (TypeError, json.JSONDecodeError):
+            result["buttons"] = []
+        if result.get("button_layout") not in {"horizontal", "vertical"}:
+            result["button_layout"] = "horizontal"
         return result
 
 
@@ -3188,6 +3199,36 @@ def db_set_variable_payment_url(url: str) -> None:
                VALUES (1, ?, ?)
                ON CONFLICT(id) DO UPDATE SET url=excluded.url, updated_at=excluded.updated_at""",
             (url, now),
+        )
+        conn.commit()
+
+
+def db_set_variable_payment_buttons(buttons: list[dict[str, str]], layout: str) -> None:
+    """Persist up to three URL buttons and their row layout for payment details."""
+    if layout not in {"horizontal", "vertical"}:
+        raise ValueError("Unsupported variable payment button layout")
+    if not isinstance(buttons, list) or len(buttons) > 3:
+        raise ValueError("At most three variable payment buttons are supported")
+    allowed_styles = {"primary", "success", "danger"}
+    normalized = []
+    for button in buttons:
+        if not isinstance(button, dict):
+            raise ValueError("Invalid variable payment button")
+        label = str(button.get("label") or "").strip()
+        url = str(button.get("url") or "").strip()
+        style = str(button.get("style") or "primary")
+        if not label or len(label) > 64 or not url or style not in allowed_styles:
+            raise ValueError("Invalid variable payment button fields")
+        normalized.append({"label": label, "url": url, "style": style})
+    now = _payment_utc_now().isoformat()
+    with db_lock:
+        conn = get_db()
+        conn.execute(
+            """INSERT INTO variable_payment_details (id, buttons_json, button_layout, updated_at)
+               VALUES (1, ?, ?, ?)
+               ON CONFLICT(id) DO UPDATE SET buttons_json=excluded.buttons_json,
+                   button_layout=excluded.button_layout, updated_at=excluded.updated_at""",
+            (json.dumps(normalized, ensure_ascii=False), layout, now),
         )
         conn.commit()
 
