@@ -2983,6 +2983,117 @@ class BotIntegrationTests(unittest.TestCase):
         back_button = query.edits[-1][1]["reply_markup"].inline_keyboard[0][0]
         self.assertEqual(back_button.callback_data, "private_channels")
 
+    def test_variable_payment_buttons_persist_without_overwriting_legacy_url(self):
+        database.db_set_variable_payment_url("https://legacy.example/pay")
+        buttons = [
+            {"label": "دفع", "url": "https://example.com/pay", "style": "success"},
+            {"label": "الدعم", "url": "https://example.com/help", "style": "danger"},
+        ]
+        database.db_set_variable_payment_buttons(buttons, "vertical")
+
+        details = database.db_get_variable_payment_details()
+        self.assertEqual(details["url"], "https://legacy.example/pay")
+        self.assertEqual(details["buttons"], buttons)
+        self.assertEqual(details["button_layout"], "vertical")
+        with self.assertRaises(ValueError):
+            database.db_set_variable_payment_buttons(buttons * 2, "horizontal")
+
+    def test_variable_payment_details_render_custom_buttons_and_vertical_layout(self):
+        from handlers import user as user_handler
+
+        database.db_set_variable_payment_details("تعليمات الدفع", [])
+        database.db_set_variable_payment_buttons(
+            [
+                {"label": "ادفع", "url": "https://example.com/pay", "style": "success"},
+                {"label": "تواصل", "url": "https://example.com/help", "style": "danger"},
+            ],
+            "vertical",
+        )
+        message = FakeMessage()
+        update = SimpleNamespace(
+            effective_user=FakeUser(8510),
+            effective_chat=SimpleNamespace(type="private"),
+            message=message,
+            callback_query=None,
+            update_id=8510,
+        )
+        context = SimpleNamespace(
+            user_data={}, args=["payment_details"], bot=FakeBot()
+        )
+
+        asyncio.run(user_handler.cmd_start(update, context))
+
+        keyboard = message.replies[-1][1]["reply_markup"]
+        self.assertEqual(len(keyboard.inline_keyboard), 2)
+        self.assertEqual(keyboard.inline_keyboard[0][0].text, "ادفع")
+        self.assertEqual(keyboard.inline_keyboard[0][0].style, "success")
+        self.assertEqual(keyboard.inline_keyboard[1][0].style, "danger")
+        self.assertEqual(keyboard.inline_keyboard[1][0].url, "https://example.com/help")
+
+    def test_admin_can_change_variable_payment_button_layout(self):
+        from handlers import admin as admin_handler
+
+        database.db_set_variable_payment_buttons(
+            [{"label": "دفع", "url": "https://example.com/pay", "style": "primary"}],
+            "horizontal",
+        )
+        query = FakeQuery("adm_vd:layout_vertical")
+        update = SimpleNamespace(callback_query=query, effective_user=FakeUser(777))
+        context = SimpleNamespace(user_data={})
+
+        asyncio.run(admin_handler.handle_admin_callback(update, context))
+
+        self.assertEqual(database.db_get_variable_payment_details()["button_layout"], "vertical")
+
+    def test_variable_payment_admin_input_adds_and_edits_button(self):
+        from handlers import payment as payment_handler
+
+        context = SimpleNamespace(
+            user_data={
+                "admin_action": {
+                    "type": "variable_details",
+                    "field": "button",
+                    "mode": "add",
+                }
+            }
+        )
+        update = SimpleNamespace(message=FakeMessage("بوابة الدفع\nhttps://example.com/pay"))
+        consumed = asyncio.run(
+            payment_handler.process_payment_gateway_admin_input(
+                update, context, "بوابة الدفع\nhttps://example.com/pay"
+            )
+        )
+        self.assertTrue(consumed)
+        from handlers import admin as admin_handler
+
+        query = FakeQuery("adm_vd:button_style:0:success")
+        asyncio.run(
+            admin_handler.handle_admin_callback(
+                SimpleNamespace(callback_query=query, effective_user=FakeUser(777)),
+                SimpleNamespace(user_data={}),
+            )
+        )
+
+        context.user_data["admin_action"] = {
+            "type": "variable_details",
+            "field": "button",
+            "mode": "edit",
+            "index": 0,
+        }
+        update.message = FakeMessage("دفع الآن\nhttps://example.com/checkout")
+        asyncio.run(
+            payment_handler.process_payment_gateway_admin_input(
+                update, context, "دفع الآن\nhttps://example.com/checkout"
+            )
+        )
+
+        button = database.db_get_variable_payment_details()["buttons"][0]
+        self.assertEqual(button, {
+            "label": "دفع الآن",
+            "url": "https://example.com/checkout",
+            "style": "success",
+        })
+
     def test_06_payment_input_escapes_markdown_and_duplicate_sends_no_admin_alert(self):
         user = FakeUser(1001, "Name_[x]")
         bot = FakeBot()
