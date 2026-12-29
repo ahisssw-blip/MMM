@@ -65,6 +65,7 @@ WAIT_COPY_BUTTON = 16
 TEMPLATE_WAIT_COPY = 17
 WAIT_FANS_LINK = 18
 WAIT_ATTENDANCE_LINK = 19
+TEMPLATE_WAIT_FOOTER = 20
 
 CANCEL = "pub:cancel"
 REACTIONS = {
@@ -237,6 +238,10 @@ def _template_from_row(context: ContextTypes.DEFAULT_TYPE, row: Any) -> dict[str
         ),
         "copy_label": str(row["copy_label"] or ""),
         "copy_text": str(row["copy_text"] or ""),
+        "footer_text": str(row["footer_text"] or "") if "footer_text" in row.keys() else "",
+        "footer_entities": _template_entities(
+            row["footer_entities_json"] if "footer_entities_json" in row.keys() else "[]"
+        ),
     }
     context.user_data["publisher_template_draft"] = template
     return template
@@ -256,6 +261,8 @@ def _template_from_settings(context: ContextTypes.DEFAULT_TYPE) -> dict[str, Any
         "buttons": _template_buttons(stored.get("buttons", [])),
         "copy_label": str(stored.get("copy_label") or ""),
         "copy_text": str(stored.get("copy_text") or ""),
+        "footer_text": str(stored.get("footer_text") or ""),
+        "footer_entities": _template_entities(stored.get("footer_entities", [])),
     }
     context.user_data["publisher_template_draft"] = template
     return template
@@ -272,6 +279,8 @@ def _template(context: ContextTypes.DEFAULT_TYPE) -> dict[str, Any]:
             "buttons": [],
             "copy_label": "",
             "copy_text": "",
+            "footer_text": "",
+            "footer_entities": [],
         },
     )
 
@@ -306,6 +315,7 @@ def _template_editor_keyboard(template: dict[str, Any]) -> InlineKeyboardMarkup:
     reactions = "، ".join(REACTIONS[key] for key in template["reaction_keys"]) or "غير محددين"
     link_count = sum(len(row) for row in template["buttons"])
     copy_label = template["copy_label"] or "غير مضاف"
+    footer_label = "مضاف" if template.get("footer_text") else "غير مضاف"
     toggle = (
         ("⏸ إيقاف القالب الموحد" if template["enabled"] else "▶️ تشغيل القالب الموحد")
         if template.get("scope") == "uniform"
@@ -329,6 +339,7 @@ def _template_editor_keyboard(template: dict[str, Any]) -> InlineKeyboardMarkup:
                     callback_data="pub:template_copy",
                 )
             ],
+            [InlineKeyboardButton(f"النص اللاحق: {footer_label}", callback_data="pub:template_footer")],
             [InlineKeyboardButton(toggle, callback_data="pub:template_toggle")],
             [InlineKeyboardButton("🔙 قوالب القنوات", callback_data="pub:templates")],
         ]
@@ -339,6 +350,7 @@ def _template_has_content(template: dict[str, Any]) -> bool:
     return bool(
         any(template.get("buttons") or [])
         or template.get("copy_label") and template.get("copy_text")
+        or template.get("footer_text")
         or template.get("reaction_keys")
     )
 
@@ -466,6 +478,8 @@ def _persist_template(template: dict[str, Any]) -> None:
                 "buttons": buttons,
                 "copy_text": template["copy_text"],
                 "copy_label": template["copy_label"],
+                "footer_text": template.get("footer_text", ""),
+                "footer_entities": template.get("footer_entities", []),
             }
         )
         return
@@ -478,6 +492,8 @@ def _persist_template(template: dict[str, Any]) -> None:
         template["copy_text"],
         template["copy_label"],
         json.dumps(buttons, ensure_ascii=False),
+        template.get("footer_text", ""),
+        json.dumps(template.get("footer_entities", []), ensure_ascii=False),
     )
 
 
@@ -545,8 +561,42 @@ def _serialized_entities(entities: list[MessageEntity] | None) -> list[dict[str,
     return [entity.to_dict() for entity in (entities or [])]
 
 
+def _template_entities(raw: Any) -> list[dict[str, Any]]:
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw or "[]")
+        except (TypeError, json.JSONDecodeError):
+            return []
+    if not isinstance(raw, list):
+        return []
+    return [dict(entity) for entity in raw if isinstance(entity, dict)]
+
+
 def _restored_entities(raw: list[dict[str, Any]], bot: Any) -> list[MessageEntity] | None:
     return [entity for item in raw if (entity := MessageEntity.de_json(item, bot))] or None
+
+
+def _append_formatted_text(
+    base_text: str,
+    base_entities: list[dict[str, Any]] | None,
+    footer_text: str,
+    footer_entities: list[dict[str, Any]] | None,
+) -> tuple[str, list[dict[str, Any]]]:
+    base_text = str(base_text or "")
+    footer_text = str(footer_text or "")
+    entities = _template_entities(base_entities or [])
+    if not footer_text:
+        return base_text, entities
+    separator = "\n\n\n" if base_text else ""
+    offset_shift = len((base_text + separator).encode("utf-16-le")) // 2
+    for entity in _template_entities(footer_entities or []):
+        shifted = dict(entity)
+        try:
+            shifted["offset"] = int(shifted["offset"]) + offset_shift
+        except (KeyError, TypeError, ValueError):
+            continue
+        entities.append(shifted)
+    return base_text + separator + footer_text, entities
 
 
 def _fans_keyboard(
@@ -1293,6 +1343,17 @@ async def callback_router(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
             _cancel_keyboard(),
         )
         return TEMPLATE_WAIT_COPY
+    if data == "pub:template_footer":
+        await query.answer()
+        context.user_data["publisher_prompt_message_id"] = query.message.message_id
+        await _safe_edit(
+            query,
+            "أرسل النص الذي سيُلحق بنص المنشور مع تنسيقه في Telegram؛ سيظهر بعده بسطرين فارغين. "
+            "سيُحفظ العريض والمائل والتسطير والروابط والتنسيقات المدعومة كما هي.\n"
+            "أرسل «بدون» لحذف النص اللاحق.",
+            _cancel_keyboard(),
+        )
+        return TEMPLATE_WAIT_FOOTER
     if data == "pub:template_toggle":
         template = _template(context)
         if not template["enabled"] and not _template_has_content(template):
@@ -1669,6 +1730,47 @@ async def receive_template_copy(update: Update, context: ContextTypes.DEFAULT_TY
     return TEMPLATE_EDITOR
 
 
+async def receive_template_footer(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+    message = update.effective_message
+    template = _template(context)
+    value = str(message.text or "")
+    if value.strip().casefold() in {"بدون", "حذف", "لا", "none", "remove"}:
+        template["footer_text"] = ""
+        template["footer_entities"] = []
+    elif not value.strip():
+        await _delete_input(message)
+        await _show_prompt_result(
+            update,
+            context,
+            "أرسل نصًا غير فارغ، أو أرسل «بدون» لإزالة النص اللاحق.",
+            _cancel_keyboard(),
+        )
+        return TEMPLATE_WAIT_FOOTER
+    elif len(value) > 4096:
+        await _delete_input(message)
+        await _show_prompt_result(
+            update,
+            context,
+            "النص اللاحق أطول من الحد الأقصى المسموح به في رسالة Telegram (4096 حرفًا).",
+            _cancel_keyboard(),
+        )
+        return TEMPLATE_WAIT_FOOTER
+    else:
+        template["footer_text"] = value
+        template["footer_entities"] = _serialized_entities(
+            getattr(message, "entities", None)
+        )
+    _persist_template(template)
+    await _delete_input(message)
+    await _show_prompt_result(
+        update,
+        context,
+        "تم حفظ النص اللاحق وتنسيقه في القالب." if template["footer_text"] else "تم حذف النص اللاحق من القالب.",
+        _template_editor_keyboard(template),
+    )
+    return TEMPLATE_EDITOR
+
+
 async def receive_fans_post_link(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     message = update.effective_message
     try:
@@ -1786,6 +1888,25 @@ async def receive_edit_link_button(update: Update, context: ContextTypes.DEFAULT
     return EDIT_POST_MENU
 
 
+def _active_template_footer(chat_id: int) -> tuple[str, list[dict[str, Any]]]:
+    settings = db_get_publisher_template_settings()
+    if settings.get("uniform_enabled"):
+        template = settings.get("template") or {}
+        return (
+            str(template.get("footer_text") or ""),
+            _template_entities(template.get("footer_entities", [])),
+        )
+    row = db_get_publisher_template(chat_id)
+    if row is None or not row["template_enabled"]:
+        return "", []
+    return (
+        str(row["footer_text"] or "") if "footer_text" in row.keys() else "",
+        _template_entities(
+            row["footer_entities_json"] if "footer_entities_json" in row.keys() else "[]"
+        ),
+    )
+
+
 async def apply_publisher_template(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Apply the active shared or per-channel template to eligible direct posts."""
     post = update.channel_post
@@ -1879,6 +2000,7 @@ async def _publish(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         can_post, title = await _refresh_rights(context, chat_id)
         if not can_post:
             raise TelegramError("publisher permissions missing")
+        footer_text, footer_entities = _active_template_footer(chat_id)
         buttons_json = json.dumps(draft["buttons"], ensure_ascii=False)
         markup = _keyboard_from_data(
             draft["buttons"],
@@ -1891,16 +2013,25 @@ async def _publish(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         media = draft["media"]
         if media:
             item = media[0]
-            caption = draft["text"] or item["caption"]
-            caption_entities = (
-                _restored_entities(draft.get("text_entities", []), context.bot)
+            base_caption = draft["text"] or item["caption"]
+            base_caption_entities = (
+                draft.get("text_entities", [])
                 if draft["text"]
-                else _restored_entities(item.get("caption_entities", []), context.bot)
+                else item.get("caption_entities", [])
             )
+            caption, caption_entities_data = _append_formatted_text(
+                base_caption, base_caption_entities, footer_text, footer_entities
+            )
+            if len(caption) > 1024:
+                await query.answer(
+                    "النص مع نص القالب يتجاوز حد Telegram لتعليق الصورة أو الفيديو (1024 حرفًا).",
+                    show_alert=True,
+                )
+                return OPTIONS
             kwargs = {
                 "chat_id": chat_id,
                 "caption": caption or None,
-                "caption_entities": caption_entities,
+                "caption_entities": _restored_entities(caption_entities_data, context.bot),
                 "reply_markup": markup,
                 "disable_notification": False,
                 "has_spoiler": draft["blur"],
@@ -1910,10 +2041,22 @@ async def _publish(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
             else:
                 sent = await context.bot.send_video(video=item["file_id"], **kwargs)
         else:
+            message_text, message_entities_data = _append_formatted_text(
+                draft["text"],
+                draft.get("text_entities", []),
+                footer_text,
+                footer_entities,
+            )
+            if len(message_text) > 4096:
+                await query.answer(
+                    "النص مع نص القالب يتجاوز حد Telegram للرسالة (4096 حرفًا).",
+                    show_alert=True,
+                )
+                return OPTIONS
             sent = await context.bot.send_message(
                 chat_id=chat_id,
-                text=draft["text"],
-                entities=_restored_entities(draft.get("text_entities", []), context.bot),
+                text=message_text,
+                entities=_restored_entities(message_entities_data, context.bot),
                 reply_markup=markup,
                 link_preview_options=LinkPreviewOptions(is_disabled=draft["disable_preview"]),
             )
@@ -1924,8 +2067,8 @@ async def _publish(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
             chat_id,
             sent.message_id,
             interactive_kind,
-            draft["text"],
-            media[0]["caption"] if media else "",
+            "" if media else message_text,
+            caption if media else "",
             "",
             media[0]["file_id"] if media else "",
             buttons_json,
@@ -2147,6 +2290,7 @@ async def _publisher_message_dispatcher(
         WAIT_ATTENDANCE_LINK: receive_attendance_post_link,
         TEMPLATE_WAIT_LINK: receive_template_link,
         TEMPLATE_WAIT_COPY: receive_template_copy,
+        TEMPLATE_WAIT_FOOTER: receive_template_footer,
         EDIT_POST_WAIT_LINK: receive_edit_post_link,
         EDIT_POST_WAIT_BUTTON: receive_edit_link_button,
     }
