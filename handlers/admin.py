@@ -622,7 +622,7 @@ def linked_channels_keyboard(channels):
             )
 
     rows.append([InlineKeyboardButton("➕ ربط قناة قديمة", callback_data="adm_ch_add")])
-    rows.append([InlineKeyboardButton("🔙 رجوع", callback_data="adm_main")])
+    rows.append([InlineKeyboardButton("🔙 رجوع", callback_data="adm_section:settings")])
 
     return InlineKeyboardMarkup(rows)
 
@@ -3753,6 +3753,7 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
         return
 
     if data == "adm_channels":
+        context.user_data.pop("admin_action", None)
         channels = db_get_linked_channels()
         if not channels:
             text = "لا توجد قنوات مسجلة بعد.\nاضغط «ربط قناة قديمة» وأرسل @username أو chat ID."
@@ -3788,8 +3789,8 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
                 [
                     [
                         InlineKeyboardButton(
-                            "❌ إلغاء والعودة للوحة الأدمن",
-                            callback_data="adm_main",
+                            "🔙 رجوع",
+                            callback_data="adm_channels",
                         )
                     ]
                 ]
