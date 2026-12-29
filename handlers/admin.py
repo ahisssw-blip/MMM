@@ -33,16 +33,17 @@ from handlers.common import (
 from database import (
     DEFAULT_MAINTENANCE_REPLY,
     DEFAULT_INACTIVE_MAINTENANCE_MESSAGE,
-    DEFAULT_INACTIVE_MAINTENANCE_MESSAGE,
     db_get_stats,
     db_get_payments,
     db_count_payments,
     db_get_bot_bans,
+    db_set_banned,
     db_count_bot_bans,
     db_decide_payment,
     db_get_payment_status,
     db_get_linked_channels,
     db_toggle_linked_channel,
+    db_delete_linked_channel,
     db_add_global_ban,
     db_save_channel_ban_result,
     db_remove_global_ban,
@@ -95,12 +96,9 @@ from database import (
     db_allow_all_maintenance_access_requests,
     db_get_access_granted_message,
     db_set_access_granted_message,
-    db_get_inactive_maintenance_message,
-    db_reset_inactive_maintenance_message,
     db_get_maintenance_reply_message_id,
     db_clear_maintenance_reply_message_id,
     db_get_inactive_maintenance_message,
-    db_set_inactive_maintenance_message,
     db_reset_inactive_maintenance_message,
     db_get_users_with_phone,
 )
@@ -491,7 +489,7 @@ def variable_details_keyboard() -> InlineKeyboardMarkup:
             [InlineKeyboardButton("إضافة نص شرحي أو تعديله", callback_data="adm_vd:text")],
             [InlineKeyboardButton("إدارة أزرار الصفحة", callback_data="adm_vd:buttons")],
             [InlineKeyboardButton("الرابط", callback_data="adm_vd:url")],
-            [InlineKeyboardButton("🔙 رجوع", callback_data="adm_main")],
+            [InlineKeyboardButton("🔙 رجوع", callback_data="adm_section:settings")],
         ]
     )
 
@@ -594,8 +592,13 @@ def active_links_keyboard(
 
 def linked_channels_keyboard(channels):
     rows = []
+    ordered_channels = sorted(
+        channels,
+        key=lambda item: (not bool(item["enabled"]), not bool(item["can_restrict"]),
+                          str(item["title"] or item["chat_id"]).casefold()),
+    )
 
-    for index, channel in enumerate(channels, start=1):
+    for index, channel in enumerate(ordered_channels, start=1):
         title = channel["title"] or str(channel["chat_id"])
         safe_title = title[:30]
 
@@ -621,13 +624,19 @@ def linked_channels_keyboard(channels):
                 ]
             )
 
+    for channel in ordered_channels:
+        rows.append([InlineKeyboardButton(
+            f"🗑 حذف {str(channel['title'] or channel['chat_id'])[:30]}",
+            callback_data=f"adm_ch_delete:{int(channel['chat_id'])}",
+        )])
+
     rows.append([InlineKeyboardButton("➕ ربط قناة قديمة", callback_data="adm_ch_add")])
     rows.append([InlineKeyboardButton("🔙 رجوع", callback_data="adm_section:settings")])
 
     return InlineKeyboardMarkup(rows)
 
 
-def bot_bans_page_keyboard(page: int, total_pages: int):
+def bot_bans_page_keyboard(page: int, total_pages: int, banned_users=()):
     rows = []
 
     # أزرار السابق والتالي
@@ -680,7 +689,14 @@ def bot_bans_page_keyboard(page: int, total_pages: int):
     for index in range(0, len(page_buttons), 5):
         rows.append(page_buttons[index : index + 5])
 
-    rows.append([InlineKeyboardButton("🔙 رجوع", callback_data="adm_main")])
+    for item in banned_users:
+        user_id = int(item["user_id"])
+        username = f"@{item['username']}" if item["username"] else str(user_id)
+        rows.append(
+            [InlineKeyboardButton(f"↩️ رفع حظر {username}"[:64], callback_data=f"adm_bot_unban:{user_id}:{page}")]
+        )
+
+    rows.append([InlineKeyboardButton("🔙 إعدادات البوت", callback_data="adm_section:settings")])
 
     return InlineKeyboardMarkup(rows)
 
@@ -756,29 +772,34 @@ def channel_ban_report_keyboard(
 
 async def _admin_home_view(user_id: int):
     stats = await asyncio.to_thread(db_get_stats)
+    week_change = stats["new_week"] - stats["new_previous_week"]
+    if stats["new_previous_week"]:
+        week_comparison = f"{week_change:+d} مستخدم ({week_change / stats['new_previous_week'] * 100:+.1f}%)"
+    elif stats["new_week"]:
+        week_comparison = f"+{week_change} مستخدم"
+    else:
+        week_comparison = "لا تغيير"
     text = (
-        f"🛡 *لوحة الإدارة*\n\n"
-        f"👥 المستخدمون: `{stats['total']}`  |  👑 النشطون: `{stats['active']}`\n"
-        f"⏳ المعلقة: `{stats['pending']}`  |  ✅ المقبولة: `{stats['approved_total']}`  |  ❌ المرفوضة: `{stats['rejected_total']}`\n"
-        f"🚫 المحظورون: `{stats['bot_banned']}`\n\n"
+        "🛡 <b>لوحة الإدارة</b>\n\n"
+        "📊 <b>الإحصائيات — تتحدث تلقائيًا عند فتح اللوحة أو الرجوع إليها</b>\n"
+        f"👥 المستخدمون: <b>{stats['total']}</b> | اشتراكات VIP الفعالة: <b>{stats['vip_active']}</b> | المحظورون: <b>{stats['bot_banned']}</b>\n"
+        f"📈 الجدد: اليوم <b>{stats['new_today']}</b> | 7 أيام <b>{stats['new_week']}</b> ({week_comparison}) | 30 يومًا <b>{stats['new_month']}</b>\n"
+        f"💳 الدفع هذا الشهر: معلّق <b>{stats['pending']}</b> | مقبول <b>{stats['approved_this_month']}</b> | مرفوض <b>{stats['rejected_this_month']}</b>\n"
+        f"📡 القنوات: {stats['linked_channels']} إجمالي، {stats['enabled_channels']} مفعّلة، {stats['eligible_channels']} مؤهلة للحظر\n"
+        f"📣 الإذاعة: {stats['broadcast_sent']} أُرسلت | {stats['broadcast_failed']} فشلت\n\n"
         "اختر القسم المطلوب:"
     )
     rows = [
         [InlineKeyboardButton("🧭 مركز العمليات", callback_data="adm_operations")],
         [InlineKeyboardButton("📝 إنشاء منشور", callback_data="pub:new")],
-        [InlineKeyboardButton("📊 نظرة عامة", callback_data="adm_section:overview")],
         [InlineKeyboardButton("👥 المستخدمون والدعم", callback_data="adm_section:users")],
         [InlineKeyboardButton("💳 المدفوعات", callback_data="adm_section:payments")],
-        [InlineKeyboardButton("🧩 طلبات الاشتراك الفردي", callback_data="adm_ich:home")],
-        [InlineKeyboardButton("💳 بيانات دفع الاشتراك الفردي", callback_data="adm_ich:settings")],
         [offer_admin_button()],
-        [InlineKeyboardButton("🎁 إدارة نظام الدعوات", callback_data="adm_referrals")],
         [InlineKeyboardButton("📣 الإذاعة", callback_data="adm_section:broadcast")],
         [InlineKeyboardButton("⚙️ إعدادات البوت", callback_data="adm_section:settings")],
-        [InlineKeyboardButton("🧰 أدوات الإدارة", callback_data="adm_section:tools")],
-        [InlineKeyboardButton("🏠 البداية", callback_data="main_menu")],
     ]
     return text, InlineKeyboardMarkup(rows)
+
 
 
 def _operations_view():
@@ -839,12 +860,8 @@ async def _admin_section_view(section: str, user_id: int):
     sections = {
         "overview": (
             "📊 نظرة عامة",
-            "اختر مؤشراً أو قائمة إدارية:",
-            [
-                ("📋 طلبات الدفع المعلقة", "adm_pending"),
-                ("📋 المحظورون من البوت", "adm_bot_bans"),
-                ("📊 الإحصائيات التفصيلية", "adm_stats"),
-            ],
+            "الإحصائيات تظهر تلقائيًا في لوحة الإدارة.",
+            [],
         ),
         "users": (
             "👥 المستخدمون والدعم",
@@ -876,7 +893,14 @@ async def _admin_section_view(section: str, user_id: int):
         "settings": (
             "⚙️ إعدادات البوت",
             "إعداد القنوات والتفاصيل والصلاحيات:",
-            [("📄 صفحة التفاصيل المتغيرة", "adm_vd:menu"), ("📡 القنوات المرتبطة", "adm_channels")],
+            [
+                ("📄 صفحة التفاصيل المتغيرة", "adm_vd:menu"),
+                ("📡 القنوات المرتبطة", "adm_channels"),
+                ("💳 إعداد الاشتراك الفردي", "adm_ich:settings"),
+                ("🎁 إدارة نظام الدعوات", "adm_referrals"),
+                ("🚫 المحظورون من البوت", "adm_bot_bans"),
+                ("🧰 أدوات الإدارة", "adm_section:tools"),
+            ],
         ),
         "tools": (
             "🧰 أدوات الإدارة",
@@ -900,8 +924,9 @@ async def _admin_section_view(section: str, user_id: int):
     title, description, actions = sections[section]
     rows = [[InlineKeyboardButton(label, callback_data=callback)] for label, callback in actions]
     if section == "settings" and user_id == OWNER_ID:
-        rows.append([InlineKeyboardButton("إدارة القنوات والصلاحيات", callback_data="pub:menu")])
-    rows.append([InlineKeyboardButton("🔙 رجوع", callback_data="adm_back")])
+        rows.insert(-1, [InlineKeyboardButton("إدارة القنوات والصلاحيات", callback_data="pub:menu")])
+    back_target = "adm_section:settings" if section == "tools" else "adm_main"
+    rows.append([InlineKeyboardButton("🔙 رجوع", callback_data=back_target)])
     return f"{title}\n\n{description}", InlineKeyboardMarkup(rows)
 
 
@@ -1329,7 +1354,7 @@ def payments_view(page: int = 0, status: str = "pending", search: str = ""):
             InlineKeyboardButton("🧹 مسح البحث", callback_data="adm_pay_clear"),
         ]
     )
-    rows.append([InlineKeyboardButton("🔙 رجوع", callback_data="adm_main")])
+    rows.append([InlineKeyboardButton("🔙 رجوع إلى المدفوعات", callback_data="adm_section:payments")])
     return text, InlineKeyboardMarkup(rows), page
 
 
@@ -2086,7 +2111,7 @@ async def cmd_admin(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         text,
         reply_markup=keyboard,
-        parse_mode=ParseMode.MARKDOWN,
+        parse_mode=ParseMode.HTML,
     )
 
 
@@ -2096,7 +2121,7 @@ async def edit_admin_panel_message(query, user_id: int) -> None:
     await query.edit_message_text(
         text,
         reply_markup=keyboard,
-        parse_mode=ParseMode.MARKDOWN,
+        parse_mode=ParseMode.HTML,
     )
 
 
@@ -2513,7 +2538,7 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
                     )
                 ],
                 [InlineKeyboardButton("🔄 تحديث", callback_data="adm_referrals")],
-                [InlineKeyboardButton("🔙 لوحة الإدارة", callback_data="adm_main")],
+                [InlineKeyboardButton("🔙 إعدادات البوت", callback_data="adm_section:settings")],
             ]
         )
         await query.answer("✅ تم تحديث بيانات نظام الدعوات.")
@@ -2686,6 +2711,9 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
             return
     if data.startswith("adm_section:"):
         section = data.split(":", 1)[1]
+        if section == "broadcast":
+            for key in ("admin_action", "broadcast_flow", "broadcast_temp_minutes"):
+                context.user_data.pop(key, None)
         text, keyboard = await _admin_section_view(section, update.effective_user.id)
         await query.edit_message_text(text, reply_markup=keyboard)
         return
@@ -3621,6 +3649,8 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
         await edit_admin_panel_message(query, update.effective_user.id)
         return
     if data == "adm_broadcast":
+        for key in ("admin_action", "broadcast_flow", "broadcast_temp_minutes"):
+            context.user_data.pop(key, None)
         keyboard = InlineKeyboardMarkup(
             [
                 [
@@ -3637,8 +3667,8 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
                 ],
                 [
                     InlineKeyboardButton(
-                        "❌ إلغاء والعودة للوحة الأدمن",
-                        callback_data="adm_main",
+                        "🔙 رجوع إلى الإذاعة",
+                        callback_data="adm_section:broadcast",
                     ),
                 ],
             ]
@@ -3662,8 +3692,8 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
                 [
                     [
                         InlineKeyboardButton(
-                            "❌ إلغاء ورجوع",
-                            callback_data="adm_main",
+                            "🔙 رجوع لاختيار نوع الرسالة",
+                            callback_data="adm_broadcast",
                         )
                     ]
                 ]
@@ -3685,14 +3715,26 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
                 [
                     [
                         InlineKeyboardButton(
-                            "❌ إلغاء ورجوع",
-                            callback_data="adm_main",
+                            "❌ إلغاء والعودة إلى الإذاعة",
+                            callback_data="adm_section:broadcast",
                         )
                     ]
                 ]
             ),
         )
         return
+    if data.startswith("adm_bot_unban:"):
+        try:
+            _, user_id_raw, page_raw = data.split(":", 2)
+            banned_user_id = int(user_id_raw)
+            page = max(0, int(page_raw))
+        except (TypeError, ValueError):
+            await query.answer("بيانات فك الحظر غير صالحة.", show_alert=True)
+            return
+        db_set_banned(banned_user_id, False)
+        await query.answer("تم رفع الحظر.")
+        data = f"adm_bot_bans_page:{page}"
+
     if data == "adm_bot_bans" or data.startswith("adm_bot_bans_page:"):
         page = 0
         if data.startswith("adm_bot_bans_page:"):
@@ -3747,7 +3789,7 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
 
         await query.edit_message_text(
             text,
-            reply_markup=bot_bans_page_keyboard(page, total_pages),
+            reply_markup=bot_bans_page_keyboard(page, total_pages, banned_users),
             parse_mode=ParseMode.HTML,
         )
         return
@@ -3776,6 +3818,42 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
         channels = db_get_linked_channels()
         await query.edit_message_text(
             "تم تحديث التحديد. القنوات المفعّلة ستدخل في الحظر الجماعي.",
+            reply_markup=linked_channels_keyboard(channels),
+        )
+        return
+
+    if data.startswith("adm_ch_delete:"):
+        try:
+            chat_id = int(data.split(":", 1)[1])
+        except ValueError:
+            await query.answer("معرّف القناة غير صالح.", show_alert=True)
+            return
+        channel = next((item for item in db_get_linked_channels() if int(item["chat_id"]) == chat_id), None)
+        if not channel:
+            await query.answer("القناة غير موجودة في القائمة.", show_alert=True)
+            return
+        title = escape(str(channel.get("title") or chat_id))
+        await query.edit_message_text(
+            f"⚠️ هل تريد إزالة القناة <b>{title}</b> من قائمة القنوات المرتبطة؟\n"
+            "سيزيل هذا تسجيلها من هذه القائمة فقط، ولن يغيّر عضويتها أو صلاحيات البوت في Telegram.",
+            reply_markup=InlineKeyboardMarkup([
+                [InlineKeyboardButton("🗑 نعم، أزلها", callback_data=f"adm_ch_delete_confirm:{chat_id}")],
+                [InlineKeyboardButton("إلغاء", callback_data="adm_channels")],
+            ]),
+            parse_mode=ParseMode.HTML,
+        )
+        return
+    if data.startswith("adm_ch_delete_confirm:"):
+        try:
+            chat_id = int(data.split(":", 1)[1])
+        except ValueError:
+            await query.answer("معرّف القناة غير صالح.", show_alert=True)
+            return
+        deleted = db_delete_linked_channel(chat_id)
+        channels = db_get_linked_channels()
+        await query.answer("تمت إزالة القناة من القائمة." if deleted else "القناة لم تعد موجودة.", show_alert=True)
+        await query.edit_message_text(
+            "القنوات المرتبطة — مفعّلة للحظر الجماعي أولًا، ثم غير المفعّلة. اختر قناة لتبديل حالتها أو أزل تسجيلها.",
             reply_markup=linked_channels_keyboard(channels),
         )
         return
@@ -3851,69 +3929,9 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
         return
 
     elif data == "adm_stats":
-        stats = await asyncio.to_thread(db_get_stats)
+        await edit_admin_panel_message(query, update.effective_user.id)
+        return
 
-        week_change = stats["new_week"] - stats["new_previous_week"]
-
-        if stats["new_previous_week"] > 0:
-            week_change_percent = (week_change / stats["new_previous_week"]) * 100
-            week_comparison = (
-                f"{week_change:+d} مستخدم ({week_change_percent:+.1f}%) مقارنة بالأسبوع السابق"
-            )
-        elif stats["new_week"] > 0:
-            week_comparison = f"+{week_change} مستخدم — لا توجد تسجيلات في الأسبوع السابق للمقارنة"
-        else:
-            week_comparison = "لا يوجد تغيير"
-
-        text = (
-            "📊 *إحصائيات البوت التفصيلية*\n"
-            "━━━━━━━━━━━━━━━━━━\n\n"
-            "👥 *المستخدمون والاشتراكات*\n"
-            f"إجمالي المستخدمين: `{stats['total']}`\n"
-            f"اشتراكات VIP الفعّالة: `{stats['vip_active']}`\n"
-            f"محظورون من البوت: `{stats['bot_banned']}`\n\n"
-            "📈 *نمو المستخدمين*\n"
-            f"تسجيلات اليوم: `{stats['new_today']}`\n"
-            f"آخر 7 أيام: `{stats['new_week']}`\n"
-            f"الأسبوع السابق: `{stats['new_previous_week']}`\n"
-            f"التغيّر: `{week_comparison}`\n"
-            f"آخر 30 يومًا: `{stats['new_month']}`\n\n"
-            "💳 *طلبات الدفع هذا الشهر*\n"
-            f"بانتظار الموافقة: `{stats['pending']}`\n"
-            f"تمت الموافقة: `{stats['approved_this_month']}`\n"
-            f"تم الرفض: `{stats['rejected_this_month']}`\n\n"
-            "📡 *القنوات المرتبطة*\n"
-            f"إجمالي القنوات: `{stats['linked_channels']}`\n"
-            f"القنوات المفعّلة: `{stats['enabled_channels']}`\n"
-            f"مؤهلة للحظر: `{stats['eligible_channels']}`\n\n"
-            "📣 *الرسائل الجماعية — الإجمالي المسجل*\n"
-            f"تم الإرسال: `{stats['broadcast_sent']}`\n"
-            f"فشل الإرسال: `{stats['broadcast_failed']}`"
-        )
-
-        keyboard = InlineKeyboardMarkup(
-            [
-                [
-                    InlineKeyboardButton(
-                        "🔄 تحديث الإحصائيات",
-                        callback_data="adm_stats",
-                    ),
-                ],
-                [
-                    InlineKeyboardButton(
-                        "🔙 رجوع",
-                        callback_data="adm_main",
-                    ),
-                ],
-            ]
-        )
-
-        await query.answer("تم تحديث الإحصائيات.")
-        await query.edit_message_text(
-            text,
-            reply_markup=keyboard,
-            parse_mode=ParseMode.MARKDOWN,
-        )
     elif data == "adm_backup":
         await query.answer("⏳ جارٍ إعداد النسخة الاحتياطية...")
         backup_sent = await backup_database(context)
