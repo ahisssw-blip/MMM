@@ -1218,6 +1218,16 @@ def db_get_user_last_activity(user_id: int) -> dict[str, Any] | None:
     return dict(row) if row else None
 
 
+def db_get_user_phone(user_id: int) -> str:
+    """Return a previously shared phone number, or an empty string if none is stored."""
+    with db_lock:
+        row = get_db().execute(
+            "SELECT TRIM(COALESCE(phone,'')) FROM users WHERE user_id=?",
+            (int(user_id),),
+        ).fetchone()
+    return str(row[0] or "") if row else ""
+
+
 def db_touch_user_activity(user: Any) -> None:
     """Update last activity for an existing user without registering a new user."""
     now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds")
@@ -7497,14 +7507,15 @@ def db_list_gift_code_history(
         ).fetchall()
         result = []
         for code in codes:
+            has_phone_clause = "TRIM(COALESCE(r.phone,''))<>''"
             status_clause = (
                 "r.status='approved'"
                 if request_group == "completed"
-                else "r.status='pending' AND TRIM(COALESCE(r.phone,''))<>''"
+                else "r.status='pending' AND " + has_phone_clause
             )
             requests = conn.execute(
                 """SELECT r.id,r.user_id,r.status,r.created_at,r.decided_at,
-                          COALESCE(NULLIF(r.phone,''),u.phone,'') AS phone,
+                          TRIM(COALESCE(r.phone,'')) AS phone,
                           u.username,u.first_name,u.last_name
                    FROM gift_subscription_requests r LEFT JOIN users u ON u.user_id=r.user_id
                    WHERE r.code=? AND """ + status_clause + " ORDER BY r.id DESC LIMIT ? OFFSET ?",
@@ -7515,13 +7526,14 @@ def db_list_gift_code_history(
                 ),
             ).fetchall()
             request_count = conn.execute(
-                "SELECT COUNT(*) FROM gift_subscription_requests r WHERE r.code=? AND "
+                "SELECT COUNT(*) FROM gift_subscription_requests r "
+                "LEFT JOIN users u ON u.user_id=r.user_id WHERE r.code=? AND "
                 + status_clause,
                 (code["code"],),
             ).fetchone()[0]
             verified_count = conn.execute(
-                """SELECT COUNT(*) FROM gift_subscription_requests
-                   WHERE code=? AND status='pending' AND TRIM(COALESCE(phone,''))<>''""",
+                """SELECT COUNT(*) FROM gift_subscription_requests r
+                   WHERE r.code=? AND r.status='pending' AND TRIM(COALESCE(r.phone,''))<>''""",
                 (code["code"],),
             ).fetchone()[0]
             completed_count = conn.execute(
@@ -7609,13 +7621,26 @@ def db_get_approved_gift_offer(user_id: int) -> str | None:
         return str(row[0]) if row and row[0] else None
 
 
-def db_record_gift_phone(user_id: int, phone: str) -> None:
+def db_record_gift_phone(user_id: int, phone: str, code: str | None = None) -> None:
+    """Record a newly shared phone on one specific gift request, never on old claims en masse."""
     with db_lock:
         conn = get_db()
-        conn.execute(
-            "UPDATE gift_subscription_requests SET phone=? WHERE user_id=? AND status IN ('approved','pending') AND phone=''",
-            (str(phone)[:64], int(user_id)),
-        )
+        if code:
+            conn.execute(
+                """UPDATE gift_subscription_requests SET phone=?
+                   WHERE user_id=? AND code=? AND status IN ('approved','pending')
+                     AND TRIM(COALESCE(phone,''))=''""",
+                (str(phone)[:64], int(user_id), " ".join(str(code).upper().split())),
+            )
+        else:
+            conn.execute(
+                """UPDATE gift_subscription_requests SET phone=?
+                   WHERE id=(SELECT id FROM gift_subscription_requests
+                             WHERE user_id=? AND status IN ('approved','pending')
+                               AND TRIM(COALESCE(phone,''))=''
+                             ORDER BY id DESC LIMIT 1)""",
+                (str(phone)[:64], int(user_id)),
+            )
         conn.commit()
 
 
