@@ -701,11 +701,18 @@ def init_db() -> None:
                 reaction_keys_json TEXT NOT NULL DEFAULT '[]',
                 link_text TEXT NOT NULL DEFAULT '',
                 link_url TEXT NOT NULL DEFAULT '',
+                buttons_json TEXT NOT NULL DEFAULT '[]',
                 copy_text TEXT NOT NULL DEFAULT '',
                 copy_label TEXT NOT NULL DEFAULT '',
                 updated_at TEXT NOT NULL DEFAULT '',
                 FOREIGN KEY (chat_id) REFERENCES publisher_channels(chat_id)
                     ON DELETE CASCADE
+            );
+            CREATE TABLE IF NOT EXISTS publisher_template_settings (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                uniform_enabled INTEGER NOT NULL DEFAULT 0,
+                template_json TEXT NOT NULL DEFAULT '{}',
+                updated_at TEXT NOT NULL DEFAULT ''
             );
             CREATE TABLE IF NOT EXISTS managed_posts (
                 chat_id INTEGER NOT NULL,
@@ -1128,6 +1135,7 @@ def init_db() -> None:
         _migrate_legacy_support_tickets(conn)
         _ensure_column(conn, "publisher_templates", "copy_text", "TEXT NOT NULL DEFAULT ''")
         _ensure_column(conn, "publisher_templates", "copy_label", "TEXT NOT NULL DEFAULT ''")
+        _ensure_column(conn, "publisher_templates", "buttons_json", "TEXT NOT NULL DEFAULT '[]'")
         legacy_hidden_table = conn.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='referral_admin_hidden_requests'"
         ).fetchone()
@@ -4124,6 +4132,7 @@ def db_get_publisher_templates() -> list[sqlite3.Row]:
                           COALESCE(t.reaction_keys_json, '[]') AS reaction_keys_json,
                           COALESCE(t.link_text, '') AS link_text,
                           COALESCE(t.link_url, '') AS link_url,
+                          COALESCE(t.buttons_json, '[]') AS buttons_json,
                           COALESCE(t.copy_text, '') AS copy_text,
                           COALESCE(t.copy_label, '') AS copy_label
                    FROM publisher_channels AS c
@@ -4141,6 +4150,7 @@ def db_get_publisher_template(chat_id: int) -> sqlite3.Row | None:
                       COALESCE(t.reaction_keys_json, '[]') AS reaction_keys_json,
                       COALESCE(t.link_text, '') AS link_text,
                       COALESCE(t.link_url, '') AS link_url,
+                      COALESCE(t.buttons_json, '[]') AS buttons_json,
                       COALESCE(t.copy_text, '') AS copy_text,
                       COALESCE(t.copy_label, '') AS copy_label
                  FROM publisher_channels AS c
@@ -4158,6 +4168,7 @@ def db_set_publisher_template(
     link_url: str,
     copy_text: str = "",
     copy_label: str = "",
+    buttons_json: str = "[]",
 ) -> None:
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
     with db_lock:
@@ -4165,18 +4176,19 @@ def db_set_publisher_template(
         conn.execute(
             """INSERT INTO publisher_templates
                    (chat_id, enabled, reaction_keys_json, link_text, link_url,
-                    copy_text, copy_label, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    buttons_json, copy_text, copy_label, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                ON CONFLICT(chat_id) DO UPDATE SET
                    enabled=excluded.enabled,
                    reaction_keys_json=excluded.reaction_keys_json,
                    link_text=excluded.link_text,
                    link_url=excluded.link_url,
+                   buttons_json=excluded.buttons_json,
                    copy_text=excluded.copy_text,
                    copy_label=excluded.copy_label,
                    updated_at=excluded.updated_at""",
             (int(chat_id), int(enabled), reaction_keys_json, link_text, link_url,
-             copy_text, copy_label, now),
+             buttons_json, copy_text, copy_label, now),
         )
         conn.commit()
 
@@ -4194,6 +4206,54 @@ def db_toggle_publisher_template(chat_id: int) -> bool:
                ON CONFLICT(chat_id) DO UPDATE SET
                    enabled=excluded.enabled, updated_at=excluded.updated_at""",
             (int(chat_id), int(enabled), datetime.datetime.now(datetime.timezone.utc).isoformat()),
+        )
+        conn.commit()
+        return enabled
+
+
+def db_get_publisher_template_settings() -> dict[str, Any]:
+    """Return the global-mode switch and the shared template without touching per-channel data."""
+    with db_lock:
+        conn = get_db()
+        conn.execute("INSERT OR IGNORE INTO publisher_template_settings (id) VALUES (1)")
+        conn.commit()
+        row = conn.execute(
+            "SELECT uniform_enabled, template_json FROM publisher_template_settings WHERE id=1"
+        ).fetchone()
+        try:
+            template = json.loads(row["template_json"] or "{}")
+        except (TypeError, json.JSONDecodeError):
+            template = {}
+        if not isinstance(template, dict):
+            template = {}
+        return {"uniform_enabled": bool(row["uniform_enabled"]), "template": template}
+
+
+def db_set_publisher_uniform_template(template: dict[str, Any]) -> None:
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    with db_lock:
+        conn = get_db()
+        conn.execute(
+            """INSERT INTO publisher_template_settings (id, template_json, updated_at)
+               VALUES (1, ?, ?)
+               ON CONFLICT(id) DO UPDATE SET template_json=excluded.template_json,
+                   updated_at=excluded.updated_at""",
+            (json.dumps(template, ensure_ascii=False), now),
+        )
+        conn.commit()
+
+
+def db_toggle_publisher_uniform_template() -> bool:
+    with db_lock:
+        conn = get_db()
+        conn.execute("INSERT OR IGNORE INTO publisher_template_settings (id) VALUES (1)")
+        row = conn.execute(
+            "SELECT uniform_enabled FROM publisher_template_settings WHERE id=1"
+        ).fetchone()
+        enabled = not bool(row[0])
+        conn.execute(
+            "UPDATE publisher_template_settings SET uniform_enabled=?, updated_at=? WHERE id=1",
+            (int(enabled), datetime.datetime.now(datetime.timezone.utc).isoformat()),
         )
         conn.commit()
         return enabled
