@@ -4232,6 +4232,181 @@ class SubscriptionFeatureTests(unittest.TestCase):
         self.assertEqual(button.callback_data, "pa:checkin")
         self.assertEqual(database.db_get_post_attendance_count(-100123, 9002), 1)
 
+    def test_uniform_publisher_template_overrides_then_restores_channel_buttons(self):
+        from handlers.publisher import apply_publisher_template
+
+        chat_id = -10012345
+        database.db_upsert_publisher_channel(chat_id, "قناة الاختبار", "", True, True, True)
+        channel_buttons = [
+            [
+                {"text": "زر القناة 1", "url": "https://channel.example/1", "style": "danger"},
+                {"text": "زر القناة 2", "url": "https://channel.example/2", "style": "primary"},
+            ]
+        ]
+        database.db_set_publisher_template(
+            chat_id,
+            True,
+            "[]",
+            "زر القناة 1",
+            "https://channel.example/1",
+            "",
+            "",
+            json.dumps(channel_buttons, ensure_ascii=False),
+        )
+        database.db_set_publisher_uniform_template(
+            {
+                "reaction_keys": [],
+                "buttons": [[
+                    {"text": "زر موحد", "url": "https://shared.example/go", "style": "success"}
+                ]],
+                "copy_label": "",
+                "copy_text": "",
+            }
+        )
+
+        class Bot:
+            def __init__(self):
+                self.markups = []
+
+            async def edit_message_reply_markup(self, **kwargs):
+                self.markups.append(kwargs["reply_markup"])
+
+        bot = Bot()
+
+        def make_update(message_id):
+            return SimpleNamespace(
+                channel_post=SimpleNamespace(
+                    chat_id=chat_id,
+                    message_id=message_id,
+                    text="Post",
+                    caption="",
+                    photo=[],
+                    video=None,
+                    media_group_id=None,
+                    reply_markup=None,
+                )
+            )
+
+        database.db_toggle_publisher_uniform_template()
+        asyncio.run(apply_publisher_template(make_update(5001), SimpleNamespace(bot=bot)))
+        shared_button = bot.markups[-1].inline_keyboard[0][0]
+        self.assertEqual(shared_button.text, "زر موحد")
+        self.assertEqual(shared_button.style, "success")
+
+        database.db_toggle_publisher_uniform_template()
+        asyncio.run(apply_publisher_template(make_update(5002), SimpleNamespace(bot=bot)))
+        restored_markup = bot.markups[-1]
+        self.assertEqual(restored_markup.inline_keyboard[0][0].text, "زر القناة 1")
+        self.assertEqual(restored_markup.inline_keyboard[0][0].style, "danger")
+        self.assertEqual(restored_markup.inline_keyboard[0][1].style, "primary")
+        self.assertTrue(database.db_get_publisher_template(chat_id)["template_enabled"])
+
+    def test_template_color_callback_changes_only_selected_link_button(self):
+        from handlers import publisher
+
+        chat_id = -10012346
+        database.db_upsert_publisher_channel(chat_id, "قناة اللون", "", True, True, True)
+        buttons = [[
+            {"text": "الأول", "url": "https://example.com/1", "style": "primary"},
+            {"text": "الثاني", "url": "https://example.com/2", "style": "primary"},
+        ]]
+        database.db_set_publisher_template(
+            chat_id, True, "[]", "الأول", "https://example.com/1", "", "",
+            json.dumps(buttons, ensure_ascii=False),
+        )
+        context = SimpleNamespace(
+            user_data={
+                "publisher_template_draft": {
+                    "scope": "channel",
+                    "chat_id": chat_id,
+                    "enabled": True,
+                    "reaction_keys": [],
+                    "buttons": buttons,
+                    "copy_label": "",
+                    "copy_text": "",
+                }
+            }
+        )
+        query = FakeQuery("pub:template_link_style:1:danger")
+        update = SimpleNamespace(callback_query=query, effective_user=FakeUser(777))
+
+        with patch.object(publisher, "OWNER_ID", 777):
+            asyncio.run(publisher.callback_router(update, context))
+
+        stored = json.loads(database.db_get_publisher_template(chat_id)["buttons_json"])
+        self.assertEqual(stored[0][0]["style"], "primary")
+        self.assertEqual(stored[0][1]["style"], "danger")
+
+    def test_uniform_template_menu_callback_toggles_shared_mode(self):
+        from handlers import publisher
+
+        database.db_set_publisher_uniform_template(
+            {
+                "reaction_keys": [],
+                "buttons": [[
+                    {"text": "رابط موحد", "url": "https://example.com", "style": "primary"}
+                ]],
+                "copy_label": "",
+                "copy_text": "",
+            }
+        )
+        context = SimpleNamespace(user_data={})
+
+        for enabled in (True, False):
+            query = FakeQuery("pub:uniform_toggle")
+            update = SimpleNamespace(callback_query=query, effective_user=FakeUser(777))
+            with patch.object(publisher, "OWNER_ID", 777):
+                asyncio.run(publisher.callback_router(update, context))
+            self.assertEqual(
+                database.db_get_publisher_template_settings()["uniform_enabled"], enabled
+            )
+            menu_markup = query.edits[-1][1]["reply_markup"]
+            self.assertEqual(menu_markup.inline_keyboard[0][0].callback_data, "pub:uniform_toggle")
+
+    def test_template_input_saves_multiple_link_buttons_and_keeps_existing_color(self):
+        from handlers.publisher import receive_template_link
+
+        chat_id = -10012347
+        database.db_upsert_publisher_channel(chat_id, "قناة الأزرار", "", True, True, True)
+        existing = [[
+            {"text": "الدفع", "url": "https://example.com/pay", "style": "success"}
+        ]]
+        database.db_set_publisher_template(
+            chat_id, False, "[]", "الدفع", "https://example.com/pay", "", "",
+            json.dumps(existing, ensure_ascii=False),
+        )
+        message = FakeMessage(
+            "الدفع - https://example.com/pay; الدعم - https://example.com/help\n"
+            "الشروط - https://example.com/terms"
+        )
+        context = SimpleNamespace(
+            user_data={
+                "publisher_template_draft": {
+                    "scope": "channel",
+                    "chat_id": chat_id,
+                    "enabled": False,
+                    "reaction_keys": [],
+                    "buttons": existing,
+                    "copy_label": "",
+                    "copy_text": "",
+                },
+                "publisher_prompt_message_id": 987,
+            },
+            bot=FakeBot(),
+        )
+        update = SimpleNamespace(
+            effective_message=message,
+            effective_chat=SimpleNamespace(id=777),
+        )
+
+        asyncio.run(receive_template_link(update, context))
+
+        stored = json.loads(database.db_get_publisher_template(chat_id)["buttons_json"])
+        self.assertEqual([len(row) for row in stored], [2, 1])
+        self.assertEqual(stored[0][0]["style"], "success")
+        self.assertEqual(stored[0][1]["style"], "primary")
+        self.assertEqual(stored[1][0]["text"], "الشروط")
+
     def test_attendance_callback_confirms_first_press_and_reports_duplicate(self):
         from handlers.publisher import _keyboard_from_data, handle_post_attendance
 
