@@ -41,6 +41,7 @@ from database import (
     db_set_payment_gateway_prices,
     db_set_variable_payment_details,
     db_set_variable_payment_url,
+    db_set_variable_payment_buttons,
     db_mark_temporary_payment_expiry_notice_sent,
 )
 from handlers.common import safe_send
@@ -330,6 +331,33 @@ async def process_payment_gateway_admin_input(
                 db_set_variable_payment_url(text.strip())
                 confirmation = "تم تحديث رابط صفحة التفاصيل."
                 return_to = "adm_vd:url"
+            elif field == "button":
+                lines = [line.strip() for line in text.splitlines() if line.strip()]
+                if len(lines) != 2:
+                    raise _SafeGatewayInputError(
+                        "أرسل سطرين فقط: اسم الزر أولًا، ثم رابط HTTPS في السطر الثاني."
+                    )
+                label, url = lines
+                if len(label) > 64:
+                    raise _SafeGatewayInputError("اسم الزر يجب ألا يتجاوز 64 حرفًا.")
+                if not _valid_https_url(url):
+                    raise _SafeGatewayInputError("رابط الزر يجب أن يكون رابط HTTPS صحيحًا.")
+                current = db_get_variable_payment_details()
+                buttons = list(current.get("buttons") or [])
+                mode = action.get("mode")
+                index = action.get("index")
+                if mode == "add":
+                    if len(buttons) >= 3:
+                        raise _SafeGatewayInputError("يمكن إضافة ثلاثة أزرار كحد أقصى.")
+                    buttons.append({"label": label, "url": url, "style": "primary"})
+                elif mode == "edit" and isinstance(index, int) and 0 <= index < len(buttons):
+                    style = buttons[index].get("style", "primary")
+                    buttons[index] = {"label": label, "url": url, "style": style}
+                else:
+                    raise _SafeGatewayInputError("انتهت جلسة تعديل الزر. افتح إعداد الأزرار مجددًا.")
+                db_set_variable_payment_buttons(buttons, current.get("button_layout", "horizontal"))
+                confirmation = "تم حفظ الزر. يمكنك تعديل اسمه أو رابطه أو لونه أو حذفه في أي وقت."
+                return_to = "adm_vd:buttons"
             else:
                 raise _SafeGatewayInputError("نوع الإعداد غير معروف. أعد فتح صفحة التفاصيل.")
         except ValueError as exc:
