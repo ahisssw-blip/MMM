@@ -1735,13 +1735,61 @@ async def handle_post_attendance(update: Update, context: ContextTypes.DEFAULT_T
         updated_markup = _markup_with_attendance_count(
             getattr(query.message, "reply_markup", None), attendance_count
         )
-        if updated_markup:
+        if inserted and updated_markup:
             try:
                 await context.bot.edit_message_reply_markup(
                     chat_id=chat_id,
                     message_id=message_id,
                     reply_markup=updated_markup,
                 )
+            except RetryAfter as exc:
+                retry_after = exc.retry_after
+                if hasattr(retry_after, "total_seconds"):
+                    retry_after = retry_after.total_seconds()
+                await asyncio.sleep(max(0.0, float(retry_after)) + 0.1)
+                latest_count = db_get_post_attendance_count(chat_id, message_id)
+                retry_markup = (
+                    _markup_with_attendance_count(updated_markup, latest_count)
+                    or updated_markup
+                )
+                if retry_markup is not None:
+                    try:
+                        await context.bot.edit_message_reply_markup(
+                            chat_id=chat_id,
+                            message_id=message_id,
+                            reply_markup=retry_markup,
+                        )
+                    except BadRequest as retry_exc:
+                        if "message is not modified" in str(retry_exc).lower():
+                            logger.debug(
+                                "Attendance counter was already current for chat_id=%s message_id=%s",
+                                chat_id,
+                                message_id,
+                            )
+                        else:
+                            logger.warning(
+                                "Attendance was recorded but the public counter retry was rejected",
+                                exc_info=True,
+                            )
+                    except TelegramError:
+                        logger.warning(
+                            "Attendance was recorded but the public counter retry failed",
+                            exc_info=True,
+                        )
+            except BadRequest as exc:
+                if "message is not modified" in str(exc).lower():
+                    logger.debug(
+                        "Attendance counter was already current for chat_id=%s message_id=%s",
+                        chat_id,
+                        message_id,
+                    )
+                else:
+                    logger.warning(
+                        "Attendance was recorded but the public counter was rejected for chat_id=%s message_id=%s",
+                        chat_id,
+                        message_id,
+                        exc_info=True,
+                    )
             except TelegramError:
                 logger.warning(
                     "Attendance was recorded but the public counter could not be updated for chat_id=%s message_id=%s",
