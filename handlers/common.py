@@ -46,6 +46,7 @@ from database import (
     db_is_broadcast_target,
     db_mark_phone_confirmation_keyboard_shown,
     db_clear_phone_confirmation_keyboard,
+    db_get_user_phone,
 )
 from locales import TEXT
 
@@ -238,7 +239,10 @@ def phone_confirmation_keyboard() -> ReplyKeyboardMarkup:
     )
 
 
-async def send_phone_confirmation(bot, user_id: int) -> None:
+async def send_phone_confirmation(bot, user_id: int) -> bool:
+    """Show the contact-request keyboard only when this user has no stored phone."""
+    if await asyncio.to_thread(db_get_user_phone, int(user_id)):
+        return False
     await bot.send_message(
         chat_id=int(user_id),
         text=(
@@ -258,6 +262,7 @@ async def send_phone_confirmation(bot, user_id: int) -> None:
         await asyncio.to_thread(db_mark_phone_confirmation_keyboard_shown, int(user_id))
     except Exception:
         logger.exception("Could not record phone keyboard display for user_id=%s", user_id)
+    return True
 
 
 async def safe_edit_message_text(query, text: str, **kwargs):
