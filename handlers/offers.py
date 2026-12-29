@@ -166,7 +166,10 @@ async def _send_offer_message(context, chat_id: int, text: str, *, blocked_user_
         return await context.bot.send_message(chat_id=int(chat_id), text=text, **kwargs)
     except Forbidden:
         db_mark_user_blocked(int(blocked_user_id))
-        logger.error("Skipped offer message because the user blocked the bot")
+        logger.info(
+            "Offer delivery stopped; user is marked as blocked (user_id=%s)",
+            int(blocked_user_id),
+        )
         return None
 
 
