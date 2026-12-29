@@ -4157,8 +4157,74 @@ class SubscriptionFeatureTests(unittest.TestCase):
         self.assertTrue(answers[1][1]["show_alert"])
         self.assertEqual(database.db_get_post_attendance_log(chat_id=-100124, message_id=9003)[1], 2)
         self.assertEqual(database.db_get_post_attendance_count(-100124, 9003), 2)
-        self.assertEqual(len(edited_markups), 2)
+        self.assertEqual(len(edited_markups), 1)
         self.assertEqual(edited_markups[0].inline_keyboard[0][0].text[-3:], "(2)")
+
+    def test_attendance_counter_retries_once_after_flood_control(self):
+        from handlers.publisher import _keyboard_from_data, handle_post_attendance
+        from telegram.error import RetryAfter
+
+        database.db_upsert_managed_post(
+            -100126, 9005, "text", "Post", "", "HTML", "", "[]", False, "[]", True
+        )
+        calls = []
+
+        class Bot:
+            async def edit_message_reply_markup(self, **kwargs):
+                calls.append(kwargs)
+                if len(calls) == 1:
+                    raise RetryAfter(2)
+
+        markup = _keyboard_from_data([], None, None, attendance_enabled=True)
+        query = FakeQuery("pa:checkin")
+        query.message.chat = SimpleNamespace(id=-100126)
+        query.message.message_id = 9005
+        query.message.reply_markup = markup
+        update = SimpleNamespace(callback_query=query, effective_user=FakeUser(5253))
+        context = SimpleNamespace(bot=Bot(), user_data={})
+
+        with patch("handlers.publisher.asyncio.sleep", new=AsyncMock()) as sleep:
+            asyncio.run(handle_post_attendance(update, context))
+
+        sleep.assert_awaited_once_with(2.1)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[-1]["reply_markup"].inline_keyboard[0][0].text[-3:], "(1)")
+        self.assertEqual(database.db_get_post_attendance_count(-100126, 9005), 1)
+
+    def test_attendance_counter_treats_unchanged_message_as_successful_noop(self):
+        from handlers.publisher import _keyboard_from_data, handle_post_attendance
+
+        database.db_upsert_managed_post(
+            -100127, 9006, "text", "Post", "", "HTML", "", "[]", False, "[]", True
+        )
+
+        class Bot:
+            async def edit_message_reply_markup(self, **kwargs):
+                raise BadRequest("Message is not modified")
+
+        query = FakeQuery("pa:checkin")
+        query.message.chat = SimpleNamespace(id=-100127)
+        query.message.message_id = 9006
+        query.message.reply_markup = _keyboard_from_data([], None, None, attendance_enabled=True)
+        update = SimpleNamespace(callback_query=query, effective_user=FakeUser(5254))
+
+        asyncio.run(handle_post_attendance(update, SimpleNamespace(bot=Bot(), user_data={})))
+
+        self.assertEqual(database.db_get_post_attendance_count(-100127, 9006), 1)
+
+    def test_offer_admin_prompt_treats_unchanged_message_as_noop(self):
+        from handlers.offers import _edit_admin_prompt
+
+        class Bot:
+            async def edit_message_text(self, **kwargs):
+                raise BadRequest("Message is not modified")
+
+        context = SimpleNamespace(
+            user_data={"offer_admin_prompt": {"chat_id": 777, "message_id": 9010}},
+            bot=Bot(),
+        )
+
+        asyncio.run(_edit_admin_prompt(context, {}, "unchanged"))
 
     def test_partial_payment_status_is_visible_and_audited(self):
         database.db_set_subscription_payment_status(4242, 777, "10", "5", "USD", "دفعة أولى")
