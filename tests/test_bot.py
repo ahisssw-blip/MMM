@@ -4280,10 +4280,13 @@ class SubscriptionFeatureTests(unittest.TestCase):
                     message_id=message_id,
                     text="Post",
                     caption="",
+                    entities=None,
+                    caption_entities=None,
                     photo=[],
                     video=None,
                     media_group_id=None,
                     reply_markup=None,
+                    link_preview_options=None,
                 )
             )
 
@@ -4406,6 +4409,127 @@ class SubscriptionFeatureTests(unittest.TestCase):
         self.assertEqual(stored[0][0]["style"], "success")
         self.assertEqual(stored[0][1]["style"], "primary")
         self.assertEqual(stored[1][0]["text"], "الشروط")
+
+    def test_publisher_and_admin_navigation_stay_in_their_own_flows(self):
+        from handlers import admin, publisher
+
+        menu_callbacks = [
+            button.callback_data
+            for row in publisher._menu_keyboard().inline_keyboard
+            for button in row
+        ]
+        creation_callbacks = [
+            button.callback_data
+            for row in publisher._create_post_page_keyboard().inline_keyboard
+            for button in row
+        ]
+        self.assertNotIn("pub:templates", menu_callbacks)
+        self.assertIn("pub:settings_back", menu_callbacks)
+        self.assertIn("pub:templates", creation_callbacks)
+        self.assertEqual(
+            admin.linked_channels_keyboard([]).inline_keyboard[-1][0].callback_data,
+            "adm_section:settings",
+        )
+        self.assertEqual(
+            publisher._channels_keyboard([], select=False).inline_keyboard[-1][0].callback_data,
+            "pub:menu_back",
+        )
+        self.assertEqual(
+            publisher._template_cancel_keyboard().inline_keyboard[-1][0].callback_data,
+            "pub:template_editor",
+        )
+
+        context = SimpleNamespace(user_data={"admin_action": "link_channel"})
+        cancel_query = FakeQuery("adm_ch_add")
+        cancel_update = SimpleNamespace(
+            callback_query=cancel_query, effective_user=FakeUser(777)
+        )
+        with patch.object(admin, "ADMIN_IDS", [777]):
+            asyncio.run(admin.handle_admin_callback(cancel_update, context))
+        cancel_markup = cancel_query.edits[-1][1]["reply_markup"]
+        self.assertEqual(cancel_markup.inline_keyboard[-1][0].callback_data, "adm_channels")
+
+    def test_non_publisher_callback_is_not_swallowed_by_active_publisher_state(self):
+        from handlers import publisher
+
+        context = SimpleNamespace(
+            user_data={publisher._PUBLISHER_STATE_KEY: publisher.MENU}
+        )
+        query = FakeQuery("adm_section:settings")
+        update = SimpleNamespace(callback_query=query)
+
+        asyncio.run(publisher._publisher_callback_dispatcher(update, context))
+
+        self.assertNotIn(publisher._PUBLISHER_STATE_KEY, context.user_data)
+        self.assertEqual(query.edits, [])
+
+    def test_starting_post_without_channels_keeps_creation_page_navigation(self):
+        from handlers import publisher
+
+        query = FakeQuery("pub:new")
+        update = SimpleNamespace(callback_query=query, effective_user=FakeUser(777))
+        context = SimpleNamespace(user_data={})
+        with patch.object(publisher, "OWNER_ID", 777), patch.object(
+            publisher, "_eligible_channels", return_value=[]
+        ):
+            result = asyncio.run(publisher.start_new_post(update, context))
+
+        self.assertEqual(result, publisher.MENU)
+        markup = query.edits[-1][1]["reply_markup"]
+        callbacks = [button.callback_data for row in markup.inline_keyboard for button in row]
+        self.assertIn("pub:templates", callbacks)
+        self.assertNotIn("pub:settings_back", callbacks)
+
+    def test_direct_channel_post_gets_uniform_formatted_footer_once_and_keeps_keyboard(self):
+        from telegram import InlineKeyboardButton, InlineKeyboardMarkup, MessageEntity
+        from handlers.publisher import apply_publisher_template
+
+        chat_id = -10012348
+        database.db_upsert_publisher_channel(chat_id, "قناة النص اللاحق", "", True, True, True)
+        database.db_set_publisher_template(chat_id, False, "[]", "", "", "", "", "[]")
+        footer = "اشترك الآن"
+        footer_entities = [{"type": "italic", "offset": 0, "length": len(footer)}]
+        database.db_set_publisher_uniform_template(
+            {"footer_text": footer, "footer_entities": footer_entities}
+        )
+        database.db_toggle_publisher_uniform_template()
+        base_text = "مساء 😊"
+        existing_markup = InlineKeyboardMarkup(
+            [[InlineKeyboardButton("رابط موجود", url="https://example.com")]]
+        )
+        post = SimpleNamespace(
+            chat_id=chat_id,
+            message_id=5501,
+            text=base_text,
+            caption=None,
+            entities=[MessageEntity(MessageEntity.BOLD, 0, 4)],
+            caption_entities=None,
+            photo=[],
+            video=None,
+            media_group_id=None,
+            reply_markup=existing_markup,
+            link_preview_options=None,
+        )
+        update = SimpleNamespace(channel_post=post)
+        bot = FakeBot()
+        context = SimpleNamespace(bot=bot)
+
+        asyncio.run(apply_publisher_template(update, context))
+
+        self.assertEqual(len(bot.edited), 1)
+        expected_text = base_text + "\n\n\n" + footer
+        self.assertEqual(bot.edited[0][2], expected_text)
+        self.assertIs(bot.edited[0][3]["reply_markup"], existing_markup)
+        entities = bot.edited[0][3]["entities"]
+        self.assertEqual(entities[0].type, MessageEntity.BOLD)
+        self.assertEqual(entities[1].type, MessageEntity.ITALIC)
+        expected_offset = len((base_text + "\n\n\n").encode("utf-16-le")) // 2
+        self.assertEqual(entities[1].offset, expected_offset)
+
+        post.text = expected_text
+        post.entities = entities
+        asyncio.run(apply_publisher_template(update, context))
+        self.assertEqual(len(bot.edited), 1)
 
     def test_publisher_appends_formatted_template_footer_after_two_blank_lines(self):
         from handlers import publisher
