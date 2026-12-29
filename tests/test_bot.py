@@ -2153,7 +2153,8 @@ class BotIntegrationTests(unittest.TestCase):
         context = SimpleNamespace(user_data={}, bot=bot)
         update = SimpleNamespace(effective_user=user, effective_message=message)
 
-        handled = asyncio.run(start_offer_from_deeplink(update, context, f"offer_{raw_token}"))
+        with self.assertLogs("handlers.offers", level="INFO") as captured:
+            handled = asyncio.run(start_offer_from_deeplink(update, context, f"offer_{raw_token}"))
 
         self.assertTrue(handled)
         self.assertEqual(len(bot.sent), 1)
@@ -2163,6 +2164,9 @@ class BotIntegrationTests(unittest.TestCase):
             .fetchone()
         )
         self.assertEqual(row["is_blocked"], 1)
+        self.assertFalse(database.db_is_broadcast_target(user.id))
+        self.assertTrue(any("marked as blocked" in entry for entry in captured.output))
+        self.assertFalse(any("ERROR:" in entry for entry in captured.output))
 
     def test_subscribed_users_cannot_open_offer_deeplink(self):
         from handlers.offers import start_offer_from_deeplink
