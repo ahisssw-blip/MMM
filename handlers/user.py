@@ -42,6 +42,7 @@ from database import (
     db_has_approved_gift_request,
     db_get_approved_gift_offer,
     db_record_gift_phone,
+    db_get_user_phone,
     db_get_monitoring_enabled,
     db_clear_support_input_mode,
     db_clear_phone_confirmation_keyboard,
@@ -144,6 +145,7 @@ async def cancel_phone_confirmation_on_interaction(
     context.user_data.pop("phone_confirmation_pending", None)
     context.user_data.pop("gift_waiting_phone", None)
     context.user_data.pop("gift_offer_url", None)
+    context.user_data.pop("gift_phone_code", None)
     context.user_data["_phone_confirmation_cancelled_update_id"] = getattr(
         update, "update_id", None
     )
@@ -178,6 +180,7 @@ async def clear_waiting_inputs(update: Update, context: ContextTypes.DEFAULT_TYP
             "gift_waiting_code",
             "gift_waiting_phone",
             "gift_offer_url",
+            "gift_phone_code",
             "temporary_payment_token",
             "pay_method",
             "sub_type",
@@ -1028,6 +1031,13 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await handle_individual_channel_callback(update, context, data)
 
     elif data == "phone_share:show":
+        if await asyncio.to_thread(db_get_user_phone, user.id):
+            await safe_send(
+                context.bot,
+                user.id,
+                text="✅ رقم هاتفك مسجل مسبقًا، ولا حاجة لمشاركته مرة أخرى.",
+            )
+            return
         sent = await safe_send(
             context.bot,
             user.id,
@@ -1376,6 +1386,7 @@ async def handle_contact(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not contact.user_id or int(contact.user_id) != int(user.id):
         context.user_data.pop("gift_waiting_phone", None)
         context.user_data.pop("gift_offer_url", None)
+        context.user_data.pop("gift_phone_code", None)
         context.user_data.pop("phone_confirmation_pending", None)
         await update.message.reply_text(
             "تم إلغاء انتظار مشاركة رقم الهاتف. لم تتم مشاركة جهة اتصالك الشخصية.",
@@ -1385,8 +1396,9 @@ async def handle_contact(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     offer_url = context.user_data.pop("gift_offer_url", None) or db_get_approved_gift_offer(user.id)
+    gift_code = context.user_data.pop("gift_phone_code", None)
     db_save_user_phone(user.id, contact.phone_number)
-    db_record_gift_phone(user.id, contact.phone_number)
+    db_record_gift_phone(user.id, contact.phone_number, code=gift_code)
     context.user_data.pop("gift_waiting_phone", None)
     context.user_data.pop("phone_confirmation_pending", None)
     await asyncio.to_thread(db_clear_phone_confirmation_keyboard, user.id)
@@ -1605,11 +1617,13 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
             or str(subscription.get("status") or "").lower() == "active"
         )
         if phone_confirmation_pending and not cancelled_phone_prompt:
-            await send_phone_confirmation(context.bot, user.id)
-            await update.message.reply_text(
-                "أعدت إظهار زر مشاركة الرقم. كتابة «تأكيد» لا ترسل رقمك؛ اضغط الزر "
-                "«مشاركة رقم الهاتف» لإرسال جهة الاتصال، لأن رقم الهاتف مطلوب."
-            )
+            if await send_phone_confirmation(context.bot, user.id):
+                await update.message.reply_text(
+                    "أعدت إظهار زر تأكيد. اضغط الزر "
+                    "«تأكيد»."
+                )
+            else:
+                await update.message.reply_text("✅ رقم هاتفك مسجل مسبقًا، ولا حاجة لمشاركته مرة أخرى.")
             return
 
     if user.id not in ADMIN_IDS and context.user_data.get("gift_waiting_code"):
@@ -1636,13 +1650,27 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     db_grant_subscription_silently(
                         user.id, user.id, int((details or {}).get("duration_days", 30))
                     )
-                context.user_data["gift_waiting_phone"] = True
+                saved_phone = await asyncio.to_thread(db_get_user_phone, user.id)
+                if not saved_phone:
+                    context.user_data["gift_waiting_phone"] = True
+                    context.user_data["gift_phone_code"] = (details or {}).get("code")
                 await update.message.reply_text(
                     "✅ تم قبول الكود."
                     if offer_url
                     else "✅ تم قبول الكود وتفعيل اشتراكك مباشرة."
                 )
-                await send_phone_confirmation(context.bot, user.id)
+                if saved_phone:
+                    context.user_data.pop("gift_offer_url", None)
+                    if offer_url:
+                        await update.message.reply_text(
+                            "🎁 <b>حصلت على عرض خاص</b>\n\nاضغط الزر أدناه للدخول إلى العرض مباشرة.",
+                            parse_mode=ParseMode.HTML,
+                            reply_markup=InlineKeyboardMarkup(
+                                [[InlineKeyboardButton("🎁 الدخول المباشر إلى العرض", url=offer_url)]]
+                            ),
+                        )
+                else:
+                    await send_phone_confirmation(context.bot, user.id)
             except (TelegramError, ValueError):
                 logger.exception("Gift code was accepted but activation notification failed for user_id=%s", user.id)
                 await update.message.reply_text(
