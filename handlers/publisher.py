@@ -36,6 +36,7 @@ from database import (
     db_get_managed_post,
     db_get_publisher_channels,
     db_get_publisher_template,
+    db_get_publisher_template_settings,
     db_get_publisher_templates,
     db_get_post_reaction_counts,
     db_get_post_reaction_log,
@@ -44,10 +45,12 @@ from database import (
     db_record_post_attendance,
     db_upsert_user,
     db_set_post_reaction,
+    db_set_publisher_uniform_template,
     db_delete_publisher_channel,
     db_set_publisher_template,
     db_toggle_publisher_channel,
     db_toggle_publisher_template,
+    db_toggle_publisher_uniform_template,
     db_upsert_managed_post,
     db_upsert_publisher_channel,
 )
@@ -180,6 +183,41 @@ def _draft(context: ContextTypes.DEFAULT_TYPE) -> dict[str, Any]:
     )
 
 
+def _template_buttons(
+    value: Any, legacy_text: str = "", legacy_url: str = ""
+) -> list[list[dict[str, str]]]:
+    if isinstance(value, str):
+        try:
+            value = json.loads(value or "[]")
+        except (TypeError, json.JSONDecodeError):
+            value = []
+    if isinstance(value, list) and value and isinstance(value[0], dict):
+        value = [value]
+    if not isinstance(value, list):
+        value = []
+    result = []
+    for raw_row in value[:8]:
+        if not isinstance(raw_row, list):
+            continue
+        row = []
+        for item in raw_row[:8]:
+            if not isinstance(item, dict):
+                continue
+            label = str(item.get("text") or item.get("label") or "").strip()
+            url = str(item.get("url") or "").strip()
+            if not label or len(label) > 64 or not url:
+                continue
+            style = str(item.get("style") or "primary")
+            row.append(
+                {"text": label, "url": url, "style": style if style in {"primary", "success", "danger"} else "primary"}
+            )
+        if row:
+            result.append(row)
+    if not result and legacy_text and legacy_url:
+        result = [[{"text": str(legacy_text), "url": str(legacy_url), "style": "primary"}]]
+    return result
+
+
 def _template_from_row(context: ContextTypes.DEFAULT_TYPE, row: Any) -> dict[str, Any]:
     try:
         reaction_keys = json.loads(row["reaction_keys_json"] or "[]")
@@ -188,13 +226,36 @@ def _template_from_row(context: ContextTypes.DEFAULT_TYPE, row: Any) -> dict[str
     if not isinstance(reaction_keys, list):
         reaction_keys = []
     template = {
+        "scope": "channel",
         "chat_id": int(row["chat_id"]),
         "enabled": bool(row["template_enabled"]),
         "reaction_keys": [key for key in reaction_keys if key in REACTIONS][:2],
-        "link_text": str(row["link_text"] or ""),
-        "link_url": str(row["link_url"] or ""),
+        "buttons": _template_buttons(
+            row["buttons_json"] if "buttons_json" in row.keys() else "[]",
+            str(row["link_text"] or ""),
+            str(row["link_url"] or ""),
+        ),
         "copy_label": str(row["copy_label"] or ""),
         "copy_text": str(row["copy_text"] or ""),
+    }
+    context.user_data["publisher_template_draft"] = template
+    return template
+
+
+def _template_from_settings(context: ContextTypes.DEFAULT_TYPE) -> dict[str, Any]:
+    settings = db_get_publisher_template_settings()
+    stored = settings.get("template") or {}
+    reaction_keys = stored.get("reaction_keys", [])
+    if not isinstance(reaction_keys, list):
+        reaction_keys = []
+    template = {
+        "scope": "uniform",
+        "chat_id": None,
+        "enabled": bool(settings.get("uniform_enabled")),
+        "reaction_keys": [key for key in reaction_keys if key in REACTIONS][:2],
+        "buttons": _template_buttons(stored.get("buttons", [])),
+        "copy_label": str(stored.get("copy_label") or ""),
+        "copy_text": str(stored.get("copy_text") or ""),
     }
     context.user_data["publisher_template_draft"] = template
     return template
@@ -204,11 +265,11 @@ def _template(context: ContextTypes.DEFAULT_TYPE) -> dict[str, Any]:
     return context.user_data.setdefault(
         "publisher_template_draft",
         {
+            "scope": "channel",
             "chat_id": None,
             "enabled": False,
             "reaction_keys": [],
-            "link_text": "",
-            "link_url": "",
+            "buttons": [],
             "copy_label": "",
             "copy_text": "",
         },
@@ -216,7 +277,16 @@ def _template(context: ContextTypes.DEFAULT_TYPE) -> dict[str, Any]:
 
 
 def _template_channels_keyboard() -> InlineKeyboardMarkup:
-    rows = []
+    settings = db_get_publisher_template_settings()
+    rows = [
+        [
+            InlineKeyboardButton(
+                "✅ القالب الموحد: مفعّل" if settings["uniform_enabled"] else "▫️ القالب الموحد: متوقف",
+                callback_data="pub:uniform_toggle",
+            )
+        ],
+        [InlineKeyboardButton("⚙️ تعديل القالب الموحد", callback_data="pub:uniform_edit")],
+    ]
     for channel in db_get_publisher_templates():
         title = str(channel["title"] or channel["chat_id"])
         status = "مفعّل" if channel["template_enabled"] else "متوقف"
@@ -234,9 +304,13 @@ def _template_channels_keyboard() -> InlineKeyboardMarkup:
 
 def _template_editor_keyboard(template: dict[str, Any]) -> InlineKeyboardMarkup:
     reactions = "، ".join(REACTIONS[key] for key in template["reaction_keys"]) or "غير محددين"
-    link = template["link_text"] or "غير مضاف"
+    link_count = sum(len(row) for row in template["buttons"])
     copy_label = template["copy_label"] or "غير مضاف"
-    toggle = "⏸ إيقاف القالب" if template["enabled"] else "▶️ تشغيل القالب"
+    toggle = (
+        ("⏸ إيقاف القالب الموحد" if template["enabled"] else "▶️ تشغيل القالب الموحد")
+        if template.get("scope") == "uniform"
+        else ("⏸ إيقاف القالب" if template["enabled"] else "▶️ تشغيل القالب")
+    )
     return InlineKeyboardMarkup(
         [
             [
@@ -246,7 +320,7 @@ def _template_editor_keyboard(template: dict[str, Any]) -> InlineKeyboardMarkup:
             ],
             [
                 InlineKeyboardButton(
-                    f"زر الرابط: {link[:36]}", callback_data="pub:template_link"
+                    f"أزرار الروابط: {link_count}", callback_data="pub:template_link"
                 )
             ],
             [
@@ -258,6 +332,14 @@ def _template_editor_keyboard(template: dict[str, Any]) -> InlineKeyboardMarkup:
             [InlineKeyboardButton(toggle, callback_data="pub:template_toggle")],
             [InlineKeyboardButton("🔙 قوالب القنوات", callback_data="pub:templates")],
         ]
+    )
+
+
+def _template_has_content(template: dict[str, Any]) -> bool:
+    return bool(
+        any(template.get("buttons") or [])
+        or template.get("copy_label") and template.get("copy_text")
+        or template.get("reaction_keys")
     )
 
 
@@ -276,6 +358,50 @@ def _template_reaction_keyboard(template: dict[str, Any]) -> InlineKeyboardMarku
         )
     rows.append([InlineKeyboardButton("🔙 رجوع للقالب", callback_data="pub:template_editor")])
     return InlineKeyboardMarkup(rows)
+
+
+def _template_links_keyboard(template: dict[str, Any]) -> InlineKeyboardMarkup:
+    count = sum(len(row) for row in template.get("buttons", []))
+    rows = [[InlineKeyboardButton("✏️ إضافة أو استبدال أزرار الروابط", callback_data="pub:template_link_input")]]
+    if count:
+        rows.append([InlineKeyboardButton("🎨 اختيار لون كل زر", callback_data="pub:template_link_colors")])
+        rows.append([InlineKeyboardButton("🗑 حذف جميع أزرار الروابط", callback_data="pub:template_link_delete")])
+    rows.append([InlineKeyboardButton("🔙 رجوع للقالب", callback_data="pub:template_editor")])
+    return InlineKeyboardMarkup(rows)
+
+
+def _template_link_color_list_keyboard(template: dict[str, Any]) -> InlineKeyboardMarkup:
+    rows = []
+    for index, button in enumerate(button for row in template.get("buttons", []) for button in row):
+        color = {"primary": "أزرق", "success": "أخضر", "danger": "أحمر"}.get(
+            button.get("style"), "أزرق"
+        )
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    f"{button['text'][:42]} · {color}",
+                    callback_data=f"pub:template_link_color:{index}",
+                )
+            ]
+        )
+    rows.append([InlineKeyboardButton("🔙 رجوع لأزرار الروابط", callback_data="pub:template_link")])
+    return InlineKeyboardMarkup(rows)
+
+
+def _template_link_style_keyboard(index: int, style: str) -> InlineKeyboardMarkup:
+    labels = {"primary": "أزرق", "success": "أخضر", "danger": "أحمر"}
+    return InlineKeyboardMarkup(
+        [
+            [
+                InlineKeyboardButton(
+                    ("✅ " if style == key else "") + label,
+                    callback_data=f"pub:template_link_style:{index}:{key}",
+                )
+                for key, label in labels.items()
+            ],
+            [InlineKeyboardButton("🔙 رجوع لقائمة الأزرار", callback_data="pub:template_link_colors")],
+        ]
+    )
 
 
 def _parse_post_link(raw: str) -> tuple[int | str, int]:
@@ -331,14 +457,27 @@ def _edit_reactions_keyboard(post: dict[str, Any]) -> InlineKeyboardMarkup:
 
 
 def _persist_template(template: dict[str, Any]) -> None:
+    buttons = template.get("buttons") or []
+    first_button = next((button for row in buttons for button in row), {})
+    if template.get("scope") == "uniform":
+        db_set_publisher_uniform_template(
+            {
+                "reaction_keys": template["reaction_keys"][:2],
+                "buttons": buttons,
+                "copy_text": template["copy_text"],
+                "copy_label": template["copy_label"],
+            }
+        )
+        return
     db_set_publisher_template(
         int(template["chat_id"]),
         bool(template["enabled"]),
         json.dumps(template["reaction_keys"][:2], ensure_ascii=False),
-        template["link_text"],
-        template["link_url"],
+        str(first_button.get("text") or ""),
+        str(first_button.get("url") or ""),
         template["copy_text"],
         template["copy_label"],
+        json.dumps(buttons, ensure_ascii=False),
     )
 
 
@@ -573,9 +712,15 @@ def _keyboard_from_data(
     attendance_enabled: bool = False,
     attendance_count: int = 0,
 ) -> InlineKeyboardMarkup | None:
-    keyboard = [
-        [InlineKeyboardButton(button["text"], url=button["url"]) for button in row] for row in rows
-    ]
+    keyboard = []
+    for row in rows:
+        rendered_row = []
+        for button in row:
+            kwargs = {"url": button["url"]}
+            if button.get("style") in {"primary", "success", "danger"}:
+                kwargs["style"] = button["style"]
+            rendered_row.append(InlineKeyboardButton(button["text"], **kwargs))
+        keyboard.append(rendered_row)
     if copy_button and copy_button.get("label") and copy_button.get("text"):
         keyboard.append(
             [
@@ -866,8 +1011,38 @@ async def callback_router(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         return MENU
     if data == "pub:templates":
         await query.answer()
-        await _safe_edit(query, "اختر القناة التي تريد تعديل قالبها:", _template_channels_keyboard())
+        await _safe_edit(
+            query,
+            "إدارة قوالب النشر\n"
+            "عند تشغيل القالب الموحد يُطبّق على قنوات النشر المفعّلة بدل قوالبها الفردية. "
+            "عند إيقافه تعود القوالب الخاصة بكل قناة كما كانت محفوظة.",
+            _template_channels_keyboard(),
+        )
         return TEMPLATE_MENU
+    if data == "pub:uniform_toggle":
+        settings = db_get_publisher_template_settings()
+        if not settings["uniform_enabled"]:
+            template = _template_from_settings(context)
+            if not _template_has_content(template):
+                await query.answer(
+                    "أضف زرًا أو تفاعلًا إلى القالب الموحد قبل تشغيله.", show_alert=True
+                )
+                return TEMPLATE_MENU
+        enabled = db_toggle_publisher_uniform_template()
+        await query.answer("تم تفعيل القالب الموحد." if enabled else "تم إيقافه؛ عادت قوالب القنوات.")
+        await _safe_edit(
+            query,
+            "إدارة قوالب النشر\n"
+            "عند تشغيل القالب الموحد يُطبّق على قنوات النشر المفعّلة بدل قوالبها الفردية. "
+            "عند إيقافه تعود القوالب الخاصة بكل قناة كما كانت محفوظة.",
+            _template_channels_keyboard(),
+        )
+        return TEMPLATE_MENU
+    if data == "pub:uniform_edit":
+        template = _template_from_settings(context)
+        await query.answer()
+        await _safe_edit(query, "إعداد القالب الموحد لكل قنوات النشر:", _template_editor_keyboard(template))
+        return TEMPLATE_EDITOR
     if data.startswith("pub:attendance:"):
         try:
             offset = max(0, int(data.rsplit(":", 1)[1]))
@@ -978,7 +1153,8 @@ async def callback_router(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     if data == "pub:template_editor":
         template = _template(context)
         await query.answer()
-        await _safe_edit(query, "قالب النشر للقناة:", _template_editor_keyboard(template))
+        title = "إعداد القالب الموحد لكل قنوات النشر:" if template.get("scope") == "uniform" else "قالب النشر للقناة:"
+        await _safe_edit(query, title, _template_editor_keyboard(template))
         return TEMPLATE_EDITOR
     if data.startswith("pub:template:"):
         try:
@@ -1022,14 +1198,92 @@ async def callback_router(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         )
         return TEMPLATE_REACTIONS
     if data == "pub:template_link":
+        template = _template(context)
+        await query.answer()
+        await _safe_edit(
+            query,
+            "إدارة أزرار الروابط في القالب. يمكن إدخال عدة أزرار؛ كل سطر صف، والفاصل ; يضع أزرارًا في الصف نفسه. "
+            "يمكن تغيير لون كل زر على حدة.",
+            _template_links_keyboard(template),
+        )
+        return TEMPLATE_EDITOR
+    if data == "pub:template_link_input":
         await query.answer()
         context.user_data["publisher_prompt_message_id"] = query.message.message_id
         await _safe_edit(
             query,
-            "أرسل زر الرابط بهذه الصيغة: اسم الزر - https://example.com\nأرسل «بدون» لحذف زر الرابط.",
+            "أرسل أزرار الروابط، كل زر بهذه الصيغة: اسم الزر - https://example.com\n"
+            "يمكن وضع عدة أزرار في الصف نفسه بفاصل ;، وكل صف في سطر.\n"
+            "أرسل «بدون» لحذف جميع أزرار الروابط.",
             _cancel_keyboard(),
         )
         return TEMPLATE_WAIT_LINK
+    if data == "pub:template_link_colors":
+        template = _template(context)
+        if not any(template.get("buttons") or []):
+            await query.answer("أضف أزرار روابط أولًا.", show_alert=True)
+            return TEMPLATE_EDITOR
+        await query.answer()
+        await _safe_edit(
+            query,
+            "اختر الزر الذي تريد تغيير لونه:",
+            _template_link_color_list_keyboard(template),
+        )
+        return TEMPLATE_EDITOR
+    if data.startswith("pub:template_link_color:"):
+        template = _template(context)
+        try:
+            index = int(data.rsplit(":", 1)[1])
+            button = [button for row in template["buttons"] for button in row][index]
+        except (ValueError, IndexError, KeyError, TypeError):
+            await query.answer("الزر غير موجود. أعد فتح قائمة الألوان.", show_alert=True)
+            return TEMPLATE_EDITOR
+        await query.answer()
+        await _safe_edit(
+            query,
+            f"اختر لون الزر «{button['text']}»:",
+            _template_link_style_keyboard(index, button.get("style", "primary")),
+        )
+        return TEMPLATE_EDITOR
+    if data.startswith("pub:template_link_style:"):
+        template = _template(context)
+        try:
+            _, _, raw_index, style = data.split(":", 3)
+            index = int(raw_index)
+            if style not in {"primary", "success", "danger"}:
+                raise ValueError("invalid color")
+            flat_index = 0
+            selected = None
+            for row in template["buttons"]:
+                for button in row:
+                    if flat_index == index:
+                        button["style"] = style
+                        selected = button
+                        break
+                    flat_index += 1
+                if selected is not None:
+                    break
+            if selected is None:
+                raise IndexError(index)
+            _persist_template(template)
+        except (ValueError, IndexError, KeyError, TypeError):
+            await query.answer("تعذر تغيير اللون؛ أعد فتح قائمة الأزرار.", show_alert=True)
+            return TEMPLATE_EDITOR
+        color = {"primary": "الأزرق", "success": "الأخضر", "danger": "الأحمر"}[style]
+        await query.answer(f"تم اختيار اللون {color}.")
+        await _safe_edit(
+            query,
+            f"تم تحديث لون «{selected['text']}» إلى {color}.",
+            _template_link_style_keyboard(index, style),
+        )
+        return TEMPLATE_EDITOR
+    if data == "pub:template_link_delete":
+        template = _template(context)
+        template["buttons"] = []
+        _persist_template(template)
+        await query.answer("تم حذف أزرار الروابط.")
+        await _safe_edit(query, "تم حذف جميع أزرار الروابط.", _template_editor_keyboard(template))
+        return TEMPLATE_EDITOR
     if data == "pub:template_copy":
         await query.answer()
         context.user_data["publisher_prompt_message_id"] = query.message.message_id
@@ -1041,15 +1295,17 @@ async def callback_router(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         return TEMPLATE_WAIT_COPY
     if data == "pub:template_toggle":
         template = _template(context)
-        has_link = bool(template["link_text"] and template["link_url"])
-        has_copy = bool(template["copy_label"] and template["copy_text"])
-        has_reactions = bool(template["reaction_keys"])
-        if not template["enabled"] and not (has_link or has_copy or has_reactions):
+        if not template["enabled"] and not _template_has_content(template):
             await query.answer("أضف زرًا واحدًا على الأقل قبل تشغيل القالب.", show_alert=True)
             return TEMPLATE_EDITOR
-        template["enabled"] = db_toggle_publisher_template(int(template["chat_id"]))
+        template["enabled"] = (
+            db_toggle_publisher_uniform_template()
+            if template.get("scope") == "uniform"
+            else db_toggle_publisher_template(int(template["chat_id"]))
+        )
         await query.answer("تم تحديث حالة القالب.")
-        await _safe_edit(query, "قالب النشر للقناة:", _template_editor_keyboard(template))
+        title = "إعداد القالب الموحد لكل قنوات النشر:" if template.get("scope") == "uniform" else "قالب النشر للقناة:"
+        await _safe_edit(query, title, _template_editor_keyboard(template))
         return TEMPLATE_EDITOR
     if data == "pub:edit_post":
         await query.answer()
@@ -1361,11 +1617,21 @@ async def receive_template_link(update: Update, context: ContextTypes.DEFAULT_TY
     template = _template(context)
     try:
         buttons = _parse_url_buttons(message.text or "")
-        if len(buttons) > 1 or (buttons and len(buttons[0]) != 1):
-            raise ValueError("القالب يقبل زر رابط واحدًا فقط.")
-        button = buttons[0][0] if buttons else None
-        template["link_text"] = button["text"] if button else ""
-        template["link_url"] = button["url"] if button else ""
+        old_styles = {
+            (button.get("text"), button.get("url")): button.get("style", "primary")
+            for row in template.get("buttons", [])
+            for button in row
+        }
+        template["buttons"] = [
+            [
+                {
+                    **button,
+                    "style": old_styles.get((button["text"], button["url"]), "primary"),
+                }
+                for button in row
+            ]
+            for row in buttons
+        ]
         _persist_template(template)
     except ValueError as exc:
         await _delete_input(message)
@@ -1375,7 +1641,7 @@ async def receive_template_link(update: Update, context: ContextTypes.DEFAULT_TY
     await _show_prompt_result(
         update,
         context,
-        "تم حفظ زر الرابط في قالب القناة.",
+        "تم حفظ أزرار الروابط في القالب.",
         _template_editor_keyboard(template),
     )
     return TEMPLATE_EDITOR
@@ -1521,7 +1787,7 @@ async def receive_edit_link_button(update: Update, context: ContextTypes.DEFAULT
 
 
 async def apply_publisher_template(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """Add a channel's configured inline buttons to eligible direct posts."""
+    """Apply the active shared or per-channel template to eligible direct posts."""
     post = update.channel_post
     if post is None or getattr(post, "media_group_id", None):
         return
@@ -1532,24 +1798,38 @@ async def apply_publisher_template(update: Update, context: ContextTypes.DEFAULT
         return
     try:
         row = db_get_publisher_template(int(post.chat_id))
+        settings = db_get_publisher_template_settings()
     except sqlite3.OperationalError:
         logger.warning("Publisher template storage is unavailable; skipping template injection")
         return
-    if row is None or not row["enabled"] or not row["template_enabled"] or not row["can_post"]:
+    if row is None or not row["enabled"] or not row["can_post"]:
         return
-    try:
-        reaction_keys = json.loads(row["reaction_keys_json"] or "[]")
-    except (TypeError, json.JSONDecodeError):
-        return
+    if settings.get("uniform_enabled"):
+        shared = settings.get("template") or {}
+        buttons = _template_buttons(shared.get("buttons", []))
+        reaction_keys = shared.get("reaction_keys", [])
+        copy_label = shared.get("copy_label", "")
+        copy_text = shared.get("copy_text", "")
+    else:
+        if not row["template_enabled"]:
+            return
+        try:
+            reaction_keys = json.loads(row["reaction_keys_json"] or "[]")
+        except (TypeError, json.JSONDecodeError):
+            return
+        buttons = _template_buttons(
+            row["buttons_json"] if "buttons_json" in row.keys() else "[]",
+            str(row["link_text"] or ""),
+            str(row["link_url"] or ""),
+        )
+        copy_label = row["copy_label"]
+        copy_text = row["copy_text"]
     if not isinstance(reaction_keys, list):
         return
     reaction_keys = [key for key in reaction_keys if key in REACTIONS]
-    buttons = []
-    if row["link_text"] and row["link_url"]:
-        buttons = [[{"text": str(row["link_text"]), "url": str(row["link_url"])}]]
     copy_button = None
-    if row["copy_label"] and row["copy_text"]:
-        copy_button = {"label": str(row["copy_label"]), "text": str(row["copy_text"])}
+    if copy_label and copy_text:
+        copy_button = {"label": str(copy_label), "text": str(copy_text)}
     if not buttons and not copy_button and not reaction_keys:
         return
     if post.text:
