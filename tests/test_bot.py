@@ -4514,6 +4514,83 @@ class SubscriptionFeatureTests(unittest.TestCase):
         self.assertIn("Verified Only", query.edits[0][0])
         self.assertIn("+963900000092", query.edits[0][0])
 
+    def test_gift_history_excludes_previously_saved_phone_without_new_share(self):
+        from handlers.admin import gift_code_detail_view
+
+        user = FakeUser(8193, "New Phone User", "new_phone_user")
+        _offer_id, _token_hash, _raw_token, code = self._gift_offer_fixture("SAVEDPHONE")
+        database.db_upsert_user(user)
+        self.assertEqual(database.db_redeem_gift_code(code, user.id)[0], "accepted")
+        database.db_save_user_phone(user.id, "+963900000093")
+
+        history = database.db_list_gift_code_history(request_group="verified")[0]
+        self.assertEqual(history["verified_count"], 0)
+        self.assertEqual(history["request_count"], 0)
+        self.assertEqual(history["requests"], [])
+        detail, _markup = gift_code_detail_view(0, 0, "verified")
+        self.assertNotIn("New Phone User", detail)
+        self.assertNotIn("+963900000093", detail)
+
+    def test_gift_redemption_reuses_saved_phone_without_contact_keyboard(self):
+        from handlers.user import handle_text
+
+        user = FakeUser(8194, "Returning User", "returning_user")
+        database.db_upsert_user(user)
+        database.db_save_user_phone(user.id, "+963900000094")
+        database.db_create_gift_code("RETURNING", 30, 1, 777)
+        message = FakeMessage("RETURNING")
+        context = SimpleNamespace(user_data={"gift_waiting_code": True}, bot=FakeBot())
+        update = SimpleNamespace(effective_user=user, message=message, update_id=819400)
+
+        asyncio.run(handle_text(update, context))
+
+        self.assertNotIn("gift_waiting_phone", context.user_data)
+        self.assertEqual(context.bot.sent, [])
+        request = database.get_db().execute(
+            "SELECT phone FROM gift_subscription_requests WHERE code='RETURNING' AND user_id=?",
+            (user.id,),
+        ).fetchone()
+        self.assertEqual(request["phone"], "")
+
+    def test_new_phone_share_is_logged_only_for_the_gift_code_being_completed(self):
+        user = FakeUser(8195, "Scoped User", "scoped_user")
+        database.db_upsert_user(user)
+        _offer_a, _hash_a, _raw_a, code_a = self._gift_offer_fixture("PHONEA")
+        _offer_b, _hash_b, _raw_b, code_b = self._gift_offer_fixture("PHONEB")
+        self.assertEqual(database.db_redeem_gift_code(code_a, user.id)[0], "accepted")
+        self.assertEqual(database.db_redeem_gift_code(code_b, user.id)[0], "accepted")
+
+        database.db_record_gift_phone(user.id, "+963900000095", code=code_a)
+
+        history = {
+            item["code"]["code"]: item
+            for item in database.db_list_gift_code_history(request_group="verified")
+        }
+        self.assertEqual(history[code_a]["verified_count"], 1)
+        self.assertEqual(history[code_a]["requests"][0]["phone"], "+963900000095")
+        self.assertEqual(history[code_b]["verified_count"], 0)
+
+    def test_contact_submission_records_phone_on_current_gift_code(self):
+        from handlers.user import handle_contact
+
+        user = FakeUser(8196, "Contact User", "contact_user")
+        database.db_upsert_user(user)
+        _offer_id, _token_hash, _raw_token, code = self._gift_offer_fixture("CONTACTLOG")
+        self.assertEqual(database.db_redeem_gift_code(code, user.id)[0], "accepted")
+        message = FakeMessage()
+        message.contact = SimpleNamespace(user_id=user.id, phone_number="+963900000096")
+        context = SimpleNamespace(
+            user_data={"gift_waiting_phone": True, "gift_phone_code": code}
+        )
+        update = SimpleNamespace(effective_user=user, message=message)
+
+        asyncio.run(handle_contact(update, context))
+
+        history = database.db_list_gift_code_history(request_group="verified")[0]
+        self.assertEqual(history["requests"][0]["phone"], "+963900000096")
+        self.assertEqual(history["code"]["code"], code)
+        self.assertFalse(context.user_data.get("gift_waiting_phone"))
+
     def test_gift_code_menu_and_operations_have_no_request_review_actions(self):
         from handlers.admin import _operations_view, gift_codes_menu_view
 
@@ -4561,6 +4638,19 @@ class SubscriptionFeatureTests(unittest.TestCase):
         self.assertTrue(bot.sent[-1][1]["reply_markup"].keyboard[0][0].request_contact)
         self.assertTrue(database.db_is_phone_confirmation_keyboard_pending(user.id))
         database.db_clear_phone_confirmation_keyboard(user.id)
+
+    def test_phone_confirmation_is_not_resent_when_phone_is_already_stored(self):
+        from handlers.common import send_phone_confirmation
+
+        user_id = 8185
+        database.db_upsert_user(FakeUser(user_id))
+        database.db_save_user_phone(user_id, "+963900000085")
+        bot = FakeBot()
+
+        shown = asyncio.run(send_phone_confirmation(bot, user_id))
+
+        self.assertFalse(shown)
+        self.assertEqual(bot.sent, [])
 
     def test_show_phone_button_preserves_phone_wait_state(self):
         from handlers.user import clear_waiting_inputs
