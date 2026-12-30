@@ -279,6 +279,17 @@ def build():
         routes.append({"pattern": f"@publisher_state:{state}", "label": str(state), "title": title, "sources": [{"file": "handlers/publisher.py", "line": 60, "function": "_publisher_message_dispatcher"}], "kind": "publisher_state", "state": state})
     for index, route in enumerate(routes, start=1):
         route["id"] = index
+    routes_by_pattern = {route.get("pattern"): route for route in routes}
+    home_route = routes_by_pattern.get("back_to_start")
+    main_menu_route = routes_by_pattern.get("main_menu")
+    if home_route and main_menu_route:
+        home_id = home_route["id"]
+        home_title = "وجهة زر: القائمة الرئيسية"
+        for route in (home_route, main_menu_route):
+            route["id"] = home_id
+            route["title"] = home_title
+            route["screen_group"] = "main_menu"
+        main_menu_route["screen_alias_of"] = "back_to_start"
     return routes
 
 routes = build()
@@ -295,7 +306,7 @@ with open(os.path.join(ROOT, "INTERFACE_GUIDE.md"), "w", encoding="utf-8") as f:
         f.write(f"| {route['id']} | {route['title'].replace('|','\\|')} | `{route['pattern']}` | {sources} |\n")
     f.write("\n## صيانة الفهرس\n\n")
     f.write("- ملف التشغيل الآلي: `interface_guide.py`؛ بيانات المطابقة الثابتة: `interface_routes.json`؛ هذا الملف هو الدليل المقروء.\n")
-    f.write("- عند إضافة زر جديد، أعد توليد/تحديث هذه الملفات، وتأكد أن callback_data الجديد له صف ورقم. لا تُعد استخدام رقم قائم لوجهة مختلفة.\n")
+    f.write("- عند إضافة زر جديد، أعد توليد/تحديث هذه الملفات، وتأكد أن callback_data الجديد له صف ورقم. يجوز مشاركة الرقم بين callbacks تعود إلى الشاشة نفسها فقط.\n")
     f.write("- المتغيرات مثل أرقام الصفحات ومعرّفات المستخدمين تُحوّل إلى نمط callback واحد، ويظل الرقم ثابتًا لنوع الوجهة مع بقاء قيم الصفحة أو المستخدم في نص الواجهة.\n")
 print(f"routes={len(routes)} callback_patterns={sum(r['kind']=='callback' for r in routes)}")
 print('patterns with weak wildcard:')
