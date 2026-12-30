@@ -1478,6 +1478,7 @@ class BotIntegrationTests(unittest.TestCase):
         offer_id, _ = self._new_offer()
         _, keyboard = _offer_detail(offer_id)
         callbacks = [button.callback_data for row in keyboard.inline_keyboard for button in row]
+        self.assertIn(f"offer_admin:methods:{offer_id}", callbacks)
         self.assertIn(f"offer_admin:link:{offer_id}", callbacks)
         self.assertIn(f"offer_admin:change_link:{offer_id}", callbacks)
         self.assertIn(f"offer_admin:expiry:{offer_id}", callbacks)
@@ -1492,6 +1493,41 @@ class BotIntegrationTests(unittest.TestCase):
         _, keyboard = _offer_detail(offer_id)
         callbacks = [button.callback_data for row in keyboard.inline_keyboard for button in row]
         self.assertIn(f"offer_admin:activate:{offer_id}", callbacks)
+
+    def test_admin_can_edit_payment_methods_for_one_offer(self):
+        from handlers.offers import offer_admin_callback
+
+        offer_id, _ = self._new_offer()
+        database.db_set_offer_payment_settings("usdt", "5", wallet_trc20="T-wallet")
+        database.db_set_offer_payment_enabled("usdt", True)
+        database.db_set_offer_payment_settings("sham_usd", "10", payment_code="SHAM-CODE")
+        database.db_set_offer_payment_enabled("sham_usd", True)
+        context = SimpleNamespace(user_data={}, bot=FakeBot())
+
+        async def invoke(data):
+            query = FakeQuery(data)
+            update = SimpleNamespace(effective_user=FakeUser(777), callback_query=query)
+            await offer_admin_callback(update, context, data)
+            return query
+
+        with patch("config.OWNER_ID", 777), patch("handlers.offers.OWNER_ID", 777):
+            screen = asyncio.run(invoke(f"offer_admin:methods:{offer_id}"))
+            callbacks = [
+                button.callback_data
+                for row in screen.edits[0][1]["reply_markup"].inline_keyboard
+                for button in row
+            ]
+            self.assertIn(f"offer_admin:method_toggle:{offer_id}:usdt", callbacks)
+            self.assertIn(f"offer_admin:method_toggle:{offer_id}:sham_usd", callbacks)
+
+            asyncio.run(invoke(f"offer_admin:method_toggle:{offer_id}:sham_usd"))
+            saved = json.loads(database.db_get_offer(offer_id)["payment_settings_json"])
+            self.assertEqual(set(saved), {"usdt", "sham_usd"})
+
+            asyncio.run(invoke(f"offer_admin:method_toggle:{offer_id}:usdt"))
+            saved = json.loads(database.db_get_offer(offer_id)["payment_settings_json"])
+            self.assertEqual(set(saved), {"sham_usd"})
+            self.assertTrue(database.db_get_offer_payment_settings("usdt")["enabled"])
 
     def test_admin_offer_card_reuses_fixed_link_and_change_button_rotates_it(self):
         from handlers.offers import offer_admin_callback
@@ -5527,6 +5563,9 @@ class InterfaceGuideTests(unittest.TestCase):
             resolved = resolve_interface(callback)
             self.assertIsNotNone(resolved, callback)
             self.assertGreater(resolved[0], 0)
+        self.assertEqual(resolve_interface("offer_admin:detail:17")[0], 235)
+        self.assertIsNotNone(resolve_interface("offer_admin:methods:17"))
+        self.assertIsNotNone(resolve_interface("offer_admin:method_toggle:17:usdt"))
         self.assertEqual(resolve_interface("main_menu"), resolve_interface("back_to_start"))
         self.assertEqual(resolve_interface("main_menu")[1], "القائمة الرئيسية")
         home_routes = [route for route in ROUTES if route.get("screen_group") == "main_menu"]
