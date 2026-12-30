@@ -327,11 +327,23 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def _show_start_home(update: Update, user) -> None:
-    """Show the normal welcome screen for /start and its home deep link."""
+    """Show the single canonical welcome/home screen for commands and callbacks."""
     welcome_text = TEXT["welcome"].format(first_name=escape_markdown(user.first_name or ""))
-    await update.message.reply_text(
-        welcome_text, reply_markup=build_channels_keyboard(), parse_mode=ParseMode.MARKDOWN
-    )
+    keyboard = build_channels_keyboard()
+    query = getattr(update, "callback_query", None)
+    if query:
+        await safe_edit_message_text(
+            query,
+            welcome_text,
+            reply_markup=keyboard,
+            parse_mode=ParseMode.MARKDOWN,
+        )
+    else:
+        message = getattr(update, "effective_message", None) or getattr(update, "message", None)
+        if message:
+            await message.reply_text(
+            welcome_text, reply_markup=keyboard, parse_mode=ParseMode.MARKDOWN
+            )
 
 
 async def cmd_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -645,19 +657,7 @@ async def show_vip_private_channels(update: Update, context: ContextTypes.DEFAUL
 
 
 async def show_main_menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    user = update.effective_user
-    text = TEXT["main_menu"].format(first_name=escape_markdown(user.first_name or ""))
-    if update.callback_query:
-        await safe_edit_message_text(
-            update.callback_query,
-            text,
-            reply_markup=build_channels_keyboard(),
-            parse_mode=ParseMode.MARKDOWN,
-        )
-    else:
-        await update.message.reply_text(
-            text, reply_markup=build_channels_keyboard(), parse_mode=ParseMode.MARKDOWN
-        )
+    await _show_start_home(update, update.effective_user)
 
 
 async def show_public_channels(update: Update, context: ContextTypes.DEFAULT_TYPE):
