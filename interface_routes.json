@@ -4221,16 +4221,17 @@
     "labels": [
       "🔙 رجوع"
     ],
-    "title": "وجهة زر: 🔙 رجوع",
+    "title": "وجهة زر: القائمة الرئيسية",
     "sources": [
       {
         "file": "handlers/user.py",
-        "line": 527,
+        "line": 539,
         "function": "show_subscription_status"
       }
     ],
     "kind": "callback",
-    "id": 191
+    "id": 191,
+    "screen_group": "main_menu"
   },
   {
     "pattern": "bcast:back_duration",
@@ -4671,7 +4672,7 @@
     "sources": [
       {
         "file": "handlers/user.py",
-        "line": 569,
+        "line": 581,
         "function": "show_single_private_sub"
       }
     ],
@@ -4688,7 +4689,7 @@
       "🔙 رجـــوع",
       "🔙 رجــوع"
     ],
-    "title": "وجهة زر: العودة للبداية",
+    "title": "وجهة زر: القائمة الرئيسية",
     "sources": [
       {
         "file": "handlers/common.py",
@@ -4712,22 +4713,22 @@
       },
       {
         "file": "handlers/user.py",
-        "line": 403,
+        "line": 415,
         "function": "show_vip_already_subscribed"
       },
       {
         "file": "handlers/user.py",
-        "line": 570,
+        "line": 582,
         "function": "show_single_private_sub"
       },
       {
         "file": "handlers/user.py",
-        "line": 609,
+        "line": 621,
         "function": "show_vip_private_channels"
       },
       {
         "file": "handlers/user.py",
-        "line": 629,
+        "line": 641,
         "function": "show_vip_private_channels"
       },
       {
@@ -4742,7 +4743,9 @@
       }
     ],
     "kind": "callback",
-    "id": 211
+    "id": 191,
+    "screen_group": "main_menu",
+    "screen_alias_of": "back_to_start"
   },
   {
     "pattern": "offer:back:⟪*⟫",
@@ -5716,12 +5719,12 @@
       },
       {
         "file": "handlers/user.py",
-        "line": 402,
+        "line": 414,
         "function": "show_vip_already_subscribed"
       },
       {
         "file": "handlers/user.py",
-        "line": 437,
+        "line": 449,
         "function": "show_vip_payment_details"
       }
     ],
@@ -7191,7 +7194,7 @@
     "sources": [
       {
         "file": "handlers/user.py",
-        "line": 522,
+        "line": 534,
         "function": "show_subscription_status"
       }
     ],
@@ -7214,7 +7217,7 @@
       },
       {
         "file": "handlers/user.py",
-        "line": 555,
+        "line": 567,
         "function": "show_subscription_pending"
       }
     ],
@@ -7254,7 +7257,7 @@
     "sources": [
       {
         "file": "handlers/user.py",
-        "line": 568,
+        "line": 580,
         "function": "show_single_private_sub"
       }
     ],
