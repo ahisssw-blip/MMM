@@ -158,9 +158,19 @@ def install_interface_numbering() -> None:
     @wraps(original_edit_caption)
     async def edit_message_caption(query, caption=None, *args, **kwargs):
         interface = resolve_interface(getattr(query, "data", None))
-        if _admin(getattr(query, "from_user", None)) and interface is not None and caption is not None:
+        if (
+            _admin(getattr(query, "from_user", None))
+            and interface is not None
+            and caption is not None
+        ):
             kwargs = dict(kwargs)
+            caption_entities = kwargs.pop("caption_entities", None)
+            if caption_entities is not None:
+                kwargs["entities"] = caption_entities
             caption, kwargs = _decorate(caption, interface, kwargs, _safe_bot(query))
+            entities = kwargs.pop("entities", None)
+            if entities is not None:
+                kwargs["caption_entities"] = entities
         return await original_edit_caption(query, caption, *args, **kwargs)
 
     @wraps(original_edit_markup)
@@ -179,8 +189,10 @@ def install_interface_numbering() -> None:
                     return await original_edit_text(
                         query, updated, reply_markup=reply_markup, **kwargs_for_text
                     )
+                caption_entities = kwargs_for_text.pop("entities", None)
+                caption_kwargs = {"caption_entities": caption_entities} if caption_entities is not None else {}
                 return await original_edit_caption(
-                    query, updated, reply_markup=reply_markup, **kwargs_for_text
+                    query, updated, reply_markup=reply_markup, **caption_kwargs
                 )
         return await original_edit_markup(query, reply_markup, *args, **kwargs)
 
