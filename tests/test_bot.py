@@ -4910,6 +4910,18 @@ class SubscriptionFeatureTests(unittest.TestCase):
         asyncio.run(show_main_menu(update, SimpleNamespace()))
         self.assertEqual(query.edits, [])
 
+    def test_main_menu_callback_uses_the_canonical_welcome_text(self):
+        from handlers.user import show_main_menu
+
+        user = FakeUser(4902, first_name="Home_User")
+        query = FakeQuery("main_menu")
+        update = SimpleNamespace(callback_query=query, effective_user=user)
+        asyncio.run(show_main_menu(update, SimpleNamespace()))
+
+        expected = main.TEXT["welcome"].format(first_name=r"Home\_User")
+        self.assertEqual(query.edits[0][0], expected)
+        self.assertIsNotNone(query.edits[0][1]["reply_markup"])
+
     def test_global_error_handler_does_not_report_unchanged_message(self):
         bot = FakeBot()
         context = SimpleNamespace(error=BadRequest("Message is not modified"), bot=bot)
@@ -5508,14 +5520,19 @@ class SubscriptionFeatureTests(unittest.TestCase):
 
 
 class InterfaceGuideTests(unittest.TestCase):
-    def test_route_catalog_resolves_dynamic_callbacks_and_has_unique_numbers(self):
+    def test_route_catalog_resolves_dynamic_callbacks_and_unifies_home_aliases(self):
         from interface_guide import ROUTES, resolve_interface
 
         for callback in ("adm_channels_page:4", "adm_ch_delete_confirm:-100123:3", "adm_bot_bans_page:7", "reply_to_12345"):
             resolved = resolve_interface(callback)
             self.assertIsNotNone(resolved, callback)
             self.assertGreater(resolved[0], 0)
-        numbers = [route["id"] for route in ROUTES]
+        self.assertEqual(resolve_interface("main_menu"), resolve_interface("back_to_start"))
+        self.assertEqual(resolve_interface("main_menu")[1], "القائمة الرئيسية")
+        home_routes = [route for route in ROUTES if route.get("screen_group") == "main_menu"]
+        self.assertEqual({route["pattern"] for route in home_routes}, {"main_menu", "back_to_start"})
+        self.assertEqual(len({route["id"] for route in home_routes}), 1)
+        numbers = [route["id"] for route in ROUTES if route.get("screen_group") != "main_menu"]
         self.assertEqual(len(numbers), len(set(numbers)))
 
     def test_interface_prefix_and_text_state_catalog(self):
