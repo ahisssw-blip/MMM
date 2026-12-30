@@ -2112,6 +2112,17 @@ def db_toggle_linked_channel(chat_id: int) -> bool:
         return True
 
 
+def db_delete_linked_channel(chat_id: int) -> bool:
+    """Remove a channel from the admin linked-channel list without deleting history."""
+    with db_lock:
+        conn = get_db()
+        changed = conn.execute(
+            "DELETE FROM linked_channels WHERE chat_id=?", (int(chat_id),)
+        ).rowcount
+        conn.commit()
+        return bool(changed)
+
+
 def db_get_user_for_ban(user_id: int):
     with db_lock:
         row = (
