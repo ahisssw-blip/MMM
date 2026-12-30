@@ -18,6 +18,11 @@ from telegram.constants import ParseMode
 from telegram.error import BadRequest, TelegramError
 from telegram.ext import ContextTypes
 from telegram.helpers import escape_markdown
+from interface_guide import (
+    interface_context_for_state,
+    reset_current_interface,
+    set_current_interface,
+)
 
 from config import (
     ADMIN_IDS,
@@ -1456,7 +1461,7 @@ async def handle_contact(update: Update, context: ContextTypes.DEFAULT_TYPE):
         logger.info("Could not delete shared phone contact message for user_id=%s", user.id)
 
 
-async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def _handle_text_impl(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     message = update.message
     if user is None or message is None:
@@ -2148,3 +2153,18 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     await update.message.reply_text(
                         "❌ فشل إرسال الرد، قد يكون المستخدم حظر البوت."
                     )
+
+
+async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Run text handling with the current admin screen ID in async-local context."""
+    user = getattr(update, "effective_user", None)
+    interface = (
+        interface_context_for_state(context.user_data)
+        if user is not None and int(user.id) in ADMIN_IDS
+        else None
+    )
+    token = set_current_interface(interface)
+    try:
+        return await _handle_text_impl(update, context)
+    finally:
+        reset_current_interface(token)
