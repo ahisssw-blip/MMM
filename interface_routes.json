@@ -1,0 +1,7804 @@
+[
+  {
+    "pattern": "/start",
+    "label": "بدء البوت والقائمة الرئيسية",
+    "title": "بدء البوت والقائمة الرئيسية",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 1,
+        "function": "cmd_start"
+      }
+    ],
+    "kind": "command",
+    "id": 1
+  },
+  {
+    "pattern": "/help",
+    "label": "المساعدة",
+    "title": "المساعدة",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 1,
+        "function": "cmd_help"
+      }
+    ],
+    "kind": "command",
+    "id": 2
+  },
+  {
+    "pattern": "/admin",
+    "label": "لوحة الإدارة",
+    "title": "لوحة الإدارة",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1,
+        "function": "cmd_admin"
+      }
+    ],
+    "kind": "command",
+    "id": 3
+  },
+  {
+    "pattern": "adm_activity:channels:⟪*⟫:0",
+    "label": "📡 سجل دخول/خروج القنوات",
+    "labels": [
+      "📡 سجل دخول/خروج القنوات"
+    ],
+    "title": "وجهة زر: 📡 سجل دخول/خروج القنوات",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1116,
+        "function": "user_activity_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1149,
+        "function": "user_activity_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1214,
+        "function": "user_activity_linked_channels_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 4
+  },
+  {
+    "pattern": "adm_activity:current_channels:⟪*⟫:0",
+    "label": "📡 القنوات المشترك بها",
+    "labels": [
+      "📡 القنوات المشترك بها"
+    ],
+    "title": "وجهة زر: 📡 القنوات المشترك بها",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1115,
+        "function": "user_activity_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 5
+  },
+  {
+    "pattern": "adm_activity:finance:⟪*⟫:0",
+    "label": "💳 الدفعات والاشتراكات",
+    "labels": [
+      "💳 الدفعات والاشتراكات"
+    ],
+    "title": "وجهة زر: 💳 الدفعات والاشتراكات",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1118,
+        "function": "user_activity_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 6
+  },
+  {
+    "pattern": "adm_activity:messages:⟪*⟫:0",
+    "label": "📨 كل رسائل البوت",
+    "labels": [
+      "📨 كل رسائل البوت"
+    ],
+    "title": "وجهة زر: 📨 كل رسائل البوت",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1114,
+        "function": "user_activity_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1148,
+        "function": "user_activity_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1213,
+        "function": "user_activity_linked_channels_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 7
+  },
+  {
+    "pattern": "adm_activity:search",
+    "label": "🔎 بحث جديد",
+    "labels": [
+      "🔎 بحث جديد",
+      "🔎 البحث عن نشاط مستخدم"
+    ],
+    "title": "وجهة زر: 🔎 بحث جديد",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 897,
+        "function": "_admin_section_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1076,
+        "function": "user_activity_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1119,
+        "function": "user_activity_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 8
+  },
+  {
+    "pattern": "adm_activity:summary:⟪*⟫:0",
+    "label": "👤 ملخص المستخدم",
+    "labels": [
+      "👤 ملخص المستخدم"
+    ],
+    "title": "وجهة زر: 👤 ملخص المستخدم",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1150,
+        "function": "user_activity_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1179,
+        "function": "user_activity_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1215,
+        "function": "user_activity_linked_channels_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 9
+  },
+  {
+    "pattern": "adm_activity:support:⟪*⟫:0",
+    "label": "💬 رسائل الدعم",
+    "labels": [
+      "💬 رسائل الدعم"
+    ],
+    "title": "وجهة زر: 💬 رسائل الدعم",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1117,
+        "function": "user_activity_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 10
+  },
+  {
+    "pattern": "adm_activity:⟪*⟫:⟪*⟫:⟪*⟫",
+    "label": "⬅️ السابق",
+    "labels": [
+      "⬅️ السابق",
+      "التالي ➡️"
+    ],
+    "title": "وجهة زر: ⬅️ السابق",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1174,
+        "function": "user_activity_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1176,
+        "function": "user_activity_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 11
+  },
+  {
+    "pattern": "adm_audit:0",
+    "label": "🧾 سجل التدقيق",
+    "labels": [
+      "🧾 سجل التدقيق"
+    ],
+    "title": "وجهة زر: 🧾 سجل التدقيق",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 799,
+        "function": "_operations_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 12
+  },
+  {
+    "pattern": "adm_audit:⟪*⟫",
+    "label": "⬅️ السابق",
+    "labels": [
+      "⬅️ السابق",
+      "التالي ➡️"
+    ],
+    "title": "وجهة زر: ⬅️ السابق",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 822,
+        "function": "_audit_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 825,
+        "function": "_audit_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 13
+  },
+  {
+    "pattern": "adm_backup",
+    "label": "💾 نسخة احتياطية فورية",
+    "labels": [
+      "💾 نسخة احتياطية فورية"
+    ],
+    "title": "وجهة زر: 💾 نسخة احتياطية فورية",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 897,
+        "function": "_admin_section_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 14
+  },
+  {
+    "pattern": "adm_ban_channels",
+    "label": "🚫 حظر/رفع حظر من القنوات",
+    "labels": [
+      "🚫 حظر/رفع حظر من القنوات"
+    ],
+    "title": "وجهة زر: 🚫 حظر/رفع حظر من القنوات",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 897,
+        "function": "_admin_section_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 15
+  },
+  {
+    "pattern": "adm_ban_confirm:⟪*⟫",
+    "label": "عرض الحالة / تنفيذ الحظر أو رفعه",
+    "labels": [
+      "عرض الحالة / تنفيذ الحظر أو رفعه"
+    ],
+    "title": "وجهة زر: عرض الحالة / تنفيذ الحظر أو رفعه",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 1924,
+        "function": "_handle_text_impl"
+      }
+    ],
+    "kind": "callback",
+    "id": 16
+  },
+  {
+    "pattern": "adm_ban_menu",
+    "label": "🚫 حظر/رفع حظر من البوت",
+    "labels": [
+      "🚫 حظر/رفع حظر من البوت"
+    ],
+    "title": "وجهة زر: 🚫 حظر/رفع حظر من البوت",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 897,
+        "function": "_admin_section_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 17
+  },
+  {
+    "pattern": "adm_bot_bans",
+    "label": "🚫 المحظورون من البوت",
+    "labels": [
+      "🚫 المحظورون من البوت"
+    ],
+    "title": "وجهة زر: 🚫 المحظورون من البوت",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 897,
+        "function": "_admin_section_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 18
+  },
+  {
+    "pattern": "adm_bot_bans_page:⟪*⟫",
+    "label": "⬅️ السابق",
+    "labels": [
+      "⬅️ السابق",
+      "التالي ➡️",
+      "【⟪*⟫】"
+    ],
+    "title": "وجهة زر: ⬅️ السابق",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 656,
+        "function": "bot_bans_page_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 658,
+        "function": "bot_bans_page_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 667,
+        "function": "bot_bans_page_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 19
+  },
+  {
+    "pattern": "adm_bot_unban:⟪*⟫:⟪*⟫",
+    "label": "adm_bot_unban:⟪*⟫:⟪*⟫",
+    "labels": [],
+    "title": "وجهة زر: adm_bot_unban:⟪*⟫:⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 650,
+        "function": "bot_bans_page_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 20
+  },
+  {
+    "pattern": "adm_broadcast",
+    "label": "🔙 رجوع لاختيار نوع الرسالة",
+    "labels": [
+      "🔙 رجوع لاختيار نوع الرسالة",
+      "❌ إلغاء والعودة إلى اختيار النوع",
+      "📣 رسالة جماعية"
+    ],
+    "title": "وجهة زر: 🔙 رجوع لاختيار نوع الرسالة",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 897,
+        "function": "_admin_section_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 3666,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 3689,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 747,
+        "function": "_handle_broadcast_callback"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 851,
+        "function": "_handle_broadcast_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 21
+  },
+  {
+    "pattern": "adm_broadcast_normal",
+    "label": "📣 رسالة جماعية",
+    "labels": [
+      "📣 رسالة جماعية"
+    ],
+    "title": "وجهة زر: 📣 رسالة جماعية",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 3629,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 22
+  },
+  {
+    "pattern": "adm_broadcast_temporary",
+    "label": "⏱ رسالة جماعية مؤقتة",
+    "labels": [
+      "⏱ رسالة جماعية مؤقتة"
+    ],
+    "title": "وجهة زر: ⏱ رسالة جماعية مؤقتة",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 3635,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 23
+  },
+  {
+    "pattern": "adm_cbr:⟪*⟫:⟪*⟫",
+    "label": "⬅️ السابق",
+    "labels": [
+      "⬅️ السابق",
+      "التالي ➡️",
+      "【⟪*⟫】"
+    ],
+    "title": "وجهة زر: ⬅️ السابق",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 686,
+        "function": "channel_ban_report_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 694,
+        "function": "channel_ban_report_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 714,
+        "function": "channel_ban_report_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 24
+  },
+  {
+    "pattern": "adm_cbr_back",
+    "label": "🔙 الرجوع للوحة التحكم",
+    "labels": [
+      "🔙 الرجوع للوحة التحكم"
+    ],
+    "title": "وجهة زر: 🔙 الرجوع للوحة التحكم",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 735,
+        "function": "channel_ban_report_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 25
+  },
+  {
+    "pattern": "adm_cbs:⟪*⟫",
+    "label": "🔎 بحث جديد عن مستخدم",
+    "labels": [
+      "🔎 بحث جديد عن مستخدم"
+    ],
+    "title": "وجهة زر: 🔎 بحث جديد عن مستخدم",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 730,
+        "function": "channel_ban_report_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 26
+  },
+  {
+    "pattern": "adm_cbt:⟪*⟫",
+    "label": "🔄 تبديل حالة الحظر",
+    "labels": [
+      "🔄 تبديل حالة الحظر"
+    ],
+    "title": "وجهة زر: 🔄 تبديل حالة الحظر",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 725,
+        "function": "channel_ban_report_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 27
+  },
+  {
+    "pattern": "adm_ch_add",
+    "label": "➕ ربط قناة قديمة",
+    "labels": [
+      "➕ ربط قناة قديمة"
+    ],
+    "title": "وجهة زر: ➕ ربط قناة قديمة",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 637,
+        "function": "linked_channels_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 28
+  },
+  {
+    "pattern": "adm_ch_delete:⟪*⟫:⟪*⟫",
+    "label": "🗑 حذف",
+    "labels": [
+      "🗑 حذف"
+    ],
+    "title": "وجهة زر: 🗑 حذف",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 617,
+        "function": "linked_channels_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 29
+  },
+  {
+    "pattern": "adm_ch_delete_confirm:⟪*⟫:⟪*⟫",
+    "label": "🗑 نعم، أزلها",
+    "labels": [
+      "🗑 نعم، أزلها"
+    ],
+    "title": "وجهة زر: 🗑 نعم، أزلها",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 3833,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 30
+  },
+  {
+    "pattern": "adm_ch_toggle:⟪*⟫:⟪*⟫",
+    "label": "‎⟪*⟫ | ✅ مفعّلة | ⁦⟪*⟫⁩",
+    "labels": [
+      "‎⟪*⟫ | ✅ مفعّلة | ⁦⟪*⟫⁩",
+      "‎⟪*⟫ | ▫️ متوقفة | ⁦⟪*⟫⁩",
+      "‎⟪*⟫ | ⚠️ بلا صلاحية حظر | ⁦⟪*⟫⁩",
+      "【⟪*⟫】"
+    ],
+    "title": "وجهة زر: ‎⟪*⟫ | ✅ مفعّلة | ⁦⟪*⟫⁩",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 616,
+        "function": "linked_channels_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 31
+  },
+  {
+    "pattern": "adm_channels",
+    "label": "🔙 رجوع",
+    "labels": [
+      "🔙 رجوع",
+      "📡 القنوات المرتبطة"
+    ],
+    "title": "وجهة زر: 🔙 رجوع",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 897,
+        "function": "_admin_section_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 3867,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 32
+  },
+  {
+    "pattern": "adm_channels_page:⟪*⟫",
+    "label": "‎⟪*⟫ | ✅ مفعّلة | ⁦⟪*⟫⁩",
+    "labels": [
+      "‎⟪*⟫ | ✅ مفعّلة | ⁦⟪*⟫⁩",
+      "‎⟪*⟫ | ▫️ متوقفة | ⁦⟪*⟫⁩",
+      "‎⟪*⟫ | ⚠️ بلا صلاحية حظر | ⁦⟪*⟫⁩",
+      "【⟪*⟫】",
+      "⬅️ السابق",
+      "التالي ➡️"
+    ],
+    "title": "وجهة زر: ‎⟪*⟫ | ✅ مفعّلة | ⁦⟪*⟫⁩",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 616,
+        "function": "linked_channels_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 622,
+        "function": "linked_channels_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 624,
+        "function": "linked_channels_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 633,
+        "function": "linked_channels_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 3834,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 33
+  },
+  {
+    "pattern": "adm_conversation:cancel:⟪*⟫",
+    "label": "إلغاء والعودة للمحادثة",
+    "labels": [
+      "إلغاء والعودة للمحادثة"
+    ],
+    "title": "وجهة زر: إلغاء والعودة للمحادثة",
+    "sources": [
+      {
+        "file": "handlers/support.py",
+        "line": 450,
+        "function": "handle_support_admin_callback"
+      },
+      {
+        "file": "handlers/support.py",
+        "line": 846,
+        "function": "handle_support_admin_input"
+      }
+    ],
+    "kind": "callback",
+    "id": 34
+  },
+  {
+    "pattern": "adm_conversation:notify:⟪*⟫",
+    "label": "فتح المحادثة 📬",
+    "labels": [
+      "فتح المحادثة 📬"
+    ],
+    "title": "وجهة زر: فتح المحادثة 📬",
+    "sources": [
+      {
+        "file": "handlers/support.py",
+        "line": 713,
+        "function": "_notify_conversation_arrival"
+      }
+    ],
+    "kind": "callback",
+    "id": 35
+  },
+  {
+    "pattern": "adm_conversation:send:⟪*⟫",
+    "label": "✍️ إرسال رد",
+    "labels": [
+      "✍️ إرسال رد"
+    ],
+    "title": "وجهة زر: ✍️ إرسال رد",
+    "sources": [
+      {
+        "file": "handlers/support.py",
+        "line": 139,
+        "function": "_view_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 36
+  },
+  {
+    "pattern": "adm_conversation:view:⟪*⟫:-1",
+    "label": "💬 ⟪*⟫ — ⟪*⟫",
+    "labels": [
+      "💬 ⟪*⟫ — ⟪*⟫"
+    ],
+    "title": "وجهة زر: 💬 ⟪*⟫ — ⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/support.py",
+        "line": 317,
+        "function": "_show_admin_conversations"
+      }
+    ],
+    "kind": "callback",
+    "id": 37
+  },
+  {
+    "pattern": "adm_conversation:view:⟪*⟫:⟪*⟫",
+    "label": "⬅️ الأقدم",
+    "labels": [
+      "⬅️ الأقدم",
+      "الأحدث ➡️",
+      "[⟪*⟫]"
+    ],
+    "title": "وجهة زر: ⬅️ الأقدم",
+    "sources": [
+      {
+        "file": "handlers/support.py",
+        "line": 98,
+        "function": "_view_keyboard"
+      },
+      {
+        "file": "handlers/support.py",
+        "line": 104,
+        "function": "_view_keyboard"
+      },
+      {
+        "file": "handlers/support.py",
+        "line": 119,
+        "function": "_view_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 38
+  },
+  {
+    "pattern": "adm_conversations:0",
+    "label": "📬 محادثات الدعم",
+    "labels": [
+      "📬 محادثات الدعم",
+      "📬 قائمة المحادثات"
+    ],
+    "title": "وجهة زر: 📬 محادثات الدعم",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 897,
+        "function": "_admin_section_view"
+      },
+      {
+        "file": "handlers/support.py",
+        "line": 145,
+        "function": "_view_keyboard"
+      },
+      {
+        "file": "handlers/support.py",
+        "line": 262,
+        "function": "_show_admin_conversation"
+      },
+      {
+        "file": "handlers/support.py",
+        "line": 435,
+        "function": "handle_support_admin_callback"
+      },
+      {
+        "file": "handlers/support.py",
+        "line": 472,
+        "function": "handle_support_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 39
+  },
+  {
+    "pattern": "adm_conversations:⟪*⟫",
+    "label": "⬅️ السابق",
+    "labels": [
+      "⬅️ السابق",
+      "التالي ➡️"
+    ],
+    "title": "وجهة زر: ⬅️ السابق",
+    "sources": [
+      {
+        "file": "handlers/support.py",
+        "line": 328,
+        "function": "_show_admin_conversations"
+      },
+      {
+        "file": "handlers/support.py",
+        "line": 332,
+        "function": "_show_admin_conversations"
+      }
+    ],
+    "kind": "callback",
+    "id": 40
+  },
+  {
+    "pattern": "adm_gift:create",
+    "label": "➕ إنشاء كود جديد",
+    "labels": [
+      "➕ إنشاء كود جديد"
+    ],
+    "title": "وجهة زر: ➕ إنشاء كود جديد",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1546,
+        "function": "gift_codes_menu_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1576,
+        "function": "gift_codes_history_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 41
+  },
+  {
+    "pattern": "adm_gift:detail:⟪*⟫:0",
+    "label": "🎟 ⟪*⟫ (⟪*⟫/⟪*⟫)",
+    "labels": [
+      "🎟 ⟪*⟫ (⟪*⟫/⟪*⟫)"
+    ],
+    "title": "وجهة زر: 🎟 ⟪*⟫ (⟪*⟫/⟪*⟫)",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1562,
+        "function": "gift_codes_history_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 42
+  },
+  {
+    "pattern": "adm_gift:detail:⟪*⟫:completed:0",
+    "label": "✅ المكتملون (⟪*⟫)",
+    "labels": [
+      "✅ المكتملون (⟪*⟫)"
+    ],
+    "title": "وجهة زر: ✅ المكتملون (⟪*⟫)",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1649,
+        "function": "gift_code_detail_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 43
+  },
+  {
+    "pattern": "adm_gift:detail:⟪*⟫:completed:⟪*⟫",
+    "label": "⬅️ السابق",
+    "labels": [
+      "⬅️ السابق",
+      "التالي ➡️"
+    ],
+    "title": "وجهة زر: ⬅️ السابق",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1661,
+        "function": "gift_code_detail_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1666,
+        "function": "gift_code_detail_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 44
+  },
+  {
+    "pattern": "adm_gift:detail:⟪*⟫:verified:0",
+    "label": "📱 تحققوا فقط (⟪*⟫)",
+    "labels": [
+      "📱 تحققوا فقط (⟪*⟫)"
+    ],
+    "title": "وجهة زر: 📱 تحققوا فقط (⟪*⟫)",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1653,
+        "function": "gift_code_detail_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 45
+  },
+  {
+    "pattern": "adm_gift:history",
+    "label": "📚 سجل الأكواد والمستخدمين",
+    "labels": [
+      "📚 سجل الأكواد والمستخدمين",
+      "🔙 سجل الأكواد"
+    ],
+    "title": "وجهة زر: 📚 سجل الأكواد والمستخدمين",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1545,
+        "function": "gift_codes_menu_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1603,
+        "function": "gift_code_detail_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 46
+  },
+  {
+    "pattern": "adm_gift:history:⟪*⟫",
+    "label": "⬅️ السابق",
+    "labels": [
+      "⬅️ السابق",
+      "التالي ➡️",
+      "🔙 سجل الأكواد"
+    ],
+    "title": "وجهة زر: ⬅️ السابق",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1570,
+        "function": "gift_codes_history_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1572,
+        "function": "gift_codes_history_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1672,
+        "function": "gift_code_detail_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 47
+  },
+  {
+    "pattern": "adm_gift:menu",
+    "label": "🎁 أكواد الاشتراك الهدية",
+    "labels": [
+      "🎁 أكواد الاشتراك الهدية",
+      "🔙 رجوع إلى أكواد الهدية",
+      "إلغاء"
+    ],
+    "title": "وجهة زر: 🎁 أكواد الاشتراك الهدية",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1428,
+        "function": "subscriptions_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1767,
+        "function": "handle_gift_admin_input"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2726,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2740,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2751,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 48
+  },
+  {
+    "pattern": "adm_gift:type:30",
+    "label": "شهر (30 يوم)",
+    "labels": [
+      "شهر (30 يوم)"
+    ],
+    "title": "وجهة زر: شهر (30 يوم)",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1718,
+        "function": "handle_gift_admin_input"
+      }
+    ],
+    "kind": "callback",
+    "id": 49
+  },
+  {
+    "pattern": "adm_gift:type:365",
+    "label": "سنة",
+    "labels": [
+      "سنة"
+    ],
+    "title": "وجهة زر: سنة",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1719,
+        "function": "handle_gift_admin_input"
+      }
+    ],
+    "kind": "callback",
+    "id": 50
+  },
+  {
+    "pattern": "adm_gift:type:90",
+    "label": "3 أشهر",
+    "labels": [
+      "3 أشهر"
+    ],
+    "title": "وجهة زر: 3 أشهر",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1718,
+        "function": "handle_gift_admin_input"
+      }
+    ],
+    "kind": "callback",
+    "id": 51
+  },
+  {
+    "pattern": "adm_gift:type:offer",
+    "label": "🎁 عرض خاص",
+    "labels": [
+      "🎁 عرض خاص"
+    ],
+    "title": "وجهة زر: 🎁 عرض خاص",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1720,
+        "function": "handle_gift_admin_input"
+      }
+    ],
+    "kind": "callback",
+    "id": 52
+  },
+  {
+    "pattern": "adm_ich:approve:⟪*⟫",
+    "label": "✅ مطابقة الدفع والموافقة",
+    "labels": [
+      "✅ مطابقة الدفع والموافقة"
+    ],
+    "title": "وجهة زر: ✅ مطابقة الدفع والموافقة",
+    "sources": [
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 730,
+        "function": "_order_detail"
+      },
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 1102,
+        "function": "_notify_payment_proof_admins"
+      }
+    ],
+    "kind": "callback",
+    "id": 53
+  },
+  {
+    "pattern": "adm_ich:auto_payment",
+    "label": "⚡ الإرسال التلقائي لبيانات الدفع: ⟪*⟫",
+    "labels": [
+      "⚡ الإرسال التلقائي لبيانات الدفع: ⟪*⟫"
+    ],
+    "title": "وجهة زر: ⚡ الإرسال التلقائي لبيانات الدفع: ⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 650,
+        "function": "individual_payment_settings_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 54
+  },
+  {
+    "pattern": "adm_ich:clearpay:⟪*⟫",
+    "label": "🗑 حذف البيانات المحفوظة",
+    "labels": [
+      "🗑 حذف البيانات المحفوظة"
+    ],
+    "title": "وجهة زر: 🗑 حذف البيانات المحفوظة",
+    "sources": [
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 687,
+        "function": "individual_payment_detail_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 55
+  },
+  {
+    "pattern": "adm_ich:detail:⟪*⟫",
+    "label": "📋 تفاصيل الطلب",
+    "labels": [
+      "📋 تفاصيل الطلب",
+      "🔙 تفاصيل الطلب",
+      "إلغاء",
+      "📋 مراجعة الطلب"
+    ],
+    "title": "وجهة زر: 📋 تفاصيل الطلب",
+    "sources": [
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 295,
+        "function": "_notify_order_admins"
+      },
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 618,
+        "function": "individual_orders_view"
+      },
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 856,
+        "function": "handle_individual_admin_callback"
+      },
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 870,
+        "function": "handle_individual_admin_callback"
+      },
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 889,
+        "function": "handle_individual_admin_callback"
+      },
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 1060,
+        "function": "handle_individual_admin_text"
+      },
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 1101,
+        "function": "_notify_payment_proof_admins"
+      }
+    ],
+    "kind": "callback",
+    "id": 56
+  },
+  {
+    "pattern": "adm_ich:home",
+    "label": "🔙 قائمة الطلبات",
+    "labels": [
+      "🔙 قائمة الطلبات",
+      "قائمة الطلبات"
+    ],
+    "title": "وجهة زر: 🔙 قائمة الطلبات",
+    "sources": [
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 738,
+        "function": "_order_detail"
+      },
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 945,
+        "function": "handle_individual_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 57
+  },
+  {
+    "pattern": "adm_ich:orders",
+    "label": "📋 طلبات الاشتراك الفردي",
+    "labels": [
+      "📋 طلبات الاشتراك الفردي"
+    ],
+    "title": "وجهة زر: 📋 طلبات الاشتراك الفردي",
+    "sources": [
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 664,
+        "function": "individual_payment_settings_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 58
+  },
+  {
+    "pattern": "adm_ich:payinfo:⟪*⟫",
+    "label": "⟪*⟫ — ⟪*⟫",
+    "labels": [
+      "⟪*⟫ — ⟪*⟫",
+      "إلغاء"
+    ],
+    "title": "وجهة زر: ⟪*⟫ — ⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 630,
+        "function": "individual_payment_settings_view"
+      },
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 811,
+        "function": "handle_individual_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 59
+  },
+  {
+    "pattern": "adm_ich:reject:⟪*⟫",
+    "label": "❌ رفض الطلب",
+    "labels": [
+      "❌ رفض الطلب"
+    ],
+    "title": "وجهة زر: ❌ رفض الطلب",
+    "sources": [
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 296,
+        "function": "_notify_order_admins"
+      },
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 736,
+        "function": "_order_detail"
+      },
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 1103,
+        "function": "_notify_payment_proof_admins"
+      }
+    ],
+    "kind": "callback",
+    "id": 60
+  },
+  {
+    "pattern": "adm_ich:send:⟪*⟫",
+    "label": "📨 إرسال تعليمات الدفع",
+    "labels": [
+      "📨 إرسال تعليمات الدفع",
+      "📨 إرسال / تحديث تعليمات الدفع"
+    ],
+    "title": "وجهة زر: 📨 إرسال تعليمات الدفع",
+    "sources": [
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 291,
+        "function": "_notify_order_admins"
+      },
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 722,
+        "function": "_order_detail"
+      }
+    ],
+    "kind": "callback",
+    "id": 61
+  },
+  {
+    "pattern": "adm_ich:send_manual:⟪*⟫",
+    "label": "✏️ كتابة تعليمات مخصصة لهذا الطلب",
+    "labels": [
+      "✏️ كتابة تعليمات مخصصة لهذا الطلب",
+      "✏️ إدخال تعليمات مخصصة"
+    ],
+    "title": "وجهة زر: ✏️ كتابة تعليمات مخصصة لهذا الطلب",
+    "sources": [
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 851,
+        "function": "handle_individual_admin_callback"
+      },
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 907,
+        "function": "handle_individual_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 62
+  },
+  {
+    "pattern": "adm_ich:send_saved:⟪*⟫",
+    "label": "📨 إرسال البيانات المحفوظة للمستخدم",
+    "labels": [
+      "📨 إرسال البيانات المحفوظة للمستخدم",
+      "🔄 إعادة الإرسال"
+    ],
+    "title": "وجهة زر: 📨 إرسال البيانات المحفوظة للمستخدم",
+    "sources": [
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 845,
+        "function": "handle_individual_admin_callback"
+      },
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 906,
+        "function": "handle_individual_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 63
+  },
+  {
+    "pattern": "adm_ich:setpay:⟪*⟫",
+    "label": "✏️ ضبط / تحديث البيانات",
+    "labels": [
+      "✏️ ضبط / تحديث البيانات"
+    ],
+    "title": "وجهة زر: ✏️ ضبط / تحديث البيانات",
+    "sources": [
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 683,
+        "function": "individual_payment_detail_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 64
+  },
+  {
+    "pattern": "adm_ich:settings",
+    "label": "💳 إعداد الاشتراك الفردي",
+    "labels": [
+      "💳 إعداد الاشتراك الفردي",
+      "🔙 إعداد الاشتراك الفردي",
+      "🔙 طرق الدفع",
+      "إلغاء",
+      "💳 إعدادات الدفع الفردي",
+      "💳 إعدادات بيانات الدفع"
+    ],
+    "title": "وجهة زر: 💳 إعداد الاشتراك الفردي",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 897,
+        "function": "_admin_section_view"
+      },
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 619,
+        "function": "individual_orders_view"
+      },
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 689,
+        "function": "individual_payment_detail_view"
+      },
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 780,
+        "function": "handle_individual_admin_callback"
+      },
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 993,
+        "function": "handle_individual_admin_text"
+      },
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 1026,
+        "function": "handle_individual_admin_text"
+      }
+    ],
+    "kind": "callback",
+    "id": 65
+  },
+  {
+    "pattern": "adm_ich:subscription_lock",
+    "label": "🔒 لوحة الاشتراك بقناة واحدة: ⟪*⟫",
+    "labels": [
+      "🔒 لوحة الاشتراك بقناة واحدة: ⟪*⟫"
+    ],
+    "title": "وجهة زر: 🔒 لوحة الاشتراك بقناة واحدة: ⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 658,
+        "function": "individual_payment_settings_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 66
+  },
+  {
+    "pattern": "adm_ich:timeout",
+    "label": "⏳ مهلة الدفع: ⟪*⟫ دقيقة",
+    "labels": [
+      "⏳ مهلة الدفع: ⟪*⟫ دقيقة"
+    ],
+    "title": "وجهة زر: ⏳ مهلة الدفع: ⟪*⟫ دقيقة",
+    "sources": [
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 642,
+        "function": "individual_payment_settings_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 67
+  },
+  {
+    "pattern": "adm_main",
+    "label": "🔙 رجوع إلى لوحة الأدمن",
+    "labels": [
+      "🔙 رجوع إلى لوحة الأدمن",
+      "🔙 إلغاء ورجوع",
+      "🔙 لوحة الإدارة",
+      "🔙 رجوع",
+      "❌ إلغاء والعودة للوحة الأدمن",
+      "🔙إلغاء وعودة❌"
+    ],
+    "title": "وجهة زر: 🔙 رجوع إلى لوحة الأدمن",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 128,
+        "function": "payment_gateways_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 432,
+        "function": "cmd_admin_bot_ban"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 450,
+        "function": "cmd_admin_channel_ban"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 801,
+        "function": "_operations_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 901,
+        "function": "_admin_section_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2971,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2986,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 3884,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 3907,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 4191,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 1209,
+        "function": "_handle_callback_impl"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 1374,
+        "function": "bot_ban_card_keyboard"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 1393,
+        "function": "bot_ban_unknown_keyboard"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 1928,
+        "function": "_handle_text_impl"
+      }
+    ],
+    "kind": "callback",
+    "id": 68
+  },
+  {
+    "pattern": "adm_maintenance:cancel_message_edit",
+    "label": "إلغاء",
+    "labels": [
+      "إلغاء"
+    ],
+    "title": "وجهة زر: إلغاء",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 2286,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2305,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2323,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 69
+  },
+  {
+    "pattern": "adm_maintenance:clear_access_message",
+    "label": "تعطيل رسالة الإشعار",
+    "labels": [
+      "تعطيل رسالة الإشعار"
+    ],
+    "title": "وجهة زر: تعطيل رسالة الإشعار",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 2285,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 70
+  },
+  {
+    "pattern": "adm_maintenance:default_inactive_message",
+    "label": "↩️ استعادة الرسالة الافتراضية",
+    "labels": [
+      "↩️ استعادة الرسالة الافتراضية"
+    ],
+    "title": "وجهة زر: ↩️ استعادة الرسالة الافتراضية",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 2322,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 71
+  },
+  {
+    "pattern": "adm_maintenance:default_reply",
+    "label": "↩️ استعادة الرد الافتراضي",
+    "labels": [
+      "↩️ استعادة الرد الافتراضي"
+    ],
+    "title": "وجهة زر: ↩️ استعادة الرد الافتراضي",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 2304,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 72
+  },
+  {
+    "pattern": "adm_maintenance:edit_access_message",
+    "label": "📨 رسالة السماح (مفعّلة)",
+    "labels": [
+      "📨 رسالة السماح (مفعّلة)",
+      "📨 رسالة السماح (معطّلة)"
+    ],
+    "title": "وجهة زر: 📨 رسالة السماح (مفعّلة)",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 955,
+        "function": "_maintenance_messages_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 73
+  },
+  {
+    "pattern": "adm_maintenance:edit_inactive_message",
+    "label": "♻️ تعديل رسالة إعادة التنشيط (مخصص)",
+    "labels": [
+      "♻️ تعديل رسالة إعادة التنشيط (مخصص)",
+      "♻️ تعديل رسالة إعادة التنشيط (الافتراضي)"
+    ],
+    "title": "وجهة زر: ♻️ تعديل رسالة إعادة التنشيط (مخصص)",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 954,
+        "function": "_maintenance_messages_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 74
+  },
+  {
+    "pattern": "adm_maintenance:edit_reply",
+    "label": "✍️ تعديل رد الصيانة (مخصص)",
+    "labels": [
+      "✍️ تعديل رد الصيانة (مخصص)",
+      "✍️ تعديل رد الصيانة (الافتراضي)"
+    ],
+    "title": "وجهة زر: ✍️ تعديل رد الصيانة (مخصص)",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 953,
+        "function": "_maintenance_messages_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 75
+  },
+  {
+    "pattern": "adm_maintenance:menu",
+    "label": "🔙 رجوع إلى وضع الصيانة",
+    "labels": [
+      "🔙 رجوع إلى وضع الصيانة",
+      "🔙 إعدادات الصيانة",
+      "إجراء من قسم الإدارة"
+    ],
+    "title": "وجهة زر: 🔙 رجوع إلى وضع الصيانة",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 897,
+        "function": "_admin_section_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 942,
+        "function": "_maintenance_modes_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 956,
+        "function": "_maintenance_messages_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1023,
+        "function": "_maintenance_queue_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 76
+  },
+  {
+    "pattern": "adm_maintenance:messages",
+    "label": "✍️ إعداد رسائل الصيانة",
+    "labels": [
+      "✍️ إعداد رسائل الصيانة"
+    ],
+    "title": "وجهة زر: ✍️ إعداد رسائل الصيانة",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 919,
+        "function": "_maintenance_mode_view"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 1507,
+        "function": "_handle_text_impl"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 1527,
+        "function": "_handle_text_impl"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 1547,
+        "function": "_handle_text_impl"
+      }
+    ],
+    "kind": "callback",
+    "id": 77
+  },
+  {
+    "pattern": "adm_maintenance:modes",
+    "label": "🔧 تغيير وضع الصيانة",
+    "labels": [
+      "🔧 تغيير وضع الصيانة"
+    ],
+    "title": "وجهة زر: 🔧 تغيير وضع الصيانة",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 918,
+        "function": "_maintenance_mode_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 78
+  },
+  {
+    "pattern": "adm_maintenance:queue",
+    "label": "⏳ طلبات الوصول (⟪*⟫)",
+    "labels": [
+      "⏳ طلبات الوصول (⟪*⟫)",
+      "إلغاء والعودة للقائمة",
+      "عرض الطلبات المعلقة (⟪*⟫)",
+      "فتح قائمة الطلبات"
+    ],
+    "title": "وجهة زر: ⏳ طلبات الوصول (⟪*⟫)",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 922,
+        "function": "_maintenance_mode_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2156,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2214,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2268,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2270,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 79
+  },
+  {
+    "pattern": "adm_maintenance:queue_allow_all",
+    "label": "✅ السماح للجميع",
+    "labels": [
+      "✅ السماح للجميع"
+    ],
+    "title": "وجهة زر: ✅ السماح للجميع",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 970,
+        "function": "_maintenance_queue_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 80
+  },
+  {
+    "pattern": "adm_maintenance:queue_allow_all_confirm",
+    "label": "✅ نعم، اسمح للجميع",
+    "labels": [
+      "✅ نعم، اسمح للجميع"
+    ],
+    "title": "وجهة زر: ✅ نعم، اسمح للجميع",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 2155,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 81
+  },
+  {
+    "pattern": "adm_maintenance:queue_keep:⟪*⟫:⟪*⟫",
+    "label": "⏳ إبقاء بالانتظار",
+    "labels": [
+      "⏳ إبقاء بالانتظار"
+    ],
+    "title": "وجهة زر: ⏳ إبقاء بالانتظار",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 992,
+        "function": "_maintenance_queue_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 82
+  },
+  {
+    "pattern": "adm_maintenance:queue_page:⟪*⟫",
+    "label": "⬅️ السابق",
+    "labels": [
+      "⬅️ السابق",
+      "التالي ➡️",
+      "✅ ⟪*⟫"
+    ],
+    "title": "وجهة زر: ⬅️ السابق",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1000,
+        "function": "_maintenance_queue_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1002,
+        "function": "_maintenance_queue_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1021,
+        "function": "_maintenance_queue_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 83
+  },
+  {
+    "pattern": "adm_maintenance:queue_⟪*⟫:⟪*⟫:⟪*⟫",
+    "label": "✅ ⟪*⟫ ⟪*⟫",
+    "labels": [
+      "✅ ⟪*⟫ ⟪*⟫"
+    ],
+    "title": "وجهة زر: ✅ ⟪*⟫ ⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 988,
+        "function": "_maintenance_queue_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 84
+  },
+  {
+    "pattern": "adm_maintenance:set:⟪*⟫",
+    "label": "adm_maintenance:set:⟪*⟫",
+    "labels": [],
+    "title": "وجهة زر: adm_maintenance:set:⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 941,
+        "function": "_maintenance_modes_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 85
+  },
+  {
+    "pattern": "adm_monitored:0",
+    "label": "📥 الرسائل المراقبة",
+    "labels": [
+      "📥 الرسائل المراقبة",
+      "🧹 مسح البحث",
+      "إلغاء والعودة للسجل",
+      "🔙 الرسائل المراقبة"
+    ],
+    "title": "وجهة زر: 📥 الرسائل المراقبة",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 897,
+        "function": "_admin_section_view"
+      },
+      {
+        "file": "handlers/monitoring.py",
+        "line": 236,
+        "function": "_monitoring_list_page"
+      },
+      {
+        "file": "handlers/monitoring.py",
+        "line": 320,
+        "function": "handle_monitored_callback"
+      },
+      {
+        "file": "handlers/monitoring.py",
+        "line": 392,
+        "function": "handle_monitored_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 86
+  },
+  {
+    "pattern": "adm_monitored:results:⟪*⟫",
+    "label": "⬅️ السابق",
+    "labels": [
+      "⬅️ السابق",
+      "التالي ➡️",
+      "🔙 نتائج البحث",
+      "🔙 الرسائل المراقبة"
+    ],
+    "title": "وجهة زر: ⬅️ السابق",
+    "sources": [
+      {
+        "file": "handlers/monitoring.py",
+        "line": 258,
+        "function": "_monitoring_list_page"
+      },
+      {
+        "file": "handlers/monitoring.py",
+        "line": 261,
+        "function": "_monitoring_list_page"
+      },
+      {
+        "file": "handlers/monitoring.py",
+        "line": 377,
+        "function": "handle_monitored_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 87
+  },
+  {
+    "pattern": "adm_monitored:search",
+    "label": "🔎 بحث",
+    "labels": [
+      "🔎 بحث"
+    ],
+    "title": "وجهة زر: 🔎 بحث",
+    "sources": [
+      {
+        "file": "handlers/monitoring.py",
+        "line": 234,
+        "function": "_monitoring_list_page"
+      },
+      {
+        "file": "handlers/monitoring.py",
+        "line": 337,
+        "function": "handle_monitored_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 88
+  },
+  {
+    "pattern": "adm_monitored:view:⟪*⟫:⟪*⟫",
+    "label": "عرض #⟪*⟫ — ⟪*⟫ (⟪*⟫)",
+    "labels": [
+      "عرض #⟪*⟫ — ⟪*⟫ (⟪*⟫)"
+    ],
+    "title": "وجهة زر: عرض #⟪*⟫ — ⟪*⟫ (⟪*⟫)",
+    "sources": [
+      {
+        "file": "handlers/monitoring.py",
+        "line": 247,
+        "function": "_monitoring_list_page"
+      }
+    ],
+    "kind": "callback",
+    "id": 89
+  },
+  {
+    "pattern": "adm_monitored:⟪*⟫",
+    "label": "⬅️ السابق",
+    "labels": [
+      "⬅️ السابق",
+      "التالي ➡️",
+      "🔙 الرسائل المراقبة",
+      "🔙 نتائج البحث"
+    ],
+    "title": "وجهة زر: ⬅️ السابق",
+    "sources": [
+      {
+        "file": "handlers/monitoring.py",
+        "line": 258,
+        "function": "_monitoring_list_page"
+      },
+      {
+        "file": "handlers/monitoring.py",
+        "line": 261,
+        "function": "_monitoring_list_page"
+      },
+      {
+        "file": "handlers/monitoring.py",
+        "line": 353,
+        "function": "handle_monitored_callback"
+      },
+      {
+        "file": "handlers/monitoring.py",
+        "line": 377,
+        "function": "handle_monitored_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 90
+  },
+  {
+    "pattern": "adm_monitoring:toggle",
+    "label": "إجراء من قسم الإدارة",
+    "labels": [
+      "إجراء من قسم الإدارة"
+    ],
+    "title": "وجهة زر: إجراء من قسم الإدارة",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 897,
+        "function": "_admin_section_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 91
+  },
+  {
+    "pattern": "adm_operations",
+    "label": "🧭 مركز العمليات",
+    "labels": [
+      "🧭 مركز العمليات",
+      "🔄 تحديث",
+      "🔙 مركز العمليات"
+    ],
+    "title": "وجهة زر: 🧭 مركز العمليات",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 765,
+        "function": "_admin_home_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 800,
+        "function": "_operations_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 827,
+        "function": "_audit_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 92
+  },
+  {
+    "pattern": "adm_pay_accept_full:⟪*⟫:⟪*⟫:⟪*⟫",
+    "label": "✅ قبول كامل — دائم",
+    "labels": [
+      "✅ قبول كامل — دائم"
+    ],
+    "title": "وجهة زر: ✅ قبول كامل — دائم",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 4163,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 93
+  },
+  {
+    "pattern": "adm_pay_accept_partial:⟪*⟫:⟪*⟫:⟪*⟫",
+    "label": "⏳ قبول جزئي — قيد المعالجة",
+    "labels": [
+      "⏳ قبول جزئي — قيد المعالجة"
+    ],
+    "title": "وجهة زر: ⏳ قبول جزئي — قيد المعالجة",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 4175,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 94
+  },
+  {
+    "pattern": "adm_pay_accept_temporary:⟪*⟫:⟪*⟫:⟪*⟫",
+    "label": "🗓 قبول مؤقت — شهر",
+    "labels": [
+      "🗓 قبول مؤقت — شهر"
+    ],
+    "title": "وجهة زر: 🗓 قبول مؤقت — شهر",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 4169,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 95
+  },
+  {
+    "pattern": "adm_pay_clear",
+    "label": "🧹 مسح البحث",
+    "labels": [
+      "🧹 مسح البحث"
+    ],
+    "title": "وجهة زر: 🧹 مسح البحث",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1326,
+        "function": "payments_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 96
+  },
+  {
+    "pattern": "adm_pay_filter:all",
+    "label": "📚 الكل",
+    "labels": [
+      "📚 الكل"
+    ],
+    "title": "وجهة زر: 📚 الكل",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1324,
+        "function": "payments_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 97
+  },
+  {
+    "pattern": "adm_pay_filter:approved",
+    "label": "✅ مقبولة",
+    "labels": [
+      "✅ مقبولة"
+    ],
+    "title": "وجهة زر: ✅ مقبولة",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1318,
+        "function": "payments_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 98
+  },
+  {
+    "pattern": "adm_pay_filter:pending",
+    "label": "⏳ معلقة",
+    "labels": [
+      "⏳ معلقة"
+    ],
+    "title": "وجهة زر: ⏳ معلقة",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1317,
+        "function": "payments_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 99
+  },
+  {
+    "pattern": "adm_pay_filter:rejected",
+    "label": "❌ مرفوضة",
+    "labels": [
+      "❌ مرفوضة"
+    ],
+    "title": "وجهة زر: ❌ مرفوضة",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1319,
+        "function": "payments_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 100
+  },
+  {
+    "pattern": "adm_pay_no:⟪*⟫:⟪*⟫:notice",
+    "label": "❌ رفض",
+    "labels": [
+      "❌ رفض"
+    ],
+    "title": "وجهة زر: ❌ رفض",
+    "sources": [
+      {
+        "file": "handlers/payment.py",
+        "line": 874,
+        "function": "process_payment_submission"
+      }
+    ],
+    "kind": "callback",
+    "id": 101
+  },
+  {
+    "pattern": "adm_pay_no:⟪*⟫:⟪*⟫:⟪*⟫",
+    "label": "❌ رفض #⟪*⟫",
+    "labels": [
+      "❌ رفض #⟪*⟫"
+    ],
+    "title": "وجهة زر: ❌ رفض #⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1280,
+        "function": "payments_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 102
+  },
+  {
+    "pattern": "adm_pay_no_default:⟪*⟫:⟪*⟫:⟪*⟫",
+    "label": "رفض دون سبب إضافي",
+    "labels": [
+      "رفض دون سبب إضافي"
+    ],
+    "title": "وجهة زر: رفض دون سبب إضافي",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 4142,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 103
+  },
+  {
+    "pattern": "adm_pay_ok:⟪*⟫:⟪*⟫:notice",
+    "label": "✅ قبول",
+    "labels": [
+      "✅ قبول"
+    ],
+    "title": "وجهة زر: ✅ قبول",
+    "sources": [
+      {
+        "file": "handlers/payment.py",
+        "line": 871,
+        "function": "process_payment_submission"
+      }
+    ],
+    "kind": "callback",
+    "id": 104
+  },
+  {
+    "pattern": "adm_pay_ok:⟪*⟫:⟪*⟫:⟪*⟫",
+    "label": "✅ موافقة #⟪*⟫",
+    "labels": [
+      "✅ موافقة #⟪*⟫"
+    ],
+    "title": "وجهة زر: ✅ موافقة #⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1276,
+        "function": "payments_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 105
+  },
+  {
+    "pattern": "adm_pay_page:⟪*⟫",
+    "label": "⬅️ السابق",
+    "labels": [
+      "⬅️ السابق",
+      "التالي ➡️",
+      "【⟪*⟫】"
+    ],
+    "title": "وجهة زر: ⬅️ السابق",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1297,
+        "function": "payments_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1301,
+        "function": "payments_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1311,
+        "function": "payments_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 106
+  },
+  {
+    "pattern": "adm_pay_search",
+    "label": "🔎 بحث",
+    "labels": [
+      "🔎 بحث"
+    ],
+    "title": "وجهة زر: 🔎 بحث",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1325,
+        "function": "payments_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 107
+  },
+  {
+    "pattern": "adm_payment_gateways",
+    "label": "🔙 رجوع إلى بوابات الدفع",
+    "labels": [
+      "🔙 رجوع إلى بوابات الدفع",
+      "💳 إدارة بوابات الدفع المؤقتة"
+    ],
+    "title": "وجهة زر: 🔙 رجوع إلى بوابات الدفع",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 179,
+        "function": "payment_gateway_settings_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 897,
+        "function": "_admin_section_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 108
+  },
+  {
+    "pattern": "adm_pending",
+    "label": "📋 المدفوعات المعلقة",
+    "labels": [
+      "📋 المدفوعات المعلقة",
+      "🔙 رجوع",
+      "❌ إلغاء",
+      "📋 طلبات الدفع المعلقة"
+    ],
+    "title": "وجهة زر: 📋 المدفوعات المعلقة",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 792,
+        "function": "_operations_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 897,
+        "function": "_admin_section_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 3986,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 4065,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 4147,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 4180,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 109
+  },
+  {
+    "pattern": "adm_pg:sham",
+    "label": "شام كاش",
+    "labels": [
+      "شام كاش"
+    ],
+    "title": "وجهة زر: شام كاش",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 125,
+        "function": "payment_gateways_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 110
+  },
+  {
+    "pattern": "adm_pg:syriatel",
+    "label": "سيريتل كاش",
+    "labels": [
+      "سيريتل كاش"
+    ],
+    "title": "وجهة زر: سيريتل كاش",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 126,
+        "function": "payment_gateways_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 111
+  },
+  {
+    "pattern": "adm_pg:visa",
+    "label": "فيزا أو ماستر كارد",
+    "labels": [
+      "فيزا أو ماستر كارد"
+    ],
+    "title": "وجهة زر: فيزا أو ماستر كارد",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 127,
+        "function": "payment_gateways_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 112
+  },
+  {
+    "pattern": "adm_pg:visa:visa_info",
+    "label": "معلومات صفحة الدفع: جاهزة لرابط واحد",
+    "labels": [
+      "معلومات صفحة الدفع: جاهزة لرابط واحد",
+      "معلومات صفحة الدفع: يلزم تحديثها قبل كل رابط"
+    ],
+    "title": "وجهة زر: معلومات صفحة الدفع: جاهزة لرابط واحد",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 151,
+        "function": "payment_gateway_settings_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 113
+  },
+  {
+    "pattern": "adm_pg:⟪*⟫",
+    "label": "🔙 رجوع لإعدادات البوابة",
+    "labels": [
+      "🔙 رجوع لإعدادات البوابة",
+      "🔙 رجوع إلى إعدادات البوابة",
+      "🔙 رجوع",
+      "🔙 العودة إلى إعدادات البوابة"
+    ],
+    "title": "وجهة زر: 🔙 رجوع لإعدادات البوابة",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 272,
+        "function": "payment_link_history_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 410,
+        "function": "create_gateway_link_card"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 589,
+        "function": "active_links_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 3432,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 3447,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 3487,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 3570,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/payment.py",
+        "line": 395,
+        "function": "process_payment_gateway_admin_input"
+      }
+    ],
+    "kind": "callback",
+    "id": 114
+  },
+  {
+    "pattern": "adm_pg:⟪*⟫:active:0",
+    "label": "🔗 الروابط الفعالة حاليًا",
+    "labels": [
+      "🔗 الروابط الفعالة حاليًا"
+    ],
+    "title": "وجهة زر: 🔗 الروابط الفعالة حاليًا",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 168,
+        "function": "payment_gateway_settings_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 115
+  },
+  {
+    "pattern": "adm_pg:⟪*⟫:active:⟪*⟫",
+    "label": "⬅️ السابق",
+    "labels": [
+      "⬅️ السابق",
+      "التالي ➡️",
+      "🔄 تحديث القائمة",
+      "🔙 رجوع إلى الروابط الفعالة"
+    ],
+    "title": "وجهة زر: ⬅️ السابق",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 563,
+        "function": "active_links_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 567,
+        "function": "active_links_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 587,
+        "function": "active_links_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 3392,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 116
+  },
+  {
+    "pattern": "adm_pg:⟪*⟫:code",
+    "label": "كود الدفع: مضبوط — تحديث الكود",
+    "labels": [
+      "كود الدفع: مضبوط — تحديث الكود",
+      "كود الدفع: غير مضبوط — تحديث الكود"
+    ],
+    "title": "وجهة زر: كود الدفع: مضبوط — تحديث الكود",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 139,
+        "function": "payment_gateway_settings_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 117
+  },
+  {
+    "pattern": "adm_pg:⟪*⟫:duration",
+    "label": "المدة الافتراضية: ⟪*⟫ دقيقة — تغيير",
+    "labels": [
+      "المدة الافتراضية: ⟪*⟫ دقيقة — تغيير"
+    ],
+    "title": "وجهة زر: المدة الافتراضية: ⟪*⟫ دقيقة — تغيير",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 160,
+        "function": "payment_gateway_settings_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 118
+  },
+  {
+    "pattern": "adm_pg:⟪*⟫:generate",
+    "label": "إنشاء رابط مؤقت",
+    "labels": [
+      "إنشاء رابط مؤقت"
+    ],
+    "title": "وجهة زر: إنشاء رابط مؤقت",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 165,
+        "function": "payment_gateway_settings_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 119
+  },
+  {
+    "pattern": "adm_pg:⟪*⟫:prices",
+    "label": "💰 الأسعار",
+    "labels": [
+      "💰 الأسعار"
+    ],
+    "title": "وجهة زر: 💰 الأسعار",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 166,
+        "function": "payment_gateway_settings_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 120
+  },
+  {
+    "pattern": "adm_pg:⟪*⟫:refresh:0",
+    "label": "🔄 تحديث تتبع الروابط",
+    "labels": [
+      "🔄 تحديث تتبع الروابط"
+    ],
+    "title": "وجهة زر: 🔄 تحديث تتبع الروابط",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 173,
+        "function": "payment_gateway_settings_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 121
+  },
+  {
+    "pattern": "adm_pg_copy:⟪*⟫:⟪*⟫",
+    "label": "📋 نسخ الرابط",
+    "labels": [
+      "📋 نسخ الرابط"
+    ],
+    "title": "وجهة زر: 📋 نسخ الرابط",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 399,
+        "function": "create_gateway_link_card"
+      }
+    ],
+    "kind": "callback",
+    "id": 122
+  },
+  {
+    "pattern": "adm_pg_link:⟪*⟫:⟪*⟫:⟪*⟫",
+    "label": "#⟪*⟫ — ⟪*⟫",
+    "labels": [
+      "#⟪*⟫ — ⟪*⟫",
+      "🔄 تحديث البطاقة"
+    ],
+    "title": "وجهة زر: #⟪*⟫ — ⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 580,
+        "function": "active_links_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 3386,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 123
+  },
+  {
+    "pattern": "adm_pg_send:⟪*⟫:⟪*⟫",
+    "label": "🤖 إرسال الرابط عبر البوت",
+    "labels": [
+      "🤖 إرسال الرابط عبر البوت"
+    ],
+    "title": "وجهة زر: 🤖 إرسال الرابط عبر البوت",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 405,
+        "function": "create_gateway_link_card"
+      }
+    ],
+    "kind": "callback",
+    "id": 124
+  },
+  {
+    "pattern": "adm_pgd:⟪*⟫:⟪*⟫:⟪*⟫:⟪*⟫",
+    "label": "تفاصيل الرابط #⟪*⟫",
+    "labels": [
+      "تفاصيل الرابط #⟪*⟫"
+    ],
+    "title": "وجهة زر: تفاصيل الرابط #⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 265,
+        "function": "payment_link_history_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 125
+  },
+  {
+    "pattern": "adm_pgh:⟪*⟫:all:0",
+    "label": "🗂 سجل الروابط",
+    "labels": [
+      "🗂 سجل الروابط"
+    ],
+    "title": "وجهة زر: 🗂 سجل الروابط",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 177,
+        "function": "payment_gateway_settings_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 126
+  },
+  {
+    "pattern": "adm_pgh:⟪*⟫:⟪*⟫:0",
+    "label": "【⟪*⟫】",
+    "labels": [
+      "【⟪*⟫】"
+    ],
+    "title": "وجهة زر: 【⟪*⟫】",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 234,
+        "function": "payment_link_history_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 127
+  },
+  {
+    "pattern": "adm_pgh:⟪*⟫:⟪*⟫:⟪*⟫",
+    "label": "⬅️ السابق",
+    "labels": [
+      "⬅️ السابق",
+      "التالي ➡️",
+      "🔙 رجوع للسجل",
+      "🔙 رجوع لسجل الروابط"
+    ],
+    "title": "وجهة زر: ⬅️ السابق",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 253,
+        "function": "payment_link_history_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 257,
+        "function": "payment_link_history_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 3232,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 3304,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/payment.py",
+        "line": 269,
+        "function": "process_payment_gateway_admin_input"
+      }
+    ],
+    "kind": "callback",
+    "id": 128
+  },
+  {
+    "pattern": "adm_pghc:⟪*⟫:⟪*⟫",
+    "label": "✖ مسح البحث",
+    "labels": [
+      "✖ مسح البحث"
+    ],
+    "title": "وجهة زر: ✖ مسح البحث",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 247,
+        "function": "payment_link_history_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 129
+  },
+  {
+    "pattern": "adm_pghs:⟪*⟫:⟪*⟫:⟪*⟫",
+    "label": "🔎 بحث برقم الرابط أو المستخدم",
+    "labels": [
+      "🔎 بحث برقم الرابط أو المستخدم"
+    ],
+    "title": "وجهة زر: 🔎 بحث برقم الرابط أو المستخدم",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 243,
+        "function": "payment_link_history_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 130
+  },
+  {
+    "pattern": "adm_ref_channel:⟪*⟫",
+    "label": "⟪*⟫ (⟪*⟫)",
+    "labels": [
+      "⟪*⟫ (⟪*⟫)"
+    ],
+    "title": "وجهة زر: ⟪*⟫ (⟪*⟫)",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 2581,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 131
+  },
+  {
+    "pattern": "adm_ref_channels",
+    "label": "📡 اختيار قناة الدعوات",
+    "labels": [
+      "📡 اختيار قناة الدعوات"
+    ],
+    "title": "وجهة زر: 📡 اختيار قناة الدعوات",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 2491,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 132
+  },
+  {
+    "pattern": "adm_ref_leaderboard:0",
+    "label": "🏆 سجل المروجين وترتيبهم",
+    "labels": [
+      "🏆 سجل المروجين وترتيبهم"
+    ],
+    "title": "وجهة زر: 🏆 سجل المروجين وترتيبهم",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 2493,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 133
+  },
+  {
+    "pattern": "adm_ref_leaderboard:⟪*⟫",
+    "label": "⬅️ السابق",
+    "labels": [
+      "⬅️ السابق",
+      "التالي ➡️"
+    ],
+    "title": "وجهة زر: ⬅️ السابق",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 2543,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2547,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 134
+  },
+  {
+    "pattern": "adm_ref_setting:count_hours",
+    "label": "⏱ تعديل مدة التحقق",
+    "labels": [
+      "⏱ تعديل مدة التحقق"
+    ],
+    "title": "وجهة زر: ⏱ تعديل مدة التحقق",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 2503,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 135
+  },
+  {
+    "pattern": "adm_ref_setting:free_duration_days",
+    "label": "📅 تعديل مدة الاشتراك",
+    "labels": [
+      "📅 تعديل مدة الاشتراك"
+    ],
+    "title": "وجهة زر: 📅 تعديل مدة الاشتراك",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 2508,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 136
+  },
+  {
+    "pattern": "adm_ref_setting:points_required",
+    "label": "🎯 تعديل النقاط المطلوبة",
+    "labels": [
+      "🎯 تعديل النقاط المطلوبة"
+    ],
+    "title": "وجهة زر: 🎯 تعديل النقاط المطلوبة",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 2498,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 137
+  },
+  {
+    "pattern": "adm_ref_toggle",
+    "label": "⏸ تعطيل النظام",
+    "labels": [
+      "⏸ تعطيل النظام",
+      "▶️ تفعيل النظام"
+    ],
+    "title": "وجهة زر: ⏸ تعطيل النظام",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 2486,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 138
+  },
+  {
+    "pattern": "adm_referrals",
+    "label": "🔄 تحديث",
+    "labels": [
+      "🔄 تحديث",
+      "🔙 إدارة الدعوات",
+      "🎁 العودة إلى إدارة الدعوات",
+      "🔙 رجوع",
+      "❌ إلغاء",
+      "🎁 إدارة نظام الدعوات"
+    ],
+    "title": "وجهة زر: 🔄 تحديث",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 897,
+        "function": "_admin_section_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2512,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2550,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2566,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2591,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2614,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2636,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/referrals.py",
+        "line": 195,
+        "function": "handle_referral_admin_input"
+      }
+    ],
+    "kind": "callback",
+    "id": 139
+  },
+  {
+    "pattern": "adm_section:broadcast",
+    "label": "📣 الإذاعة",
+    "labels": [
+      "📣 الإذاعة",
+      "🔙 رجوع إلى الإذاعة"
+    ],
+    "title": "وجهة زر: 📣 الإذاعة",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 770,
+        "function": "_admin_home_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 3641,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 140
+  },
+  {
+    "pattern": "adm_section:payments",
+    "label": "💳 المدفوعات",
+    "labels": [
+      "💳 المدفوعات",
+      "🔙 رجوع إلى المدفوعات"
+    ],
+    "title": "وجهة زر: 💳 المدفوعات",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 768,
+        "function": "_admin_home_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1329,
+        "function": "payments_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 141
+  },
+  {
+    "pattern": "adm_section:settings",
+    "label": "🔙 رجوع",
+    "labels": [
+      "🔙 رجوع",
+      "🔙 إعدادات البوت",
+      "⚙️ إعدادات البوت"
+    ],
+    "title": "وجهة زر: 🔙 رجوع",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 492,
+        "function": "variable_details_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 638,
+        "function": "linked_channels_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 671,
+        "function": "bot_bans_page_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 771,
+        "function": "_admin_home_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 901,
+        "function": "_admin_section_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2513,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 665,
+        "function": "individual_payment_settings_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 142
+  },
+  {
+    "pattern": "adm_section:tools",
+    "label": "🧰 أدوات الإدارة",
+    "labels": [
+      "🧰 أدوات الإدارة",
+      "🔙 رجوع"
+    ],
+    "title": "وجهة زر: 🧰 أدوات الإدارة",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 897,
+        "function": "_admin_section_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 923,
+        "function": "_maintenance_mode_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1036,
+        "function": "_users_export_options_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2385,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 143
+  },
+  {
+    "pattern": "adm_section:users",
+    "label": "👥 المستخدمون والدعم",
+    "labels": [
+      "👥 المستخدمون والدعم",
+      "🔙 رجوع",
+      "🔙 المستخدمون والدعم"
+    ],
+    "title": "وجهة زر: 👥 المستخدمون والدعم",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 767,
+        "function": "_admin_home_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1077,
+        "function": "user_activity_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1120,
+        "function": "user_activity_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1151,
+        "function": "user_activity_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1180,
+        "function": "user_activity_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1216,
+        "function": "user_activity_linked_channels_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1429,
+        "function": "subscriptions_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2416,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/monitoring.py",
+        "line": 264,
+        "function": "_monitoring_list_page"
+      },
+      {
+        "file": "handlers/monitoring.py",
+        "line": 382,
+        "function": "handle_monitored_callback"
+      },
+      {
+        "file": "handlers/support.py",
+        "line": 147,
+        "function": "_view_keyboard"
+      },
+      {
+        "file": "handlers/support.py",
+        "line": 336,
+        "function": "_show_admin_conversations"
+      }
+    ],
+    "kind": "callback",
+    "id": 144
+  },
+  {
+    "pattern": "adm_start_link",
+    "label": "🔗 رابط بدء البوت",
+    "labels": [
+      "🔗 رابط بدء البوت"
+    ],
+    "title": "وجهة زر: 🔗 رابط بدء البوت",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 897,
+        "function": "_admin_section_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 145
+  },
+  {
+    "pattern": "adm_sub:balance:⟪*⟫",
+    "label": "💰 حالة الدفعة الجزئية",
+    "labels": [
+      "💰 حالة الدفعة الجزئية"
+    ],
+    "title": "وجهة زر: 💰 حالة الدفعة الجزئية",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1467,
+        "function": "subscription_detail_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 146
+  },
+  {
+    "pattern": "adm_sub:clear_search",
+    "label": "🧹 مسح البحث",
+    "labels": [
+      "🧹 مسح البحث"
+    ],
+    "title": "وجهة زر: 🧹 مسح البحث",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1427,
+        "function": "subscriptions_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 147
+  },
+  {
+    "pattern": "adm_sub:detail:⟪*⟫",
+    "label": "📄 تفاصيل ⟪*⟫",
+    "labels": [
+      "📄 تفاصيل ⟪*⟫",
+      "🔙 رجوع",
+      "إلغاء"
+    ],
+    "title": "وجهة زر: 📄 تفاصيل ⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1386,
+        "function": "subscriptions_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2806,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2834,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2857,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2874,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2913,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2941,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2954,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 148
+  },
+  {
+    "pattern": "adm_sub:extend:⟪*⟫:30",
+    "label": "➕ شهر",
+    "labels": [
+      "➕ شهر"
+    ],
+    "title": "وجهة زر: ➕ شهر",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1456,
+        "function": "subscription_detail_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 149
+  },
+  {
+    "pattern": "adm_sub:extend:⟪*⟫:60",
+    "label": "➕ شهران",
+    "labels": [
+      "➕ شهران"
+    ],
+    "title": "وجهة زر: ➕ شهران",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1459,
+        "function": "subscription_detail_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 150
+  },
+  {
+    "pattern": "adm_sub:extend:⟪*⟫:7",
+    "label": "➕ 7 أيام",
+    "labels": [
+      "➕ 7 أيام"
+    ],
+    "title": "وجهة زر: ➕ 7 أيام",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1455,
+        "function": "subscription_detail_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 151
+  },
+  {
+    "pattern": "adm_sub:extend:⟪*⟫:90",
+    "label": "➕ 3 أشهر",
+    "labels": [
+      "➕ 3 أشهر"
+    ],
+    "title": "وجهة زر: ➕ 3 أشهر",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1460,
+        "function": "subscription_detail_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 152
+  },
+  {
+    "pattern": "adm_sub:extend_custom:⟪*⟫",
+    "label": "➕ مدة مخصصة",
+    "labels": [
+      "➕ مدة مخصصة"
+    ],
+    "title": "وجهة زر: ➕ مدة مخصصة",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1463,
+        "function": "subscription_detail_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 153
+  },
+  {
+    "pattern": "adm_sub:list:active:0",
+    "label": "✅ الفعالون",
+    "labels": [
+      "✅ الفعالون",
+      "🔙 رجوع",
+      "🔙 قائمة الاشتراكات",
+      "🔙 إدارة الاشتراكات",
+      "إلغاء",
+      "👥 إدارة الاشتراكات"
+    ],
+    "title": "وجهة زر: ✅ الفعالون",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 897,
+        "function": "_admin_section_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1420,
+        "function": "subscriptions_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1439,
+        "function": "subscription_detail_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1495,
+        "function": "subscription_detail_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1547,
+        "function": "gift_codes_menu_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1577,
+        "function": "gift_codes_history_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2773,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 154
+  },
+  {
+    "pattern": "adm_sub:list:active:⟪*⟫",
+    "label": "⬅️ السابق",
+    "labels": [
+      "⬅️ السابق",
+      "التالي ➡️"
+    ],
+    "title": "وجهة زر: ⬅️ السابق",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1409,
+        "function": "subscriptions_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1413,
+        "function": "subscriptions_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 155
+  },
+  {
+    "pattern": "adm_sub:list:all:0",
+    "label": "📋 الكل",
+    "labels": [
+      "📋 الكل"
+    ],
+    "title": "وجهة زر: 📋 الكل",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1424,
+        "function": "subscriptions_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 156
+  },
+  {
+    "pattern": "adm_sub:list:expired:0",
+    "label": "⏰ المنتهية",
+    "labels": [
+      "⏰ المنتهية"
+    ],
+    "title": "وجهة زر: ⏰ المنتهية",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1421,
+        "function": "subscriptions_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 157
+  },
+  {
+    "pattern": "adm_sub:list:pending:0",
+    "label": "👥 الاشتراكات قيد المعالجة",
+    "labels": [
+      "👥 الاشتراكات قيد المعالجة"
+    ],
+    "title": "وجهة زر: 👥 الاشتراكات قيد المعالجة",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 794,
+        "function": "_operations_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 158
+  },
+  {
+    "pattern": "adm_sub:note:⟪*⟫",
+    "label": "📝 ملاحظة",
+    "labels": [
+      "📝 ملاحظة"
+    ],
+    "title": "وجهة زر: 📝 ملاحظة",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1470,
+        "function": "subscription_detail_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 159
+  },
+  {
+    "pattern": "adm_sub:permanent:⟪*⟫",
+    "label": "♾ دائم",
+    "labels": [
+      "♾ دائم"
+    ],
+    "title": "وجهة زر: ♾ دائم",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1464,
+        "function": "subscription_detail_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 160
+  },
+  {
+    "pattern": "adm_sub:permanent_confirm:⟪*⟫",
+    "label": "✅ تأكيد",
+    "labels": [
+      "✅ تأكيد"
+    ],
+    "title": "وجهة زر: ✅ تأكيد",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 2871,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 161
+  },
+  {
+    "pattern": "adm_sub:quiet_activation:⟪*⟫",
+    "label": "🤫 تفعيل بصمت",
+    "labels": [
+      "🤫 تفعيل بصمت"
+    ],
+    "title": "وجهة زر: 🤫 تفعيل بصمت",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1393,
+        "function": "subscriptions_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1473,
+        "function": "subscription_detail_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 162
+  },
+  {
+    "pattern": "adm_sub:quiet_full:⟪*⟫",
+    "label": "✅ كامل — شهر بصمت",
+    "labels": [
+      "✅ كامل — شهر بصمت"
+    ],
+    "title": "وجهة زر: ✅ كامل — شهر بصمت",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 2795,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 163
+  },
+  {
+    "pattern": "adm_sub:quiet_partial:⟪*⟫",
+    "label": "💰 جزئي — شهر بصمت",
+    "labels": [
+      "💰 جزئي — شهر بصمت"
+    ],
+    "title": "وجهة زر: 💰 جزئي — شهر بصمت",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 2800,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 164
+  },
+  {
+    "pattern": "adm_sub:reactivate:⟪*⟫",
+    "label": "🔄 إعادة تفعيل شهر",
+    "labels": [
+      "🔄 إعادة تفعيل شهر"
+    ],
+    "title": "وجهة زر: 🔄 إعادة تفعيل شهر",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1489,
+        "function": "subscription_detail_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 165
+  },
+  {
+    "pattern": "adm_sub:revoke:⟪*⟫",
+    "label": "❌ سحب الاشتراك فورًا",
+    "labels": [
+      "❌ سحب الاشتراك فورًا"
+    ],
+    "title": "وجهة زر: ❌ سحب الاشتراك فورًا",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1481,
+        "function": "subscription_detail_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 166
+  },
+  {
+    "pattern": "adm_sub:revoke_confirm:⟪*⟫",
+    "label": "✅ تأكيد السحب",
+    "labels": [
+      "✅ تأكيد السحب"
+    ],
+    "title": "وجهة زر: ✅ تأكيد السحب",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 2909,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 167
+  },
+  {
+    "pattern": "adm_sub:search",
+    "label": "🔎 بحث",
+    "labels": [
+      "🔎 بحث"
+    ],
+    "title": "وجهة زر: 🔎 بحث",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1425,
+        "function": "subscriptions_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 168
+  },
+  {
+    "pattern": "adm_support_link",
+    "label": "🔗 رابط الدعم الثابت",
+    "labels": [
+      "🔗 رابط الدعم الثابت"
+    ],
+    "title": "وجهة زر: 🔗 رابط الدعم الثابت",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 897,
+        "function": "_admin_section_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 169
+  },
+  {
+    "pattern": "adm_users_export",
+    "label": "📥 تحميل المستخدمين",
+    "labels": [
+      "📥 تحميل المستخدمين"
+    ],
+    "title": "وجهة زر: 📥 تحميل المستخدمين",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 897,
+        "function": "_admin_section_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 170
+  },
+  {
+    "pattern": "adm_users_export:pdf",
+    "label": "📄 تحميل PDF منسق",
+    "labels": [
+      "📄 تحميل PDF منسق"
+    ],
+    "title": "وجهة زر: 📄 تحميل PDF منسق",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1034,
+        "function": "_users_export_options_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 171
+  },
+  {
+    "pattern": "adm_users_export:txt",
+    "label": "📝 تحميل TXT",
+    "labels": [
+      "📝 تحميل TXT"
+    ],
+    "title": "وجهة زر: 📝 تحميل TXT",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 1035,
+        "function": "_users_export_options_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 172
+  },
+  {
+    "pattern": "adm_vd:button_add",
+    "label": "➕ إضافة زر",
+    "labels": [
+      "➕ إضافة زر"
+    ],
+    "title": "وجهة زر: ➕ إضافة زر",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 504,
+        "function": "variable_details_buttons_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 173
+  },
+  {
+    "pattern": "adm_vd:button_change:⟪*⟫",
+    "label": "✏️ تعديل الاسم أو الرابط",
+    "labels": [
+      "✏️ تعديل الاسم أو الرابط"
+    ],
+    "title": "وجهة زر: ✏️ تعديل الاسم أو الرابط",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 522,
+        "function": "variable_details_button_editor_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 174
+  },
+  {
+    "pattern": "adm_vd:button_delete:⟪*⟫",
+    "label": "🗑 حذف الزر",
+    "labels": [
+      "🗑 حذف الزر"
+    ],
+    "title": "وجهة زر: 🗑 حذف الزر",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 534,
+        "function": "variable_details_button_editor_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 175
+  },
+  {
+    "pattern": "adm_vd:button_edit:⟪*⟫",
+    "label": "✏️ ⟪*⟫",
+    "labels": [
+      "✏️ ⟪*⟫"
+    ],
+    "title": "وجهة زر: ✏️ ⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 502,
+        "function": "variable_details_buttons_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 176
+  },
+  {
+    "pattern": "adm_vd:button_style:⟪*⟫:⟪*⟫",
+    "label": "adm_vd:button_style:⟪*⟫:⟪*⟫",
+    "labels": [],
+    "title": "وجهة زر: adm_vd:button_style:⟪*⟫:⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 525,
+        "function": "variable_details_button_editor_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 177
+  },
+  {
+    "pattern": "adm_vd:buttons",
+    "label": "إدارة أزرار الصفحة",
+    "labels": [
+      "إدارة أزرار الصفحة",
+      "🔙 رجوع للأزرار",
+      "🔙 رجوع"
+    ],
+    "title": "وجهة زر: إدارة أزرار الصفحة",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 490,
+        "function": "variable_details_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 535,
+        "function": "variable_details_button_editor_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 3143,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/payment.py",
+        "line": 379,
+        "function": "process_payment_gateway_admin_input"
+      }
+    ],
+    "kind": "callback",
+    "id": 178
+  },
+  {
+    "pattern": "adm_vd:change_url",
+    "label": "تغيير الرابط",
+    "labels": [
+      "تغيير الرابط"
+    ],
+    "title": "وجهة زر: تغيير الرابط",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 3084,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 179
+  },
+  {
+    "pattern": "adm_vd:delete_text",
+    "label": "🗑 حذف النص القديم",
+    "labels": [
+      "🗑 حذف النص القديم"
+    ],
+    "title": "وجهة زر: 🗑 حذف النص القديم",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 546,
+        "function": "variable_details_text_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 180
+  },
+  {
+    "pattern": "adm_vd:edit_text",
+    "label": "✏️ تعديل النص الحالي",
+    "labels": [
+      "✏️ تعديل النص الحالي"
+    ],
+    "title": "وجهة زر: ✏️ تعديل النص الحالي",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 544,
+        "function": "variable_details_text_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 181
+  },
+  {
+    "pattern": "adm_vd:layout_horizontal",
+    "label": "✅ بجانب بعض",
+    "labels": [
+      "✅ بجانب بعض",
+      "بجانب بعض"
+    ],
+    "title": "وجهة زر: ✅ بجانب بعض",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 507,
+        "function": "variable_details_buttons_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 182
+  },
+  {
+    "pattern": "adm_vd:layout_vertical",
+    "label": "✅ فوق بعض",
+    "labels": [
+      "✅ فوق بعض",
+      "فوق بعض"
+    ],
+    "title": "وجهة زر: ✅ فوق بعض",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 511,
+        "function": "variable_details_buttons_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 183
+  },
+  {
+    "pattern": "adm_vd:menu",
+    "label": "🔙 رجوع",
+    "labels": [
+      "🔙 رجوع",
+      "📄 صفحة التفاصيل المتغيرة"
+    ],
+    "title": "وجهة زر: 🔙 رجوع",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 516,
+        "function": "variable_details_buttons_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 549,
+        "function": "variable_details_text_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 897,
+        "function": "_admin_section_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 3085,
+        "function": "handle_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 184
+  },
+  {
+    "pattern": "adm_vd:new_text",
+    "label": "📝 كتابة نص جديد",
+    "labels": [
+      "📝 كتابة نص جديد"
+    ],
+    "title": "وجهة زر: 📝 كتابة نص جديد",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 545,
+        "function": "variable_details_text_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 548,
+        "function": "variable_details_text_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 185
+  },
+  {
+    "pattern": "adm_vd:text",
+    "label": "إضافة نص شرحي أو تعديله",
+    "labels": [
+      "إضافة نص شرحي أو تعديله",
+      "🔙 رجوع"
+    ],
+    "title": "وجهة زر: إضافة نص شرحي أو تعديله",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 489,
+        "function": "variable_details_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 3066,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/payment.py",
+        "line": 379,
+        "function": "process_payment_gateway_admin_input"
+      }
+    ],
+    "kind": "callback",
+    "id": 186
+  },
+  {
+    "pattern": "adm_vd:url",
+    "label": "الرابط",
+    "labels": [
+      "الرابط",
+      "🔙 رجوع"
+    ],
+    "title": "وجهة زر: الرابط",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 491,
+        "function": "variable_details_keyboard"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 3096,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/payment.py",
+        "line": 379,
+        "function": "process_payment_gateway_admin_input"
+      }
+    ],
+    "kind": "callback",
+    "id": 187
+  },
+  {
+    "pattern": "admin_botban:ban:⟪*⟫",
+    "label": "🔓 رفع الحظر",
+    "labels": [
+      "🔓 رفع الحظر",
+      "🚫 حظر"
+    ],
+    "title": "وجهة زر: 🔓 رفع الحظر",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 1362,
+        "function": "bot_ban_card_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 188
+  },
+  {
+    "pattern": "admin_botban:search",
+    "label": "🔎 بحث جديد عن مستخدم",
+    "labels": [
+      "🔎 بحث جديد عن مستخدم"
+    ],
+    "title": "وجهة زر: 🔎 بحث جديد عن مستخدم",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 1368,
+        "function": "bot_ban_card_keyboard"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 1387,
+        "function": "bot_ban_unknown_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 189
+  },
+  {
+    "pattern": "admin_botban:unban:⟪*⟫",
+    "label": "🔓 رفع الحظر",
+    "labels": [
+      "🔓 رفع الحظر",
+      "🚫 حظر"
+    ],
+    "title": "وجهة زر: 🔓 رفع الحظر",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 1362,
+        "function": "bot_ban_card_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 190
+  },
+  {
+    "pattern": "back_to_start",
+    "label": "🔙 رجوع",
+    "labels": [
+      "🔙 رجوع"
+    ],
+    "title": "وجهة زر: 🔙 رجوع",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 527,
+        "function": "show_subscription_status"
+      }
+    ],
+    "kind": "callback",
+    "id": 191
+  },
+  {
+    "pattern": "bcast:back_duration",
+    "label": "🔙 رجوع لتغيير المدة",
+    "labels": [
+      "🔙 رجوع لتغيير المدة"
+    ],
+    "title": "وجهة زر: 🔙 رجوع لتغيير المدة",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 839,
+        "function": "_handle_broadcast_callback"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 1999,
+        "function": "_handle_text_impl"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 2055,
+        "function": "_handle_text_impl"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 2092,
+        "function": "_handle_text_impl"
+      }
+    ],
+    "kind": "callback",
+    "id": 192
+  },
+  {
+    "pattern": "bcast:cancel",
+    "label": "❌ إلغاء ورجوع",
+    "labels": [
+      "❌ إلغاء ورجوع"
+    ],
+    "title": "وجهة زر: ❌ إلغاء ورجوع",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 816,
+        "function": "_handle_broadcast_callback"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 844,
+        "function": "_handle_broadcast_callback"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 2003,
+        "function": "_handle_text_impl"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 2030,
+        "function": "_handle_text_impl"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 2061,
+        "function": "_handle_text_impl"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 2097,
+        "function": "_handle_text_impl"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 2124,
+        "function": "_handle_text_impl"
+      }
+    ],
+    "kind": "callback",
+    "id": 193
+  },
+  {
+    "pattern": "bcast:cancel_to_text",
+    "label": "🔙 رجوع لإدخال النص",
+    "labels": [
+      "🔙 رجوع لإدخال النص"
+    ],
+    "title": "وجهة زر: 🔙 رجوع لإدخال النص",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 1967,
+        "function": "_handle_text_impl"
+      }
+    ],
+    "kind": "callback",
+    "id": 194
+  },
+  {
+    "pattern": "bcast:confirm",
+    "label": "✅ تأكيد الإرسال",
+    "labels": [
+      "✅ تأكيد الإرسال"
+    ],
+    "title": "وجهة زر: ✅ تأكيد الإرسال",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 1964,
+        "function": "_handle_text_impl"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 2088,
+        "function": "_handle_text_impl"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 2121,
+        "function": "_handle_text_impl"
+      }
+    ],
+    "kind": "callback",
+    "id": 195
+  },
+  {
+    "pattern": "bcast:duration_info",
+    "label": "⏱ مدة الحذف: ⟪*⟫ دقيقة",
+    "labels": [
+      "⏱ مدة الحذف: ⟪*⟫ دقيقة"
+    ],
+    "title": "وجهة زر: ⏱ مدة الحذف: ⟪*⟫ دقيقة",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 833,
+        "function": "_handle_broadcast_callback"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 2083,
+        "function": "_handle_text_impl"
+      }
+    ],
+    "kind": "callback",
+    "id": 196
+  },
+  {
+    "pattern": "bcast:edit",
+    "label": "✏️ تعديل النص",
+    "labels": [
+      "✏️ تعديل النص"
+    ],
+    "title": "وجهة زر: ✏️ تعديل النص",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 1966,
+        "function": "_handle_text_impl"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 2090,
+        "function": "_handle_text_impl"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 2123,
+        "function": "_handle_text_impl"
+      }
+    ],
+    "kind": "callback",
+    "id": 197
+  },
+  {
+    "pattern": "bcast:test",
+    "label": "🧪 إرسال اختبار لي",
+    "labels": [
+      "🧪 إرسال اختبار لي"
+    ],
+    "title": "وجهة زر: 🧪 إرسال اختبار لي",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 1965,
+        "function": "_handle_text_impl"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 2089,
+        "function": "_handle_text_impl"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 2122,
+        "function": "_handle_text_impl"
+      }
+    ],
+    "kind": "callback",
+    "id": 198
+  },
+  {
+    "pattern": "botban:⟪*⟫:ban",
+    "label": "🔓 رفع الحظر",
+    "labels": [
+      "🔓 رفع الحظر",
+      "🚫 حظر المستخدم"
+    ],
+    "title": "وجهة زر: 🔓 رفع الحظر",
+    "sources": [
+      {
+        "file": "handlers/monitoring.py",
+        "line": 113,
+        "function": "_message_keyboard"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 1305,
+        "function": "_handle_callback_impl"
+      }
+    ],
+    "kind": "callback",
+    "id": 199
+  },
+  {
+    "pattern": "botban:⟪*⟫:unban",
+    "label": "🔓 رفع الحظر",
+    "labels": [
+      "🔓 رفع الحظر",
+      "🚫 حظر المستخدم"
+    ],
+    "title": "وجهة زر: 🔓 رفع الحظر",
+    "sources": [
+      {
+        "file": "handlers/monitoring.py",
+        "line": 113,
+        "function": "_message_keyboard"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 1305,
+        "function": "_handle_callback_impl"
+      }
+    ],
+    "kind": "callback",
+    "id": 200
+  },
+  {
+    "pattern": "conversation:cancel:⟪*⟫",
+    "label": "إلغاء والعودة للمحادثة",
+    "labels": [
+      "إلغاء والعودة للمحادثة"
+    ],
+    "title": "وجهة زر: إلغاء والعودة للمحادثة",
+    "sources": [
+      {
+        "file": "handlers/support.py",
+        "line": 383,
+        "function": "handle_support_user_callback"
+      },
+      {
+        "file": "handlers/support.py",
+        "line": 798,
+        "function": "handle_support_user_input"
+      }
+    ],
+    "kind": "callback",
+    "id": 201
+  },
+  {
+    "pattern": "conversation:notify:⟪*⟫",
+    "label": "فتح المحادثة 📬",
+    "labels": [
+      "فتح المحادثة 📬"
+    ],
+    "title": "وجهة زر: فتح المحادثة 📬",
+    "sources": [
+      {
+        "file": "handlers/support.py",
+        "line": 713,
+        "function": "_notify_conversation_arrival"
+      }
+    ],
+    "kind": "callback",
+    "id": 202
+  },
+  {
+    "pattern": "conversation:view:⟪*⟫:⟪*⟫",
+    "label": "⬅️ الأقدم",
+    "labels": [
+      "⬅️ الأقدم",
+      "الأحدث ➡️",
+      "[⟪*⟫]"
+    ],
+    "title": "وجهة زر: ⬅️ الأقدم",
+    "sources": [
+      {
+        "file": "handlers/support.py",
+        "line": 98,
+        "function": "_view_keyboard"
+      },
+      {
+        "file": "handlers/support.py",
+        "line": 104,
+        "function": "_view_keyboard"
+      },
+      {
+        "file": "handlers/support.py",
+        "line": 119,
+        "function": "_view_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 203
+  },
+  {
+    "pattern": "gift_code",
+    "label": "🎁 كـود هـديـة 🎁",
+    "labels": [
+      "🎁 كـود هـديـة 🎁"
+    ],
+    "title": "وجهة زر: 🎁 كـود هـديـة 🎁",
+    "sources": [
+      {
+        "file": "handlers/common.py",
+        "line": 553,
+        "function": "build_channels_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 204
+  },
+  {
+    "pattern": "ich:channel:⟪*⟫",
+    "label": "🔙 اختيار طريقة أخرى",
+    "labels": [
+      "🔙 اختيار طريقة أخرى"
+    ],
+    "title": "وجهة زر: 🔙 اختيار طريقة أخرى",
+    "sources": [
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 152,
+        "function": "individual_channel_menu"
+      },
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 487,
+        "function": "handle_individual_channel_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 205
+  },
+  {
+    "pattern": "ich:confirm:⟪*⟫:⟪*⟫",
+    "label": "✅ تأكيد وإنشاء الطلب",
+    "labels": [
+      "✅ تأكيد وإنشاء الطلب"
+    ],
+    "title": "وجهة زر: ✅ تأكيد وإنشاء الطلب",
+    "sources": [
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 481,
+        "function": "handle_individual_channel_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 206
+  },
+  {
+    "pattern": "ich:list",
+    "label": "🔙 قائمة القنوات",
+    "labels": [
+      "🔙 قائمة القنوات",
+      "قنوات الاشتراك الفردي"
+    ],
+    "title": "وجهة زر: 🔙 قائمة القنوات",
+    "sources": [
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 230,
+        "function": "_channel_card"
+      },
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 541,
+        "function": "handle_individual_channel_callback"
+      },
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 596,
+        "function": "handle_individual_channel_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 207
+  },
+  {
+    "pattern": "ich:method:⟪*⟫:⟪*⟫",
+    "label": "ich:method:⟪*⟫:⟪*⟫",
+    "labels": [],
+    "title": "وجهة زر: ich:method:⟪*⟫:⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 226,
+        "function": "_channel_card"
+      }
+    ],
+    "kind": "callback",
+    "id": 208
+  },
+  {
+    "pattern": "ich:proof:⟪*⟫",
+    "label": "📤 إرسال إثبات الدفع",
+    "labels": [
+      "📤 إرسال إثبات الدفع"
+    ],
+    "title": "وجهة زر: 📤 إرسال إثبات الدفع",
+    "sources": [
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 361,
+        "function": "_send_order_instructions"
+      }
+    ],
+    "kind": "callback",
+    "id": 209
+  },
+  {
+    "pattern": "individual_channels",
+    "label": "⭐️ الاشـتـراك بـقـنـاة واحـدة ⭐️",
+    "labels": [
+      "⭐️ الاشـتـراك بـقـنـاة واحـدة ⭐️"
+    ],
+    "title": "وجهة زر: ⭐️ الاشـتـراك بـقـنـاة واحـدة ⭐️",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 569,
+        "function": "show_single_private_sub"
+      }
+    ],
+    "kind": "callback",
+    "id": 210
+  },
+  {
+    "pattern": "main_menu",
+    "label": "العودة للبداية",
+    "labels": [
+      "العودة للبداية",
+      "🔙 رجوع",
+      "🔙 القائمة الرئيسية",
+      "🔙 رجـــوع",
+      "🔙 رجــوع"
+    ],
+    "title": "وجهة زر: العودة للبداية",
+    "sources": [
+      {
+        "file": "handlers/common.py",
+        "line": 599,
+        "function": "build_public_channels_keyboard"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 800,
+        "function": "offer_user_callback"
+      },
+      {
+        "file": "handlers/support.py",
+        "line": 128,
+        "function": "_view_keyboard"
+      },
+      {
+        "file": "handlers/support.py",
+        "line": 191,
+        "function": "_show_user_conversation"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 403,
+        "function": "show_vip_already_subscribed"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 570,
+        "function": "show_single_private_sub"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 609,
+        "function": "show_vip_private_channels"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 629,
+        "function": "show_vip_private_channels"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 1135,
+        "function": "_handle_callback_impl"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 1152,
+        "function": "_handle_callback_impl"
+      }
+    ],
+    "kind": "callback",
+    "id": 211
+  },
+  {
+    "pattern": "offer:back:⟪*⟫",
+    "label": "🔙 العودة إلى العرض",
+    "labels": [
+      "🔙 العودة إلى العرض"
+    ],
+    "title": "وجهة زر: 🔙 العودة إلى العرض",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 822,
+        "function": "offer_user_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 212
+  },
+  {
+    "pattern": "offer:choose:⟪*⟫:⟪*⟫",
+    "label": "⟪*⟫ ⟪*⟫ · ⟪*⟫",
+    "labels": [
+      "⟪*⟫ ⟪*⟫ · ⟪*⟫"
+    ],
+    "title": "وجهة زر: ⟪*⟫ ⟪*⟫ · ⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 365,
+        "function": "_offer_method_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 213
+  },
+  {
+    "pattern": "offer:details:⟪*⟫",
+    "label": "📄 تفاصيل الاشتراك",
+    "labels": [
+      "📄 تفاصيل الاشتراك"
+    ],
+    "title": "وجهة زر: 📄 تفاصيل الاشتراك",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 401,
+        "function": "with_details"
+      }
+    ],
+    "kind": "callback",
+    "id": 214
+  },
+  {
+    "pattern": "offer:methods:⟪*⟫",
+    "label": "تغيير طريقة الدفع",
+    "labels": [
+      "تغيير طريقة الدفع",
+      "العودة إلى خيارات العرض"
+    ],
+    "title": "وجهة زر: تغيير طريقة الدفع",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 492,
+        "function": "_claim_card"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 516,
+        "function": "_claim_card"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 549,
+        "function": "_claim_card"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 1208,
+        "function": "_edit_payment_claim"
+      }
+    ],
+    "kind": "callback",
+    "id": 215
+  },
+  {
+    "pattern": "offer:refresh:⟪*⟫",
+    "label": "🔄 تحديث العرض",
+    "labels": [
+      "🔄 تحديث العرض"
+    ],
+    "title": "وجهة زر: 🔄 تحديث العرض",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 380,
+        "function": "_offer_page_keyboard"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 397,
+        "function": "with_details"
+      }
+    ],
+    "kind": "callback",
+    "id": 216
+  },
+  {
+    "pattern": "offer:visa_paid:⟪*⟫",
+    "label": "أتممت الدفع — أرسل للمراجعة",
+    "labels": [
+      "أتممت الدفع — أرسل للمراجعة"
+    ],
+    "title": "وجهة زر: أتممت الدفع — أرسل للمراجعة",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 509,
+        "function": "_claim_card"
+      }
+    ],
+    "kind": "callback",
+    "id": 217
+  },
+  {
+    "pattern": "offer_admin:activate:⟪*⟫",
+    "label": "▶️ تشغيل العرض",
+    "labels": [
+      "▶️ تشغيل العرض"
+    ],
+    "title": "وجهة زر: ▶️ تشغيل العرض",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1811,
+        "function": "_offer_detail"
+      }
+    ],
+    "kind": "callback",
+    "id": 218
+  },
+  {
+    "pattern": "offer_admin:admin_home",
+    "label": "🔙 رجوع",
+    "labels": [
+      "🔙 رجوع"
+    ],
+    "title": "وجهة زر: 🔙 رجوع",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1510,
+        "function": "_offer_admin_home"
+      }
+    ],
+    "kind": "callback",
+    "id": 219
+  },
+  {
+    "pattern": "offer_admin:approve_full:⟪*⟫",
+    "label": "✅ قبول كامل — دائم",
+    "labels": [
+      "✅ قبول كامل — دائم"
+    ],
+    "title": "وجهة زر: ✅ قبول كامل — دائم",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1928,
+        "function": "_payment_admin_card"
+      }
+    ],
+    "kind": "callback",
+    "id": 220
+  },
+  {
+    "pattern": "offer_admin:approve_partial:⟪*⟫",
+    "label": "⏳ قبول جزئي",
+    "labels": [
+      "⏳ قبول جزئي"
+    ],
+    "title": "وجهة زر: ⏳ قبول جزئي",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1940,
+        "function": "_payment_admin_card"
+      }
+    ],
+    "kind": "callback",
+    "id": 221
+  },
+  {
+    "pattern": "offer_admin:approve_temporary:⟪*⟫",
+    "label": "🗓 قبول مؤقت — شهر",
+    "labels": [
+      "🗓 قبول مؤقت — شهر"
+    ],
+    "title": "وجهة زر: 🗓 قبول مؤقت — شهر",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1936,
+        "function": "_payment_admin_card"
+      }
+    ],
+    "kind": "callback",
+    "id": 222
+  },
+  {
+    "pattern": "offer_admin:change_link:⟪*⟫",
+    "label": "🔄 تغيير الرابط",
+    "labels": [
+      "🔄 تغيير الرابط"
+    ],
+    "title": "وجهة زر: 🔄 تغيير الرابط",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1788,
+        "function": "_offer_detail"
+      }
+    ],
+    "kind": "callback",
+    "id": 223
+  },
+  {
+    "pattern": "offer_admin:close:⟪*⟫",
+    "label": "⏹ إيقاف العرض",
+    "labels": [
+      "⏹ إيقاف العرض"
+    ],
+    "title": "وجهة زر: ⏹ إيقاف العرض",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1804,
+        "function": "_offer_detail"
+      }
+    ],
+    "kind": "callback",
+    "id": 224
+  },
+  {
+    "pattern": "offer_admin:create",
+    "label": "➕ إنشاء رابط عرض",
+    "labels": [
+      "➕ إنشاء رابط عرض"
+    ],
+    "title": "وجهة زر: ➕ إنشاء رابط عرض",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1501,
+        "function": "_offer_admin_home"
+      }
+    ],
+    "kind": "callback",
+    "id": 225
+  },
+  {
+    "pattern": "offer_admin:default_description",
+    "label": "تغيير التفاصيل الافتراضية",
+    "labels": [
+      "تغيير التفاصيل الافتراضية"
+    ],
+    "title": "وجهة زر: تغيير التفاصيل الافتراضية",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1582,
+        "function": "_defaults_menu"
+      }
+    ],
+    "kind": "callback",
+    "id": 226
+  },
+  {
+    "pattern": "offer_admin:default_title",
+    "label": "تغيير العنوان الافتراضي",
+    "labels": [
+      "تغيير العنوان الافتراضي"
+    ],
+    "title": "وجهة زر: تغيير العنوان الافتراضي",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1577,
+        "function": "_defaults_menu"
+      }
+    ],
+    "kind": "callback",
+    "id": 227
+  },
+  {
+    "pattern": "offer_admin:defaults",
+    "label": "📝 عنوان وتفاصيل العرض الافتراضية",
+    "labels": [
+      "📝 عنوان وتفاصيل العرض الافتراضية",
+      "إلغاء"
+    ],
+    "title": "وجهة زر: 📝 عنوان وتفاصيل العرض الافتراضية",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1506,
+        "function": "_offer_admin_home"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 2078,
+        "function": "offer_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 228
+  },
+  {
+    "pattern": "offer_admin:delete_confirm",
+    "label": "✅ تأكيد الحذف النهائي",
+    "labels": [
+      "✅ تأكيد الحذف النهائي"
+    ],
+    "title": "وجهة زر: ✅ تأكيد الحذف النهائي",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1715,
+        "function": "_offer_delete_confirmation"
+      }
+    ],
+    "kind": "callback",
+    "id": 229
+  },
+  {
+    "pattern": "offer_admin:delete_list:0",
+    "label": "🗑 حذف عروض سابقة",
+    "labels": [
+      "🗑 حذف عروض سابقة"
+    ],
+    "title": "وجهة زر: 🗑 حذف عروض سابقة",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1503,
+        "function": "_offer_admin_home"
+      }
+    ],
+    "kind": "callback",
+    "id": 230
+  },
+  {
+    "pattern": "offer_admin:delete_list:⟪*⟫",
+    "label": "◀️ الأحدث",
+    "labels": [
+      "◀️ الأحدث",
+      "الأقدم ▶️",
+      "إلغاء والعودة للتحديد"
+    ],
+    "title": "وجهة زر: ◀️ الأحدث",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1671,
+        "function": "_offer_delete_list"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 1675,
+        "function": "_offer_delete_list"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 1723,
+        "function": "_offer_delete_confirmation"
+      }
+    ],
+    "kind": "callback",
+    "id": 231
+  },
+  {
+    "pattern": "offer_admin:delete_review:⟪*⟫",
+    "label": "🗑 مراجعة حذف المحدد (⟪*⟫)",
+    "labels": [
+      "🗑 مراجعة حذف المحدد (⟪*⟫)"
+    ],
+    "title": "وجهة زر: 🗑 مراجعة حذف المحدد (⟪*⟫)",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1682,
+        "function": "_offer_delete_list"
+      }
+    ],
+    "kind": "callback",
+    "id": 232
+  },
+  {
+    "pattern": "offer_admin:delete_toggle:⟪*⟫:⟪*⟫",
+    "label": "☑️ #⟪*⟫ · ⟪*⟫",
+    "labels": [
+      "☑️ #⟪*⟫ · ⟪*⟫",
+      "⬜️ #⟪*⟫ · ⟪*⟫"
+    ],
+    "title": "وجهة زر: ☑️ #⟪*⟫ · ⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1662,
+        "function": "_offer_delete_list"
+      }
+    ],
+    "kind": "callback",
+    "id": 233
+  },
+  {
+    "pattern": "offer_admin:destination:⟪*⟫",
+    "label": "🏦 بيانات الاستلام",
+    "labels": [
+      "🏦 بيانات الاستلام"
+    ],
+    "title": "وجهة زر: 🏦 بيانات الاستلام",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1544,
+        "function": "_settings_menu"
+      }
+    ],
+    "kind": "callback",
+    "id": 234
+  },
+  {
+    "pattern": "offer_admin:detail:⟪*⟫",
+    "label": "عرض #⟪*⟫ · منتهٍ",
+    "labels": [
+      "عرض #⟪*⟫ · منتهٍ",
+      "🔙 رجوع",
+      "📋 عرض تفاصيل الحملة",
+      "إلغاء والعودة للعرض"
+    ],
+    "title": "وجهة زر: عرض #⟪*⟫ · منتهٍ",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1621,
+        "function": "_offer_list"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 1886,
+        "function": "_payment_log"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 2011,
+        "function": "_finish_offer_creation"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 2279,
+        "function": "offer_admin_callback"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 2496,
+        "function": "offer_admin_text_input"
+      }
+    ],
+    "kind": "callback",
+    "id": 235
+  },
+  {
+    "pattern": "offer_admin:expiry:⟪*⟫",
+    "label": "🕓 تعديل وقت الانتهاء",
+    "labels": [
+      "🕓 تعديل وقت الانتهاء"
+    ],
+    "title": "وجهة زر: 🕓 تعديل وقت الانتهاء",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1795,
+        "function": "_offer_detail"
+      }
+    ],
+    "kind": "callback",
+    "id": 236
+  },
+  {
+    "pattern": "offer_admin:home",
+    "label": "🧾 مراجعة دفعات العروض",
+    "labels": [
+      "🧾 مراجعة دفعات العروض",
+      "🎁 إدارة العروض",
+      "🔙 رجوع",
+      "رجوع إلى إدارة العروض",
+      "🔙 إدارة العروض",
+      "رجوع"
+    ],
+    "title": "وجهة زر: 🧾 مراجعة دفعات العروض",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 798,
+        "function": "_operations_view"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 1483,
+        "function": "offer_admin_button"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 1560,
+        "function": "_settings_menu"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 1586,
+        "function": "_defaults_menu"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 1634,
+        "function": "_offer_list"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 1691,
+        "function": "_offer_delete_list"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 1728,
+        "function": "_offer_delete_confirmation"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 2015,
+        "function": "_finish_offer_creation"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 2161,
+        "function": "offer_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 237
+  },
+  {
+    "pattern": "offer_admin:link:⟪*⟫",
+    "label": "🔗 الرابط الثابت",
+    "labels": [
+      "🔗 الرابط الثابت"
+    ],
+    "title": "وجهة زر: 🔗 الرابط الثابت",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1784,
+        "function": "_offer_detail"
+      }
+    ],
+    "kind": "callback",
+    "id": 238
+  },
+  {
+    "pattern": "offer_admin:list:0",
+    "label": "📋 العروض والسجلات",
+    "labels": [
+      "📋 العروض والسجلات",
+      "🔙 العروض",
+      "🔙 رجوع",
+      "رجوع"
+    ],
+    "title": "وجهة زر: 📋 العروض والسجلات",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1502,
+        "function": "_offer_admin_home"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 1690,
+        "function": "_offer_delete_list"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 1738,
+        "function": "_offer_detail"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 1816,
+        "function": "_offer_detail"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 2308,
+        "function": "offer_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 239
+  },
+  {
+    "pattern": "offer_admin:list:⟪*⟫",
+    "label": "◀️ الأحدث",
+    "labels": [
+      "◀️ الأحدث",
+      "الأقدم ▶️"
+    ],
+    "title": "وجهة زر: ◀️ الأحدث",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1629,
+        "function": "_offer_list"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 1631,
+        "function": "_offer_list"
+      }
+    ],
+    "kind": "callback",
+    "id": 240
+  },
+  {
+    "pattern": "offer_admin:logs:⟪*⟫:0",
+    "label": "🧾 سجل الدفعات",
+    "labels": [
+      "🧾 سجل الدفعات",
+      "📋 سجل العرض"
+    ],
+    "title": "وجهة زر: 🧾 سجل الدفعات",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1779,
+        "function": "_offer_detail"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 1955,
+        "function": "_payment_admin_card"
+      }
+    ],
+    "kind": "callback",
+    "id": 241
+  },
+  {
+    "pattern": "offer_admin:logs:⟪*⟫:⟪*⟫",
+    "label": "◀️ أحدث",
+    "labels": [
+      "◀️ أحدث",
+      "أقدم ▶️"
+    ],
+    "title": "وجهة زر: ◀️ أحدث",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1878,
+        "function": "_payment_log"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 1882,
+        "function": "_payment_log"
+      }
+    ],
+    "kind": "callback",
+    "id": 242
+  },
+  {
+    "pattern": "offer_admin:payment:⟪*⟫",
+    "label": "فتح الطلب",
+    "labels": [
+      "فتح الطلب",
+      "مراجعة الطلب",
+      "طلب #⟪*⟫ — ⟪*⟫",
+      "إلغاء"
+    ],
+    "title": "وجهة زر: فتح الطلب",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1009,
+        "function": "_notify_admins_new_visa_request"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 1283,
+        "function": "_notify_admins_txid"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 1868,
+        "function": "_payment_log"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 2357,
+        "function": "offer_admin_callback"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 2400,
+        "function": "offer_admin_callback"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 2457,
+        "function": "offer_admin_callback"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 2748,
+        "function": "offer_admin_text_input"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 2810,
+        "function": "offer_admin_text_input"
+      }
+    ],
+    "kind": "callback",
+    "id": 243
+  },
+  {
+    "pattern": "offer_admin:price:⟪*⟫",
+    "label": "💲 السعر",
+    "labels": [
+      "💲 السعر"
+    ],
+    "title": "وجهة زر: 💲 السعر",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1538,
+        "function": "_settings_menu"
+      }
+    ],
+    "kind": "callback",
+    "id": 244
+  },
+  {
+    "pattern": "offer_admin:public_visa_url",
+    "label": "🔗 تغيير رابط Visa/Mastercard العام",
+    "labels": [
+      "🔗 تغيير رابط Visa/Mastercard العام"
+    ],
+    "title": "وجهة زر: 🔗 تغيير رابط Visa/Mastercard العام",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1552,
+        "function": "_settings_menu"
+      }
+    ],
+    "kind": "callback",
+    "id": 245
+  },
+  {
+    "pattern": "offer_admin:reject:⟪*⟫",
+    "label": "❌ رفض",
+    "labels": [
+      "❌ رفض"
+    ],
+    "title": "وجهة زر: ❌ رفض",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1931,
+        "function": "_payment_admin_card"
+      }
+    ],
+    "kind": "callback",
+    "id": 246
+  },
+  {
+    "pattern": "offer_admin:reject_confirm:⟪*⟫",
+    "label": "✅ تأكيد الرفض",
+    "labels": [
+      "✅ تأكيد الرفض"
+    ],
+    "title": "وجهة زر: ✅ تأكيد الرفض",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 2396,
+        "function": "offer_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 247
+  },
+  {
+    "pattern": "offer_admin:settings",
+    "label": "⚙️ إعداد وسائل الدفع",
+    "labels": [
+      "⚙️ إعداد وسائل الدفع",
+      "إلغاء"
+    ],
+    "title": "وجهة زر: ⚙️ إعداد وسائل الدفع",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1504,
+        "function": "_offer_admin_home"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 2107,
+        "function": "offer_admin_callback"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 2140,
+        "function": "offer_admin_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 248
+  },
+  {
+    "pattern": "offer_admin:skip_details",
+    "label": "تخطي التفاصيل",
+    "labels": [
+      "تخطي التفاصيل"
+    ],
+    "title": "وجهة زر: تخطي التفاصيل",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 2598,
+        "function": "offer_admin_text_input"
+      }
+    ],
+    "kind": "callback",
+    "id": 249
+  },
+  {
+    "pattern": "offer_admin:toggle_active:⟪*⟫",
+    "label": "تعطيل · ⟪*⟫",
+    "labels": [
+      "تعطيل · ⟪*⟫",
+      "تفعيل · ⟪*⟫"
+    ],
+    "title": "وجهة زر: تعطيل · ⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1535,
+        "function": "_settings_menu"
+      }
+    ],
+    "kind": "callback",
+    "id": 250
+  },
+  {
+    "pattern": "offer_admin:visa_link:⟪*⟫",
+    "label": "🔗 إدخال رابط HTTPS",
+    "labels": [
+      "🔗 إدخال رابط HTTPS"
+    ],
+    "title": "وجهة زر: 🔗 إدخال رابط HTTPS",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1948,
+        "function": "_payment_admin_card"
+      }
+    ],
+    "kind": "callback",
+    "id": 251
+  },
+  {
+    "pattern": "pa:checkin",
+    "label": "pa:checkin",
+    "labels": [],
+    "title": "وجهة زر: pa:checkin",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 815,
+        "function": "_keyboard_from_data"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 833,
+        "function": "_markup_with_attendance_count"
+      }
+    ],
+    "kind": "callback",
+    "id": 252
+  },
+  {
+    "pattern": "phone_share:show",
+    "label": "إظهار زر تـأكـيـد✅.",
+    "labels": [
+      "إظهار زر تـأكـيـد✅."
+    ],
+    "title": "وجهة زر: إظهار زر تـأكـيـد✅.",
+    "sources": [
+      {
+        "file": "handlers/common.py",
+        "line": 253,
+        "function": "send_phone_confirmation"
+      }
+    ],
+    "kind": "callback",
+    "id": 253
+  },
+  {
+    "pattern": "pr:⟪*⟫",
+    "label": "⟪*⟫ ⟪*⟫",
+    "labels": [
+      "⟪*⟫ ⟪*⟫"
+    ],
+    "title": "وجهة زر: ⟪*⟫ ⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 806,
+        "function": "_keyboard_from_data"
+      }
+    ],
+    "kind": "callback",
+    "id": 254
+  },
+  {
+    "pattern": "private_channels",
+    "label": "🔒💎الـقـنـوات الـخـاصـة💎🔒",
+    "labels": [
+      "🔒💎الـقـنـوات الـخـاصـة💎🔒",
+      "🔙 رجــوع",
+      "🔙 رجوع",
+      "🔒 القنوات الخاصة",
+      "🔒 فتح القنوات الخاصة"
+    ],
+    "title": "وجهة زر: 🔒💎الـقـنـوات الـخـاصـة💎🔒",
+    "sources": [
+      {
+        "file": "handlers/common.py",
+        "line": 534,
+        "function": "build_channels_keyboard"
+      },
+      {
+        "file": "handlers/common.py",
+        "line": 572,
+        "function": "build_channels_keyboard"
+      },
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 138,
+        "function": "_individual_subscription_closed_view"
+      },
+      {
+        "file": "handlers/individual_channels.py",
+        "line": 161,
+        "function": "individual_channel_menu"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 1356,
+        "function": "_notify_user_offer_decision"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 402,
+        "function": "show_vip_already_subscribed"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 437,
+        "function": "show_vip_payment_details"
+      }
+    ],
+    "kind": "callback",
+    "id": 255
+  },
+  {
+    "pattern": "pub:add_button",
+    "label": "✅ زر رابط مضاف",
+    "labels": [
+      "✅ زر رابط مضاف",
+      "➕ إضافة زر رابط"
+    ],
+    "title": "وجهة زر: ✅ زر رابط مضاف",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 540,
+        "function": "_options_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 256
+  },
+  {
+    "pattern": "pub:add_channel",
+    "label": "➕ إضافة قناة نشر",
+    "labels": [
+      "➕ إضافة قناة نشر"
+    ],
+    "title": "وجهة زر: ➕ إضافة قناة نشر",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 109,
+        "function": "_menu_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 257
+  },
+  {
+    "pattern": "pub:add_copy_button",
+    "label": "✅ زر قابل للنسخ: ⟪*⟫",
+    "labels": [
+      "✅ زر قابل للنسخ: ⟪*⟫",
+      "➕ إضافة زر نص قابل للنسخ"
+    ],
+    "title": "وجهة زر: ✅ زر قابل للنسخ: ⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 542,
+        "function": "_options_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 258
+  },
+  {
+    "pattern": "pub:add_media",
+    "label": "✅ المحتوى (⟪*⟫)",
+    "labels": [
+      "✅ المحتوى (⟪*⟫)",
+      "➕ إضافة محتوى"
+    ],
+    "title": "وجهة زر: ✅ المحتوى (⟪*⟫)",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 533,
+        "function": "_options_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 259
+  },
+  {
+    "pattern": "pub:add_text",
+    "label": "✅ النص مضاف",
+    "labels": [
+      "✅ النص مضاف",
+      "➕ إضافة نص"
+    ],
+    "title": "وجهة زر: ✅ النص مضاف",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 532,
+        "function": "_options_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 260
+  },
+  {
+    "pattern": "pub:admin_back",
+    "label": "🔙 لوحة التحكم",
+    "labels": [
+      "🔙 لوحة التحكم"
+    ],
+    "title": "وجهة زر: 🔙 لوحة التحكم",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 137,
+        "function": "_create_post_page_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 261
+  },
+  {
+    "pattern": "pub:after_admin",
+    "label": "🔙 العودة إلى لوحة التحكم",
+    "labels": [
+      "🔙 العودة إلى لوحة التحكم"
+    ],
+    "title": "وجهة زر: 🔙 العودة إلى لوحة التحكم",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 122,
+        "function": "_post_publish_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 262
+  },
+  {
+    "pattern": "pub:after_new",
+    "label": "📝 اختيار قناة لمنشور جديد",
+    "labels": [
+      "📝 اختيار قناة لمنشور جديد"
+    ],
+    "title": "وجهة زر: 📝 اختيار قناة لمنشور جديد",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 120,
+        "function": "_post_publish_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 263
+  },
+  {
+    "pattern": "pub:attendance:0",
+    "label": "📋 سجل التفقد",
+    "labels": [
+      "📋 سجل التفقد"
+    ],
+    "title": "وجهة زر: 📋 سجل التفقد",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 134,
+        "function": "_create_post_page_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 264
+  },
+  {
+    "pattern": "pub:attendance:⟪*⟫:⟪*⟫:⟪*⟫",
+    "label": "⬅️ السابق",
+    "labels": [
+      "⬅️ السابق",
+      "التالي ➡️"
+    ],
+    "title": "وجهة زر: ⬅️ السابق",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 732,
+        "function": "_attendance_keyboard"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 734,
+        "function": "_attendance_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 265
+  },
+  {
+    "pattern": "pub:attendance_post",
+    "label": "🔎 تفقد منشور عبر الرابط",
+    "labels": [
+      "🔎 تفقد منشور عبر الرابط"
+    ],
+    "title": "وجهة زر: 🔎 تفقد منشور عبر الرابط",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 135,
+        "function": "_create_post_page_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 266
+  },
+  {
+    "pattern": "pub:attendance_postpage:⟪*⟫:⟪*⟫:⟪*⟫",
+    "label": "⬅️ السابق",
+    "labels": [
+      "⬅️ السابق",
+      "التالي ➡️"
+    ],
+    "title": "وجهة زر: ⬅️ السابق",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 732,
+        "function": "_attendance_keyboard"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 734,
+        "function": "_attendance_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 267
+  },
+  {
+    "pattern": "pub:back",
+    "label": "🔙 إلغاء",
+    "labels": [
+      "🔙 إلغاء"
+    ],
+    "title": "وجهة زر: 🔙 إلغاء",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 90,
+        "function": "_cancel_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 268
+  },
+  {
+    "pattern": "pub:channel:⟪*⟫",
+    "label": "اختيار · ⟪*⟫",
+    "labels": [
+      "اختيار · ⟪*⟫",
+      "⟪*⟫ · مفعّلة · ⟪*⟫",
+      "⟪*⟫ · متوقفة · ⟪*⟫"
+    ],
+    "title": "وجهة زر: اختيار · ⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 162,
+        "function": "_channels_keyboard"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 165,
+        "function": "_channels_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 269
+  },
+  {
+    "pattern": "pub:channels",
+    "label": "📡 قنوات النشر",
+    "labels": [
+      "📡 قنوات النشر",
+      "إلغاء"
+    ],
+    "title": "وجهة زر: 📡 قنوات النشر",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 110,
+        "function": "_menu_keyboard"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 1080,
+        "function": "callback_router"
+      }
+    ],
+    "kind": "callback",
+    "id": 270
+  },
+  {
+    "pattern": "pub:choose_channel",
+    "label": "🔙 اختيار قناة أخرى",
+    "labels": [
+      "🔙 اختيار قناة أخرى"
+    ],
+    "title": "وجهة زر: 🔙 اختيار قناة أخرى",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 546,
+        "function": "_options_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 271
+  },
+  {
+    "pattern": "pub:create_post_page",
+    "label": "🔙 صفحة إنشاء منشور",
+    "labels": [
+      "🔙 صفحة إنشاء منشور",
+      "🔙 إدارة قنوات النشر",
+      "🔙 رجوع"
+    ],
+    "title": "وجهة زر: 🔙 صفحة إنشاء منشور",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 101,
+        "function": "_edit_post_cancel_keyboard"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 170,
+        "function": "_channels_keyboard"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 320,
+        "function": "_template_channels_keyboard"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 465,
+        "function": "_edit_post_keyboard"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 632,
+        "function": "_fans_keyboard"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 652,
+        "function": "_post_fans_keyboard"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 735,
+        "function": "_attendance_keyboard"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 1147,
+        "function": "callback_router"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 1196,
+        "function": "callback_router"
+      }
+    ],
+    "kind": "callback",
+    "id": 272
+  },
+  {
+    "pattern": "pub:delete_channel:⟪*⟫",
+    "label": "🗑 حذف",
+    "labels": [
+      "🗑 حذف"
+    ],
+    "title": "وجهة زر: 🗑 حذف",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 166,
+        "function": "_channels_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 273
+  },
+  {
+    "pattern": "pub:delete_confirm:⟪*⟫",
+    "label": "🗑 نعم، احذف القناة",
+    "labels": [
+      "🗑 نعم، احذف القناة"
+    ],
+    "title": "وجهة زر: 🗑 نعم، احذف القناة",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 1079,
+        "function": "callback_router"
+      }
+    ],
+    "kind": "callback",
+    "id": 274
+  },
+  {
+    "pattern": "pub:delete_copy_button",
+    "label": "🗑 حذف زر النص القابل للنسخ",
+    "labels": [
+      "🗑 حذف زر النص القابل للنسخ"
+    ],
+    "title": "وجهة زر: 🗑 حذف زر النص القابل للنسخ",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 551,
+        "function": "_options_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 275
+  },
+  {
+    "pattern": "pub:delete_copy_button_existing",
+    "label": "🗑 حذف زر النص القابل للنسخ",
+    "labels": [
+      "🗑 حذف زر النص القابل للنسخ"
+    ],
+    "title": "وجهة زر: 🗑 حذف زر النص القابل للنسخ",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 462,
+        "function": "_edit_post_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 276
+  },
+  {
+    "pattern": "pub:delete_link",
+    "label": "🗑 حذف زر الرابط",
+    "labels": [
+      "🗑 حذف زر الرابط"
+    ],
+    "title": "وجهة زر: 🗑 حذف زر الرابط",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 461,
+        "function": "_edit_post_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 277
+  },
+  {
+    "pattern": "pub:delete_reactions",
+    "label": "🗑 حذف أزرار التفاعلات",
+    "labels": [
+      "🗑 حذف أزرار التفاعلات"
+    ],
+    "title": "وجهة زر: 🗑 حذف أزرار التفاعلات",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 464,
+        "function": "_edit_post_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 278
+  },
+  {
+    "pattern": "pub:edit_link",
+    "label": "✏️ تعديل زر الرابط (⟪*⟫)",
+    "labels": [
+      "✏️ تعديل زر الرابط (⟪*⟫)"
+    ],
+    "title": "وجهة زر: ✏️ تعديل زر الرابط (⟪*⟫)",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 460,
+        "function": "_edit_post_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 279
+  },
+  {
+    "pattern": "pub:edit_menu",
+    "label": "🔙 رجوع للمنشور",
+    "labels": [
+      "🔙 رجوع للمنشور"
+    ],
+    "title": "وجهة زر: 🔙 رجوع للمنشور",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 483,
+        "function": "_edit_reactions_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 280
+  },
+  {
+    "pattern": "pub:edit_post",
+    "label": "✏️ تعديل منشور",
+    "labels": [
+      "✏️ تعديل منشور"
+    ],
+    "title": "وجهة زر: ✏️ تعديل منشور",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 136,
+        "function": "_create_post_page_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 281
+  },
+  {
+    "pattern": "pub:edit_reaction:⟪*⟫",
+    "label": "pub:edit_reaction:⟪*⟫",
+    "labels": [],
+    "title": "وجهة زر: pub:edit_reaction:⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 476,
+        "function": "_edit_reactions_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 282
+  },
+  {
+    "pattern": "pub:edit_reactions",
+    "label": "✏️ تعديل التفاعلات (⟪*⟫)",
+    "labels": [
+      "✏️ تعديل التفاعلات (⟪*⟫)"
+    ],
+    "title": "وجهة زر: ✏️ تعديل التفاعلات (⟪*⟫)",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 463,
+        "function": "_edit_post_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 283
+  },
+  {
+    "pattern": "pub:fans:0",
+    "label": "💖 سجل المعجبين",
+    "labels": [
+      "💖 سجل المعجبين"
+    ],
+    "title": "وجهة زر: 💖 سجل المعجبين",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 132,
+        "function": "_create_post_page_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 284
+  },
+  {
+    "pattern": "pub:fans:⟪*⟫",
+    "label": "⬅️ السابق",
+    "labels": [
+      "⬅️ السابق",
+      "التالي ➡️"
+    ],
+    "title": "وجهة زر: ⬅️ السابق",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 629,
+        "function": "_fans_keyboard"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 631,
+        "function": "_fans_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 285
+  },
+  {
+    "pattern": "pub:fans_post",
+    "label": "🔎 معجبو منشور عبر الرابط",
+    "labels": [
+      "🔎 معجبو منشور عبر الرابط"
+    ],
+    "title": "وجهة زر: 🔎 معجبو منشور عبر الرابط",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 133,
+        "function": "_create_post_page_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 286
+  },
+  {
+    "pattern": "pub:fanspost:⟪*⟫:⟪*⟫:⟪*⟫",
+    "label": "⬅️ السابق",
+    "labels": [
+      "⬅️ السابق",
+      "التالي ➡️"
+    ],
+    "title": "وجهة زر: ⬅️ السابق",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 646,
+        "function": "_post_fans_keyboard"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 650,
+        "function": "_post_fans_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 287
+  },
+  {
+    "pattern": "pub:menu",
+    "label": "إدارة القنوات والصلاحيات",
+    "labels": [
+      "إدارة القنوات والصلاحيات"
+    ],
+    "title": "وجهة زر: إدارة القنوات والصلاحيات",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 899,
+        "function": "_admin_section_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 288
+  },
+  {
+    "pattern": "pub:menu_back",
+    "label": "🔙 صفحة إنشاء منشور",
+    "labels": [
+      "🔙 صفحة إنشاء منشور",
+      "🔙 إدارة قنوات النشر",
+      "🔙 رجوع"
+    ],
+    "title": "وجهة زر: 🔙 صفحة إنشاء منشور",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 170,
+        "function": "_channels_keyboard"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 1056,
+        "function": "callback_router"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 1646,
+        "function": "receive_channel"
+      }
+    ],
+    "kind": "callback",
+    "id": 289
+  },
+  {
+    "pattern": "pub:new",
+    "label": "📝 إنشاء منشور",
+    "labels": [
+      "📝 إنشاء منشور"
+    ],
+    "title": "وجهة زر: 📝 إنشاء منشور",
+    "sources": [
+      {
+        "file": "handlers/admin.py",
+        "line": 766,
+        "function": "_admin_home_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 290
+  },
+  {
+    "pattern": "pub:options",
+    "label": "🔙 رجوع للخيارات",
+    "labels": [
+      "🔙 رجوع للخيارات",
+      "🔙 رجوع",
+      "🔙 تعديل الخيارات"
+    ],
+    "title": "وجهة زر: 🔙 رجوع للخيارات",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 576,
+        "function": "_reaction_keyboard"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 1536,
+        "function": "callback_router"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 1611,
+        "function": "callback_router"
+      }
+    ],
+    "kind": "callback",
+    "id": 291
+  },
+  {
+    "pattern": "pub:preview",
+    "label": "👁 معاينة الملخص",
+    "labels": [
+      "👁 معاينة الملخص"
+    ],
+    "title": "وجهة زر: 👁 معاينة الملخص",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 544,
+        "function": "_options_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 292
+  },
+  {
+    "pattern": "pub:publish",
+    "label": "🚀 نشر المنشور",
+    "labels": [
+      "🚀 نشر المنشور",
+      "🚀 نشر الآن"
+    ],
+    "title": "وجهة زر: 🚀 نشر المنشور",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 545,
+        "function": "_options_keyboard"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 1611,
+        "function": "callback_router"
+      }
+    ],
+    "kind": "callback",
+    "id": 293
+  },
+  {
+    "pattern": "pub:reaction:⟪*⟫",
+    "label": "pub:reaction:⟪*⟫",
+    "labels": [],
+    "title": "وجهة زر: pub:reaction:⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 563,
+        "function": "_reaction_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 294
+  },
+  {
+    "pattern": "pub:reaction_all",
+    "label": "تحديد الكل",
+    "labels": [
+      "تحديد الكل"
+    ],
+    "title": "وجهة زر: تحديد الكل",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 572,
+        "function": "_reaction_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 295
+  },
+  {
+    "pattern": "pub:reaction_clear",
+    "label": "مسح",
+    "labels": [
+      "مسح"
+    ],
+    "title": "وجهة زر: مسح",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 573,
+        "function": "_reaction_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 296
+  },
+  {
+    "pattern": "pub:reaction_menu",
+    "label": "✅ أزرار التفاعلات",
+    "labels": [
+      "✅ أزرار التفاعلات",
+      "➕ أزرار التفاعلات"
+    ],
+    "title": "وجهة زر: ✅ أزرار التفاعلات",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 539,
+        "function": "_options_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 297
+  },
+  {
+    "pattern": "pub:settings_back",
+    "label": "🔙 رجوع",
+    "labels": [
+      "🔙 رجوع"
+    ],
+    "title": "وجهة زر: 🔙 رجوع",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 112,
+        "function": "_menu_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 298
+  },
+  {
+    "pattern": "pub:show_channels",
+    "label": "📡 اختيار قناة",
+    "labels": [
+      "📡 اختيار قناة"
+    ],
+    "title": "وجهة زر: 📡 اختيار قناة",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 130,
+        "function": "_create_post_page_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 299
+  },
+  {
+    "pattern": "pub:template:⟪*⟫",
+    "label": "⟪*⟫ · القالب مفعّل",
+    "labels": [
+      "⟪*⟫ · القالب مفعّل",
+      "⟪*⟫ · القالب متوقف"
+    ],
+    "title": "وجهة زر: ⟪*⟫ · القالب مفعّل",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 314,
+        "function": "_template_channels_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 300
+  },
+  {
+    "pattern": "pub:template_copy",
+    "label": "زر النص القابل للنسخ: ⟪*⟫",
+    "labels": [
+      "زر النص القابل للنسخ: ⟪*⟫"
+    ],
+    "title": "وجهة زر: زر النص القابل للنسخ: ⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 347,
+        "function": "_template_editor_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 301
+  },
+  {
+    "pattern": "pub:template_copy_delete",
+    "label": "🗑 حذف زر النص القابل للنسخ",
+    "labels": [
+      "🗑 حذف زر النص القابل للنسخ"
+    ],
+    "title": "وجهة زر: 🗑 حذف زر النص القابل للنسخ",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 353,
+        "function": "_template_editor_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 302
+  },
+  {
+    "pattern": "pub:template_editor",
+    "label": "🔙 رجوع للقالب",
+    "labels": [
+      "🔙 رجوع للقالب"
+    ],
+    "title": "وجهة زر: 🔙 رجوع للقالب",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 95,
+        "function": "_template_cancel_keyboard"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 386,
+        "function": "_template_reaction_keyboard"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 396,
+        "function": "_template_links_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 303
+  },
+  {
+    "pattern": "pub:template_footer",
+    "label": "النص اللاحق: مضاف",
+    "labels": [
+      "النص اللاحق: مضاف",
+      "النص اللاحق: غير مضاف"
+    ],
+    "title": "وجهة زر: النص اللاحق: مضاف",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 357,
+        "function": "_template_editor_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 304
+  },
+  {
+    "pattern": "pub:template_link",
+    "label": "أزرار الروابط: ⟪*⟫",
+    "labels": [
+      "أزرار الروابط: ⟪*⟫",
+      "🔙 رجوع لأزرار الروابط"
+    ],
+    "title": "وجهة زر: أزرار الروابط: ⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 342,
+        "function": "_template_editor_keyboard"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 414,
+        "function": "_template_link_color_list_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 305
+  },
+  {
+    "pattern": "pub:template_link_color:⟪*⟫",
+    "label": "⟪*⟫ · ⟪*⟫",
+    "labels": [
+      "⟪*⟫ · ⟪*⟫"
+    ],
+    "title": "وجهة زر: ⟪*⟫ · ⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 408,
+        "function": "_template_link_color_list_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 306
+  },
+  {
+    "pattern": "pub:template_link_colors",
+    "label": "🎨 اختيار لون كل زر",
+    "labels": [
+      "🎨 اختيار لون كل زر",
+      "🔙 رجوع لقائمة الأزرار"
+    ],
+    "title": "وجهة زر: 🎨 اختيار لون كل زر",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 394,
+        "function": "_template_links_keyboard"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 429,
+        "function": "_template_link_style_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 307
+  },
+  {
+    "pattern": "pub:template_link_delete",
+    "label": "🗑 حذف جميع أزرار الروابط",
+    "labels": [
+      "🗑 حذف جميع أزرار الروابط"
+    ],
+    "title": "وجهة زر: 🗑 حذف جميع أزرار الروابط",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 395,
+        "function": "_template_links_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 308
+  },
+  {
+    "pattern": "pub:template_link_input",
+    "label": "✏️ إضافة أو استبدال أزرار الروابط",
+    "labels": [
+      "✏️ إضافة أو استبدال أزرار الروابط"
+    ],
+    "title": "وجهة زر: ✏️ إضافة أو استبدال أزرار الروابط",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 392,
+        "function": "_template_links_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 309
+  },
+  {
+    "pattern": "pub:template_link_style:⟪*⟫:⟪*⟫",
+    "label": "pub:template_link_style:⟪*⟫:⟪*⟫",
+    "labels": [],
+    "title": "وجهة زر: pub:template_link_style:⟪*⟫:⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 423,
+        "function": "_template_link_style_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 310
+  },
+  {
+    "pattern": "pub:template_reaction:⟪*⟫",
+    "label": "pub:template_reaction:⟪*⟫",
+    "labels": [],
+    "title": "وجهة زر: pub:template_reaction:⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 379,
+        "function": "_template_reaction_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 311
+  },
+  {
+    "pattern": "pub:template_reactions",
+    "label": "التفاعلات: ⟪*⟫",
+    "labels": [
+      "التفاعلات: ⟪*⟫"
+    ],
+    "title": "وجهة زر: التفاعلات: ⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 337,
+        "function": "_template_editor_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 312
+  },
+  {
+    "pattern": "pub:template_toggle",
+    "label": "⏸ إيقاف القالب الموحد",
+    "labels": [
+      "⏸ إيقاف القالب الموحد",
+      "▶️ تشغيل القالب الموحد",
+      "⏸ إيقاف القالب",
+      "▶️ تشغيل القالب"
+    ],
+    "title": "وجهة زر: ⏸ إيقاف القالب الموحد",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 358,
+        "function": "_template_editor_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 313
+  },
+  {
+    "pattern": "pub:templates",
+    "label": "🧩 قوالب النشر لكل قناة",
+    "labels": [
+      "🧩 قوالب النشر لكل قناة",
+      "🔙 قوالب القنوات"
+    ],
+    "title": "وجهة زر: 🧩 قوالب النشر لكل قناة",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 121,
+        "function": "_post_publish_keyboard"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 131,
+        "function": "_create_post_page_keyboard"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 359,
+        "function": "_template_editor_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 314
+  },
+  {
+    "pattern": "pub:toggle:⟪*⟫",
+    "label": "اختيار · ⟪*⟫",
+    "labels": [
+      "اختيار · ⟪*⟫",
+      "⟪*⟫ · مفعّلة · ⟪*⟫",
+      "⟪*⟫ · متوقفة · ⟪*⟫"
+    ],
+    "title": "وجهة زر: اختيار · ⟪*⟫",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 162,
+        "function": "_channels_keyboard"
+      },
+      {
+        "file": "handlers/publisher.py",
+        "line": 165,
+        "function": "_channels_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 315
+  },
+  {
+    "pattern": "pub:toggle_attendance",
+    "label": "✅ زر إثبات الحضور",
+    "labels": [
+      "✅ زر إثبات الحضور",
+      "➕ إضافة زر إثبات الحضور"
+    ],
+    "title": "وجهة زر: ✅ زر إثبات الحضور",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 543,
+        "function": "_options_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 316
+  },
+  {
+    "pattern": "pub:toggle_blur",
+    "label": "✅ تشويش المحتوى",
+    "labels": [
+      "✅ تشويش المحتوى",
+      "▫️ تشويش المحتوى"
+    ],
+    "title": "وجهة زر: ✅ تشويش المحتوى",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 535,
+        "function": "_options_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 317
+  },
+  {
+    "pattern": "pub:toggle_preview",
+    "label": "✅ إلغاء معاينة الروابط",
+    "labels": [
+      "✅ إلغاء معاينة الروابط",
+      "▫️ معاينة الروابط"
+    ],
+    "title": "وجهة زر: ✅ إلغاء معاينة الروابط",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 536,
+        "function": "_options_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 318
+  },
+  {
+    "pattern": "pub:uniform_edit",
+    "label": "⚙️ تعديل القالب الموحد",
+    "labels": [
+      "⚙️ تعديل القالب الموحد"
+    ],
+    "title": "وجهة زر: ⚙️ تعديل القالب الموحد",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 307,
+        "function": "_template_channels_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 319
+  },
+  {
+    "pattern": "pub:uniform_toggle",
+    "label": "✅ القالب الموحد: مفعّل",
+    "labels": [
+      "✅ القالب الموحد: مفعّل",
+      "▫️ القالب الموحد: متوقف"
+    ],
+    "title": "وجهة زر: ✅ القالب الموحد: مفعّل",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 302,
+        "function": "_template_channels_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 320
+  },
+  {
+    "pattern": "public_channels",
+    "label": "🆓 الـقـنـوات الـمـجـانـيـة 🆓",
+    "labels": [
+      "🆓 الـقـنـوات الـمـجـانـيـة 🆓"
+    ],
+    "title": "وجهة زر: 🆓 الـقـنـوات الـمـجـانـيـة 🆓",
+    "sources": [
+      {
+        "file": "handlers/common.py",
+        "line": 527,
+        "function": "build_channels_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 321
+  },
+  {
+    "pattern": "ref:create",
+    "label": "🔗 إنشاء رابط الدعوة",
+    "labels": [
+      "🔗 إنشاء رابط الدعوة"
+    ],
+    "title": "وجهة زر: 🔗 إنشاء رابط الدعوة",
+    "sources": [
+      {
+        "file": "handlers/referrals.py",
+        "line": 56,
+        "function": "_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 322
+  },
+  {
+    "pattern": "ref:details:0",
+    "label": "📋 تفاصيل إحالاتي",
+    "labels": [
+      "📋 تفاصيل إحالاتي"
+    ],
+    "title": "وجهة زر: 📋 تفاصيل إحالاتي",
+    "sources": [
+      {
+        "file": "handlers/referrals.py",
+        "line": 59,
+        "function": "_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 323
+  },
+  {
+    "pattern": "ref:details:⟪*⟫",
+    "label": "⬅️ السابق",
+    "labels": [
+      "⬅️ السابق",
+      "التالي ➡️"
+    ],
+    "title": "وجهة زر: ⬅️ السابق",
+    "sources": [
+      {
+        "file": "handlers/referrals.py",
+        "line": 140,
+        "function": "_referral_details_view"
+      },
+      {
+        "file": "handlers/referrals.py",
+        "line": 142,
+        "function": "_referral_details_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 324
+  },
+  {
+    "pattern": "ref:explain",
+    "label": "ℹ️ كيف تُحتسب الإحالة؟",
+    "labels": [
+      "ℹ️ كيف تُحتسب الإحالة؟"
+    ],
+    "title": "وجهة زر: ℹ️ كيف تُحتسب الإحالة؟",
+    "sources": [
+      {
+        "file": "handlers/referrals.py",
+        "line": 60,
+        "function": "_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 325
+  },
+  {
+    "pattern": "ref:refresh",
+    "label": "🔄 تحديث",
+    "labels": [
+      "🔄 تحديث",
+      "🔙 العودة إلى الإحالات",
+      "🔙 الاشتراك المجاني بالدعوات"
+    ],
+    "title": "وجهة زر: 🔄 تحديث",
+    "sources": [
+      {
+        "file": "handlers/referrals.py",
+        "line": 61,
+        "function": "_keyboard"
+      },
+      {
+        "file": "handlers/referrals.py",
+        "line": 107,
+        "function": "_referral_explanation_view"
+      },
+      {
+        "file": "handlers/referrals.py",
+        "line": 144,
+        "function": "_referral_details_view"
+      }
+    ],
+    "kind": "callback",
+    "id": 326
+  },
+  {
+    "pattern": "ref:request",
+    "label": "🎁 طلب اشتراك مجاني",
+    "labels": [
+      "🎁 طلب اشتراك مجاني"
+    ],
+    "title": "وجهة زر: 🎁 طلب اشتراك مجاني",
+    "sources": [
+      {
+        "file": "handlers/referrals.py",
+        "line": 58,
+        "function": "_keyboard"
+      }
+    ],
+    "kind": "callback",
+    "id": 327
+  },
+  {
+    "pattern": "ref:subapprove:⟪*⟫",
+    "label": "✅ قبول",
+    "labels": [
+      "✅ قبول"
+    ],
+    "title": "وجهة زر: ✅ قبول",
+    "sources": [
+      {
+        "file": "handlers/referrals.py",
+        "line": 344,
+        "function": "handle_referral_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 328
+  },
+  {
+    "pattern": "ref:subreject:⟪*⟫",
+    "label": "❌ رفض",
+    "labels": [
+      "❌ رفض"
+    ],
+    "title": "وجهة زر: ❌ رفض",
+    "sources": [
+      {
+        "file": "handlers/referrals.py",
+        "line": 345,
+        "function": "handle_referral_callback"
+      }
+    ],
+    "kind": "callback",
+    "id": 329
+  },
+  {
+    "pattern": "reply_to_⟪*⟫",
+    "label": "📝 الرد على المستخدم",
+    "labels": [
+      "📝 الرد على المستخدم"
+    ],
+    "title": "وجهة زر: 📝 الرد على المستخدم",
+    "sources": [
+      {
+        "file": "handlers/monitoring.py",
+        "line": 112,
+        "function": "_message_keyboard"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 1301,
+        "function": "_handle_callback_impl"
+      }
+    ],
+    "kind": "callback",
+    "id": 330
+  },
+  {
+    "pattern": "subscription_pending",
+    "label": "⏳ قيد المعالجة",
+    "labels": [
+      "⏳ قيد المعالجة"
+    ],
+    "title": "وجهة زر: ⏳ قيد المعالجة",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 522,
+        "function": "show_subscription_status"
+      }
+    ],
+    "kind": "callback",
+    "id": 331
+  },
+  {
+    "pattern": "subscription_status",
+    "label": "📋 حـالـة اشـتـراكـي 📋",
+    "labels": [
+      "📋 حـالـة اشـتـراكـي 📋",
+      "🔙 رجوع إلى حالة الاشتراك"
+    ],
+    "title": "وجهة زر: 📋 حـالـة اشـتـراكـي 📋",
+    "sources": [
+      {
+        "file": "handlers/common.py",
+        "line": 544,
+        "function": "build_channels_keyboard"
+      },
+      {
+        "file": "handlers/user.py",
+        "line": 555,
+        "function": "show_subscription_pending"
+      }
+    ],
+    "kind": "callback",
+    "id": 332
+  },
+  {
+    "pattern": "support",
+    "label": "💬 تـواصـل مـعـنـا 💬",
+    "labels": [
+      "💬 تـواصـل مـعـنـا 💬",
+      "فتح المحادثة 📬"
+    ],
+    "title": "وجهة زر: 💬 تـواصـل مـعـنـا 💬",
+    "sources": [
+      {
+        "file": "handlers/common.py",
+        "line": 562,
+        "function": "build_channels_keyboard"
+      },
+      {
+        "file": "handlers/support.py",
+        "line": 190,
+        "function": "_show_user_conversation"
+      }
+    ],
+    "kind": "callback",
+    "id": 333
+  },
+  {
+    "pattern": "vip_full",
+    "label": "💎 الاشـتـراك الـكـامـل ❰ 𝐕 𝐈 𝐏 ❱ 💎",
+    "labels": [
+      "💎 الاشـتـراك الـكـامـل ❰ 𝐕 𝐈 𝐏 ❱ 💎"
+    ],
+    "title": "وجهة زر: 💎 الاشـتـراك الـكـامـل ❰ 𝐕 𝐈 𝐏 ❱ 💎",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 568,
+        "function": "show_single_private_sub"
+      }
+    ],
+    "kind": "callback",
+    "id": 334
+  },
+  {
+    "pattern": "@admin_action:ban",
+    "label": "ban",
+    "title": "إدخال بحث الحظر",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 1,
+        "function": "handle_text"
+      }
+    ],
+    "kind": "admin_state",
+    "state": "ban",
+    "id": 335
+  },
+  {
+    "pattern": "@admin_action:broadcast_confirm",
+    "label": "broadcast_confirm",
+    "title": "تأكيد الإذاعة",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 1,
+        "function": "handle_text"
+      }
+    ],
+    "kind": "admin_state",
+    "state": "broadcast_confirm",
+    "id": 336
+  },
+  {
+    "pattern": "@admin_action:broadcast_normal",
+    "label": "broadcast_normal",
+    "title": "إدخال نص الإذاعة العادية",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 1,
+        "function": "handle_text"
+      }
+    ],
+    "kind": "admin_state",
+    "state": "broadcast_normal",
+    "id": 337
+  },
+  {
+    "pattern": "@admin_action:broadcast_temp_duration",
+    "label": "broadcast_temp_duration",
+    "title": "إدخال مدة الإذاعة المؤقتة",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 1,
+        "function": "handle_text"
+      }
+    ],
+    "kind": "admin_state",
+    "state": "broadcast_temp_duration",
+    "id": 338
+  },
+  {
+    "pattern": "@admin_action:broadcast_temp_message",
+    "label": "broadcast_temp_message",
+    "title": "إدخال نص الإذاعة المؤقتة",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 1,
+        "function": "handle_text"
+      }
+    ],
+    "kind": "admin_state",
+    "state": "broadcast_temp_message",
+    "id": 339
+  },
+  {
+    "pattern": "@admin_action:channel_ban",
+    "label": "channel_ban",
+    "title": "إدخال حظر القنوات",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 1,
+        "function": "handle_text"
+      }
+    ],
+    "kind": "admin_state",
+    "state": "channel_ban",
+    "id": 340
+  },
+  {
+    "pattern": "@admin_action:link_channel",
+    "label": "link_channel",
+    "title": "إدخال القناة المرتبطة",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 1,
+        "function": "handle_text"
+      }
+    ],
+    "kind": "admin_state",
+    "state": "link_channel",
+    "id": 341
+  },
+  {
+    "pattern": "@admin_action:maintenance_access_message",
+    "label": "maintenance_access_message",
+    "title": "إدخال رسالة السماح بالصيانة",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 1,
+        "function": "handle_text"
+      }
+    ],
+    "kind": "admin_state",
+    "state": "maintenance_access_message",
+    "id": 342
+  },
+  {
+    "pattern": "@admin_action:maintenance_inactive_message",
+    "label": "maintenance_inactive_message",
+    "title": "إدخال رسالة إعادة التنشيط",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 1,
+        "function": "handle_text"
+      }
+    ],
+    "kind": "admin_state",
+    "state": "maintenance_inactive_message",
+    "id": 343
+  },
+  {
+    "pattern": "@admin_action:maintenance_reply",
+    "label": "maintenance_reply",
+    "title": "إدخال رد الصيانة",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 1,
+        "function": "handle_text"
+      }
+    ],
+    "kind": "admin_state",
+    "state": "maintenance_reply",
+    "id": 344
+  },
+  {
+    "pattern": "@admin_action:monitored_search",
+    "label": "monitored_search",
+    "title": "إدخال بحث الرسائل المراقبة",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 1,
+        "function": "handle_text"
+      }
+    ],
+    "kind": "admin_state",
+    "state": "monitored_search",
+    "id": 345
+  },
+  {
+    "pattern": "@admin_action:payment_partial_amounts",
+    "label": "payment_partial_amounts",
+    "title": "إدخال مبالغ الدفع الجزئي",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 1,
+        "function": "handle_text"
+      }
+    ],
+    "kind": "admin_state",
+    "state": "payment_partial_amounts",
+    "id": 346
+  },
+  {
+    "pattern": "@admin_action:payment_rejection_reason",
+    "label": "payment_rejection_reason",
+    "title": "إدخال سبب رفض الدفع",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 1,
+        "function": "handle_text"
+      }
+    ],
+    "kind": "admin_state",
+    "state": "payment_rejection_reason",
+    "id": 347
+  },
+  {
+    "pattern": "@admin_action:payment_search",
+    "label": "payment_search",
+    "title": "إدخال بحث المدفوعات",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 1,
+        "function": "handle_text"
+      }
+    ],
+    "kind": "admin_state",
+    "state": "payment_search",
+    "id": 348
+  },
+  {
+    "pattern": "@admin_action:user_activity_search",
+    "label": "user_activity_search",
+    "title": "إدخال بحث نشاط المستخدم",
+    "sources": [
+      {
+        "file": "handlers/user.py",
+        "line": 1,
+        "function": "handle_text"
+      }
+    ],
+    "kind": "admin_state",
+    "state": "user_activity_search",
+    "id": 349
+  },
+  {
+    "pattern": "@publisher_state:0",
+    "label": "0",
+    "title": "ناشر المنشورات — القائمة",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 60,
+        "function": "_publisher_message_dispatcher"
+      }
+    ],
+    "kind": "publisher_state",
+    "state": 0,
+    "id": 350
+  },
+  {
+    "pattern": "@publisher_state:1",
+    "label": "1",
+    "title": "ناشر المنشورات — انتظار القناة",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 60,
+        "function": "_publisher_message_dispatcher"
+      }
+    ],
+    "kind": "publisher_state",
+    "state": 1,
+    "id": 351
+  },
+  {
+    "pattern": "@publisher_state:2",
+    "label": "2",
+    "title": "ناشر المنشورات — اختيار القناة",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 60,
+        "function": "_publisher_message_dispatcher"
+      }
+    ],
+    "kind": "publisher_state",
+    "state": 2,
+    "id": 352
+  },
+  {
+    "pattern": "@publisher_state:3",
+    "label": "3",
+    "title": "ناشر المنشورات — خيارات المنشور",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 60,
+        "function": "_publisher_message_dispatcher"
+      }
+    ],
+    "kind": "publisher_state",
+    "state": 3,
+    "id": 353
+  },
+  {
+    "pattern": "@publisher_state:4",
+    "label": "4",
+    "title": "ناشر المنشورات — إدخال النص",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 60,
+        "function": "_publisher_message_dispatcher"
+      }
+    ],
+    "kind": "publisher_state",
+    "state": 4,
+    "id": 354
+  },
+  {
+    "pattern": "@publisher_state:5",
+    "label": "5",
+    "title": "ناشر المنشورات — إدخال الوسائط",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 60,
+        "function": "_publisher_message_dispatcher"
+      }
+    ],
+    "kind": "publisher_state",
+    "state": 5,
+    "id": 355
+  },
+  {
+    "pattern": "@publisher_state:6",
+    "label": "6",
+    "title": "ناشر المنشورات — إدخال زر",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 60,
+        "function": "_publisher_message_dispatcher"
+      }
+    ],
+    "kind": "publisher_state",
+    "state": 6,
+    "id": 356
+  },
+  {
+    "pattern": "@publisher_state:7",
+    "label": "7",
+    "title": "ناشر المنشورات — التفاعلات",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 60,
+        "function": "_publisher_message_dispatcher"
+      }
+    ],
+    "kind": "publisher_state",
+    "state": 7,
+    "id": 357
+  },
+  {
+    "pattern": "@publisher_state:8",
+    "label": "8",
+    "title": "ناشر المنشورات — قائمة القوالب",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 60,
+        "function": "_publisher_message_dispatcher"
+      }
+    ],
+    "kind": "publisher_state",
+    "state": 8,
+    "id": 358
+  },
+  {
+    "pattern": "@publisher_state:9",
+    "label": "9",
+    "title": "ناشر المنشورات — محرر القالب",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 60,
+        "function": "_publisher_message_dispatcher"
+      }
+    ],
+    "kind": "publisher_state",
+    "state": 9,
+    "id": 359
+  },
+  {
+    "pattern": "@publisher_state:10",
+    "label": "10",
+    "title": "ناشر المنشورات — تفاعلات القالب",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 60,
+        "function": "_publisher_message_dispatcher"
+      }
+    ],
+    "kind": "publisher_state",
+    "state": 10,
+    "id": 360
+  },
+  {
+    "pattern": "@publisher_state:11",
+    "label": "11",
+    "title": "ناشر المنشورات — رابط القالب",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 60,
+        "function": "_publisher_message_dispatcher"
+      }
+    ],
+    "kind": "publisher_state",
+    "state": 11,
+    "id": 361
+  },
+  {
+    "pattern": "@publisher_state:12",
+    "label": "12",
+    "title": "ناشر المنشورات — رابط تعديل المنشور",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 60,
+        "function": "_publisher_message_dispatcher"
+      }
+    ],
+    "kind": "publisher_state",
+    "state": 12,
+    "id": 362
+  },
+  {
+    "pattern": "@publisher_state:13",
+    "label": "13",
+    "title": "ناشر المنشورات — قائمة تعديل المنشور",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 60,
+        "function": "_publisher_message_dispatcher"
+      }
+    ],
+    "kind": "publisher_state",
+    "state": 13,
+    "id": 363
+  },
+  {
+    "pattern": "@publisher_state:14",
+    "label": "14",
+    "title": "ناشر المنشورات — تفاعلات تعديل المنشور",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 60,
+        "function": "_publisher_message_dispatcher"
+      }
+    ],
+    "kind": "publisher_state",
+    "state": 14,
+    "id": 364
+  },
+  {
+    "pattern": "@publisher_state:15",
+    "label": "15",
+    "title": "ناشر المنشورات — زر تعديل المنشور",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 60,
+        "function": "_publisher_message_dispatcher"
+      }
+    ],
+    "kind": "publisher_state",
+    "state": 15,
+    "id": 365
+  },
+  {
+    "pattern": "@publisher_state:16",
+    "label": "16",
+    "title": "ناشر المنشورات — زر النسخ",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 60,
+        "function": "_publisher_message_dispatcher"
+      }
+    ],
+    "kind": "publisher_state",
+    "state": 16,
+    "id": 366
+  },
+  {
+    "pattern": "@publisher_state:17",
+    "label": "17",
+    "title": "ناشر المنشورات — زر نسخ القالب",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 60,
+        "function": "_publisher_message_dispatcher"
+      }
+    ],
+    "kind": "publisher_state",
+    "state": 17,
+    "id": 367
+  },
+  {
+    "pattern": "@publisher_state:18",
+    "label": "18",
+    "title": "ناشر المنشورات — رابط متابعين المنشور",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 60,
+        "function": "_publisher_message_dispatcher"
+      }
+    ],
+    "kind": "publisher_state",
+    "state": 18,
+    "id": 368
+  },
+  {
+    "pattern": "@publisher_state:19",
+    "label": "19",
+    "title": "ناشر المنشورات — رابط الحضور",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 60,
+        "function": "_publisher_message_dispatcher"
+      }
+    ],
+    "kind": "publisher_state",
+    "state": 19,
+    "id": 369
+  },
+  {
+    "pattern": "@publisher_state:20",
+    "label": "20",
+    "title": "ناشر المنشورات — النص اللاحق للقالب",
+    "sources": [
+      {
+        "file": "handlers/publisher.py",
+        "line": 60,
+        "function": "_publisher_message_dispatcher"
+      }
+    ],
+    "kind": "publisher_state",
+    "state": 20,
+    "id": 370
+  }
+]
