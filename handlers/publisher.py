@@ -32,6 +32,11 @@ from telegram.ext import (
 )
 
 from config import OWNER_ID
+from interface_guide import (
+    interface_context_for_publisher_state,
+    reset_current_interface,
+    set_current_interface,
+)
 from database import (
     db_get_managed_post,
     db_get_publisher_channels,
@@ -2432,7 +2437,11 @@ async def _publisher_message_dispatcher(
     else:
         return
 
-    _set_publisher_state(context, await handler(update, context))
+    token = set_current_interface(interface_context_for_publisher_state(state))
+    try:
+        _set_publisher_state(context, await handler(update, context))
+    finally:
+        reset_current_interface(token)
     raise ApplicationHandlerStop
 
 
