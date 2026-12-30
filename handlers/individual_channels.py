@@ -616,7 +616,7 @@ def individual_orders_view() -> tuple[str, InlineKeyboardMarkup]:
             :60
         ]
         rows.append([InlineKeyboardButton(label, callback_data=f"adm_ich:detail:{order['id']}")])
-    rows.append([InlineKeyboardButton("🔙 لوحة الإدارة", callback_data="adm_main")])
+    rows.append([InlineKeyboardButton("🔙 إعداد الاشتراك الفردي", callback_data="adm_ich:settings")])
     return (
         "🧩 <b>طلبات الاشتراك بقناة واحدة</b>\n\nاختر طلبًا لمراجعته. الطلبات التي أُرسلت تعليماتها تبقى هنا حتى الموافقة أو الرفض.",
         InlineKeyboardMarkup(rows),
@@ -661,9 +661,10 @@ def individual_payment_settings_view() -> tuple[str, InlineKeyboardMarkup]:
             )
         ]
     )
-    rows.append([InlineKeyboardButton("🔙 لوحة الإدارة", callback_data="adm_main")])
+    rows.append([InlineKeyboardButton("📋 طلبات الاشتراك الفردي", callback_data="adm_ich:orders")])
+    rows.append([InlineKeyboardButton("🔙 إعدادات البوت", callback_data="adm_section:settings")])
     return (
-        "💳 <b>بيانات الدفع الثابتة للاشتراك الفردي</b>\n\n"
+        "💳 <b>إعداد الاشتراك الفردي</b>\n\n"
         "اضبط بيانات الاستلام لكل طريقة مرة واحدة؛ تُحفظ في قاعدة بيانات البوت وتبقى حتى تغيّرها. "
         "عند تفعيل الإرسال التلقائي تُرسل البيانات المحفوظة فور تأكيد الطلب ويُشعَر الأدمن بالتفاصيل؛ "
         "إذا لم توجد بيانات محفوظة لطريقة ما، يُترك الطلب للمراجعة والإرسال اليدوي. "
