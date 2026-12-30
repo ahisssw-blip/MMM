@@ -54,7 +54,6 @@ from database import (
 )
 from handlers.admin import (
     handle_admin_callback,
-    edit_admin_panel_message,
     payments_view,
     handle_payment_rejection_input,
     handle_partial_payment_acceptance_input,
@@ -727,12 +726,32 @@ async def _handle_broadcast_callback(
 
     flow = context.user_data.get("broadcast_flow")
 
+    if data == "bcast:cancel_to_text":
+        if not isinstance(flow, dict) or flow.get("kind") != "normal":
+            await _safe_query_answer(query, "لا يمكن الرجوع إلى إدخال النص لهذه العملية.", show_alert=True)
+            return
+        flow.pop("message", None)
+        flow.pop("entities", None)
+        flow.pop("sending", None)
+        context.user_data["admin_action"] = "broadcast_normal"
+        await _safe_query_answer(query, "يمكنك تعديل نص الرسالة.")
+        await query.edit_message_text(
+            "أرسل نص الرسالة الجماعية من جديد.",
+            reply_markup=InlineKeyboardMarkup(
+                [[InlineKeyboardButton("🔙 رجوع لاختيار نوع الرسالة", callback_data="adm_broadcast")]]
+            ),
+        )
+        return
+
     if data == "bcast:cancel":
         context.user_data.pop("admin_action", None)
         context.user_data.pop("broadcast_temp_minutes", None)
         context.user_data.pop("broadcast_flow", None)
         await _safe_query_answer(query, "تم إلغاء إعداد البث.")
-        await edit_admin_panel_message(query, user.id)
+        from handlers.admin import _admin_section_view
+
+        text, keyboard = await _admin_section_view("broadcast", user.id)
+        await query.edit_message_text(text, reply_markup=keyboard)
         return
 
     if not isinstance(flow, dict):
@@ -823,7 +842,7 @@ async def _handle_broadcast_callback(
         else:
             context.user_data["admin_action"] = "broadcast_normal"
             keyboard = InlineKeyboardMarkup(
-                [[InlineKeyboardButton("❌ إلغاء ورجوع", callback_data="bcast:cancel")]]
+                [[InlineKeyboardButton("🔙 رجوع لاختيار نوع الرسالة", callback_data="adm_broadcast")]]
             )
             prompt = "أرسل نص الرسالة الجماعية من جديد."
         await _safe_query_answer(
@@ -1923,7 +1942,7 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
                         [InlineKeyboardButton("✅ تأكيد الإرسال", callback_data="bcast:confirm")],
                         [InlineKeyboardButton("🧪 إرسال اختبار لي", callback_data="bcast:test")],
                         [InlineKeyboardButton("✏️ تعديل النص", callback_data="bcast:edit")],
-                        [InlineKeyboardButton("❌ إلغاء ورجوع", callback_data="bcast:cancel")],
+                        [InlineKeyboardButton("🔙 رجوع لإدخال النص", callback_data="bcast:cancel_to_text")],
                     ]
                 ),
             )
