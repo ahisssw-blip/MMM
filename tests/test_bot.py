@@ -561,6 +561,13 @@ class BotIntegrationTests(unittest.TestCase):
 
         self.assertFalse(database.db_get_individual_subscription_locked())
         _, markup = individual_channels.individual_payment_settings_view()
+        callbacks = {
+            button.callback_data
+            for row in markup.inline_keyboard
+            for button in row
+        }
+        self.assertIn("adm_ich:orders", callbacks)
+        self.assertIn("adm_section:settings", callbacks)
         toggle = next(
             button
             for row in markup.inline_keyboard
@@ -578,9 +585,15 @@ class BotIntegrationTests(unittest.TestCase):
 
         opened_query = asyncio.run(invoke_toggle())
         self.assertTrue(database.db_get_individual_subscription_locked())
+        updated_lock_button = next(
+            button
+            for row in opened_query.edits[0][1]["reply_markup"].inline_keyboard
+            for button in row
+            if button.callback_data == "adm_ich:subscription_lock"
+        )
         self.assertIn(
             "مغلقة",
-            opened_query.edits[0][1]["reply_markup"].inline_keyboard[-2][0].text,
+            updated_lock_button.text,
         )
 
         asyncio.run(invoke_toggle())
