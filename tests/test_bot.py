@@ -5278,19 +5278,62 @@ class SubscriptionFeatureTests(unittest.TestCase):
         self.assertEqual(history["code"]["code"], code)
         self.assertFalse(context.user_data.get("gift_waiting_phone"))
 
-    def test_gift_code_menu_and_operations_have_no_request_review_actions(self):
-        from handlers.admin import _operations_view, gift_codes_menu_view
+    def test_admin_home_contains_operations_summary_without_operations_screen(self):
+        from handlers.admin import _admin_home_view
 
-        menu_text, menu_markup = gift_codes_menu_view()
-        operations_text, operations_markup = _operations_view()
+        stats = {
+            "new_week": 5,
+            "new_previous_week": 4,
+            "total": 100,
+            "vip_active": 20,
+            "bot_banned": 2,
+            "new_today": 1,
+            "new_month": 12,
+            "pending": 3,
+            "approved_this_month": 7,
+            "rejected_this_month": 1,
+            "linked_channels": 4,
+            "enabled_channels": 3,
+            "eligible_channels": 2,
+            "broadcast_sent": 9,
+            "broadcast_failed": 1,
+        }
+        with (
+            patch("handlers.admin.db_get_stats", return_value=stats),
+            patch("handlers.admin.db_count_payments", return_value=11),
+            patch("handlers.admin.db_count_subscriptions", return_value=12),
+            patch("handlers.admin.db_count_admin_support_notifications", return_value=13),
+            patch("handlers.admin.db_count_pending_offer_payments", return_value=14),
+        ):
+            text, markup = asyncio.run(_admin_home_view(777))
+
         callbacks = [
             button.callback_data
-            for markup in (menu_markup, operations_markup)
             for row in markup.inline_keyboard
             for button in row
         ]
+        self.assertIn("💳 مدفوعات تحتاج مراجعة: <b>11</b>", text)
+        self.assertIn("👥 اشتراكات قيد المعالجة: <b>12</b>", text)
+        self.assertIn("💬 إشعارات دعم غير مقروءة: <b>13</b>", text)
+        self.assertIn("🧾 دفعات عروض تنتظر المراجعة: <b>14</b>", text)
+        self.assertNotIn("مركز العمليات", text)
+        self.assertNotIn("adm_operations", callbacks)
+        self.assertIn("pub:new", callbacks)
+        self.assertIn("adm_section:users", callbacks)
+        self.assertIn("adm_section:payments", callbacks)
+        self.assertIn("offer_admin:home", callbacks)
+
+    def test_gift_code_menu_keeps_its_history_and_create_actions(self):
+        from handlers.admin import gift_codes_menu_view
+
+        menu_text, menu_markup = gift_codes_menu_view()
+        callbacks = [
+            button.callback_data
+            for row in menu_markup.inline_keyboard
+            for button in row
+        ]
         self.assertNotIn("adm_gift:list", callbacks)
-        self.assertNotIn("طلبات الأكواد", menu_text + operations_text)
+        self.assertNotIn("طلبات الأكواد", menu_text)
         self.assertIn("adm_gift:history", callbacks)
         self.assertIn("adm_gift:create", callbacks)
 
@@ -5568,6 +5611,10 @@ class InterfaceGuideTests(unittest.TestCase):
         self.assertIsNotNone(resolve_interface("offer_admin:method_toggle:17:usdt"))
         self.assertEqual(resolve_interface("main_menu"), resolve_interface("back_to_start"))
         self.assertEqual(resolve_interface("main_menu")[1], "القائمة الرئيسية")
+        self.assertEqual(resolve_interface("adm_main")[0], 68)
+        self.assertIsNone(resolve_interface("adm_operations"))
+        self.assertIsNone(resolve_interface("adm_audit:0"))
+        self.assertIsNone(resolve_interface("adm_sub:list:pending:0"))
         home_routes = [route for route in ROUTES if route.get("screen_group") == "main_menu"]
         self.assertEqual({route["pattern"] for route in home_routes}, {"main_menu", "back_to_start"})
         self.assertEqual(len({route["id"] for route in home_routes}), 1)
