@@ -3289,42 +3289,6 @@ class BotIntegrationTests(unittest.TestCase):
         )
         self.assertIsNotNone(message.replies[0][1]["reply_markup"])
 
-    def test_admin_can_open_the_direct_start_link(self):
-        from handlers.admin import handle_admin_callback
-
-        class StartLinkBot(FakeBot):
-            async def get_me(self):
-                return SimpleNamespace(username="sample_start_bot")
-
-        query = FakeQuery("adm_start_link")
-        update = SimpleNamespace(effective_user=FakeUser(777), callback_query=query)
-        context = SimpleNamespace(bot=StartLinkBot(), user_data={})
-
-        asyncio.run(handle_admin_callback(update, context))
-
-        self.assertIn("https://t.me/sample_start_bot?start=home", query.edits[0][0])
-        back_button = query.edits[0][1]["reply_markup"].inline_keyboard[0][0]
-        self.assertEqual(back_button.text, "🔙 المستخدمون والدعم")
-        self.assertEqual(back_button.callback_data, "adm_section:users")
-
-    def test_admin_support_link_back_returns_to_users_and_support_section(self):
-        from handlers.admin import handle_admin_callback
-
-        class SupportLinkBot(FakeBot):
-            async def get_me(self):
-                return SimpleNamespace(username="sample_support_bot")
-
-        query = FakeQuery("adm_support_link")
-        update = SimpleNamespace(effective_user=FakeUser(777), callback_query=query)
-        context = SimpleNamespace(bot=SupportLinkBot(), user_data={})
-
-        asyncio.run(handle_admin_callback(update, context))
-
-        self.assertIn("https://t.me/sample_support_bot?start=support", query.edits[0][0])
-        back_button = query.edits[0][1]["reply_markup"].inline_keyboard[0][0]
-        self.assertEqual(back_button.text, "🔙 المستخدمون والدعم")
-        self.assertEqual(back_button.callback_data, "adm_section:users")
-
     def test_start_deep_links_open_requested_channel_and_subscription_pages(self):
         opened_pages = []
 
@@ -5300,7 +5264,7 @@ class SubscriptionFeatureTests(unittest.TestCase):
         self.assertFalse(context.user_data.get("gift_waiting_phone"))
 
     def test_admin_home_contains_operations_summary_without_operations_screen(self):
-        from handlers.admin import _admin_home_view
+        from handlers.admin import _admin_home_view, _admin_section_view
 
         stats = {
             "new_week": 5,
@@ -5326,7 +5290,7 @@ class SubscriptionFeatureTests(unittest.TestCase):
             patch("handlers.admin.db_count_admin_support_notifications", return_value=13),
             patch("handlers.admin.db_count_pending_offer_payments", return_value=14),
         ):
-            text, markup = asyncio.run(_admin_home_view(777))
+            text, markup = asyncio.run(_admin_home_view(777, "@sample_bot"))
 
         callbacks = [
             button.callback_data
@@ -5337,6 +5301,32 @@ class SubscriptionFeatureTests(unittest.TestCase):
         self.assertIn("👥 اشتراكات قيد المعالجة: <b>12</b>", text)
         self.assertIn("💬 إشعارات دعم غير مقروءة: <b>13</b>", text)
         self.assertIn("🧾 دفعات عروض تنتظر المراجعة: <b>14</b>", text)
+        self.assertLess(
+            text.index("🧭 <b>ملخص المتابعة</b>"),
+            text.index("🔗 <b>روابط البوت والقنوات</b>"),
+        )
+        expected_links = {
+            "بدء البوت": "https://t.me/sample_bot?start=home",
+            "الدعم الثابت": "https://t.me/sample_bot?start=support",
+            "القنوات العامة": "https://t.me/Syri18bot?start=public_channels",
+            "القنوات الخاصة": "https://t.me/Syri18bot?start=vip_full",
+            "الاشتراك بقناة واحدة": "https://t.me/Syri18bot?start=individual_channels",
+        }
+        for label, link in expected_links.items():
+            self.assertIn(f"{label}: <code>{link}</code>", text)
+        self.assertTrue(
+            all(
+                button.copy_text is None
+                for row in markup.inline_keyboard
+                for button in row
+            )
+        )
+        _, users_markup = asyncio.run(_admin_section_view("users", 777))
+        users_callbacks = [
+            button.callback_data for row in users_markup.inline_keyboard for button in row
+        ]
+        self.assertNotIn("adm_start_link", users_callbacks)
+        self.assertNotIn("adm_support_link", users_callbacks)
         self.assertNotIn("مركز العمليات", text)
         self.assertNotIn("adm_operations", callbacks)
         self.assertIn("pub:new", callbacks)
