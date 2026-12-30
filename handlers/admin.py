@@ -79,7 +79,6 @@ from database import (
     db_get_referral_promoter_stats,
     db_count_admin_support_notifications,
     db_count_pending_offer_payments,
-    db_list_admin_audit,
     db_get_user_activity,
     db_create_gift_code,
     db_get_offer_by_token,
@@ -743,7 +742,19 @@ def channel_ban_report_keyboard(
 
 
 async def _admin_home_view(user_id: int):
-    stats = await asyncio.to_thread(db_get_stats)
+    (
+        stats,
+        pending_payments,
+        pending_subscriptions,
+        pending_support,
+        pending_offers,
+    ) = await asyncio.gather(
+        asyncio.to_thread(db_get_stats),
+        asyncio.to_thread(db_count_payments, status="pending"),
+        asyncio.to_thread(db_count_subscriptions, status="pending"),
+        asyncio.to_thread(db_count_admin_support_notifications),
+        asyncio.to_thread(db_count_pending_offer_payments),
+    )
     week_change = stats["new_week"] - stats["new_previous_week"]
     if stats["new_previous_week"]:
         week_comparison = f"{week_change:+d} مستخدم ({week_change / stats['new_previous_week'] * 100:+.1f}%)"
@@ -759,10 +770,14 @@ async def _admin_home_view(user_id: int):
         f"💳 الدفع هذا الشهر: معلّق <b>{stats['pending']}</b> | مقبول <b>{stats['approved_this_month']}</b> | مرفوض <b>{stats['rejected_this_month']}</b>\n"
         f"📡 القنوات: {stats['linked_channels']} إجمالي، {stats['enabled_channels']} مفعّلة، {stats['eligible_channels']} مؤهلة للحظر\n"
         f"📣 الإذاعة: {stats['broadcast_sent']} أُرسلت | {stats['broadcast_failed']} فشلت\n\n"
+        "🧭 <b>ملخص المتابعة</b>\n"
+        f"💳 مدفوعات تحتاج مراجعة: <b>{pending_payments}</b>\n"
+        f"👥 اشتراكات قيد المعالجة: <b>{pending_subscriptions}</b>\n"
+        f"💬 إشعارات دعم غير مقروءة: <b>{pending_support}</b>\n"
+        f"🧾 دفعات عروض تنتظر المراجعة: <b>{pending_offers}</b>\n\n"
         "اختر القسم المطلوب:"
     )
     rows = [
-        [InlineKeyboardButton("🧭 مركز العمليات", callback_data="adm_operations")],
         [InlineKeyboardButton("📝 إنشاء منشور", callback_data="pub:new")],
         [InlineKeyboardButton("👥 المستخدمون والدعم", callback_data="adm_section:users")],
         [InlineKeyboardButton("💳 المدفوعات", callback_data="adm_section:payments")],
@@ -771,61 +786,6 @@ async def _admin_home_view(user_id: int):
         [InlineKeyboardButton("⚙️ إعدادات البوت", callback_data="adm_section:settings")],
     ]
     return text, InlineKeyboardMarkup(rows)
-
-
-
-def _operations_view():
-    pending_payments = db_count_payments(status="pending")
-    pending_subscriptions = db_count_subscriptions(status="pending")
-    pending_support = db_count_admin_support_notifications()
-    pending_offers = db_count_pending_offer_payments()
-    text = (
-        "🧭 <b>مركز العمليات</b>\n\n"
-        f"💳 مدفوعات تحتاج مراجعة: <b>{pending_payments}</b>\n"
-        f"👥 اشتراكات قيد المعالجة: <b>{pending_subscriptions}</b>\n"
-        f"💬 إشعارات دعم غير مقروءة: <b>{pending_support}</b>\n"
-        f"🧾 دفعات عروض تنتظر المراجعة: <b>{pending_offers}</b>\n"
-        "هذه الشاشة للمتابعة فقط؛ لا تُنفّذ قرارات تلقائية ولا تغيّر السياسات."
-    )
-    markup = InlineKeyboardMarkup(
-        [
-            [InlineKeyboardButton("📋 المدفوعات المعلقة", callback_data="adm_pending")],
-            [
-                InlineKeyboardButton(
-                    "👥 الاشتراكات قيد المعالجة", callback_data="adm_sub:list:pending:0"
-                )
-            ],
-            [InlineKeyboardButton("🧾 مراجعة دفعات العروض", callback_data="offer_admin:home")],
-            [InlineKeyboardButton("🧾 سجل التدقيق", callback_data="adm_audit:0")],
-            [InlineKeyboardButton("🔄 تحديث", callback_data="adm_operations")],
-            [InlineKeyboardButton("🔙 لوحة الإدارة", callback_data="adm_main")],
-        ]
-    )
-    return text, markup
-
-
-def _audit_view(offset: int = 0):
-    rows = db_list_admin_audit(limit=10, offset=offset)
-    text = "🧾 <b>سجل التدقيق</b>\n\n"
-    if not rows:
-        text += "لا توجد سجلات في هذه الصفحة."
-    else:
-        for row in rows:
-            text += (
-                f"#{int(row['id'])} — {escape(str(row['action']))}\n"
-                f"الهدف: {escape(str(row['target_type']))} #{escape(str(row['target_id']))}\n"
-                f"الوقت: {escape(str(row['created_at']))}\n\n"
-            )
-    nav = []
-    if offset:
-        nav.append(
-            InlineKeyboardButton("⬅️ السابق", callback_data=f"adm_audit:{max(0, offset - 10)}")
-        )
-    if len(rows) == 10:
-        nav.append(InlineKeyboardButton("التالي ➡️", callback_data=f"adm_audit:{offset + 10}"))
-    markup_rows = [nav] if nav else []
-    markup_rows += [[InlineKeyboardButton("🔙 مركز العمليات", callback_data="adm_operations")]]
-    return text, InlineKeyboardMarkup(markup_rows)
 
 
 async def _admin_section_view(section: str, user_id: int):
@@ -2451,23 +2411,6 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
                 await query.answer()
             await query.edit_message_text(text, reply_markup=markup, parse_mode=ParseMode.HTML)
             return
-    if data == "adm_operations":
-        text, markup = _operations_view()
-        await query.answer("✅ تم تحديث المؤشرات.")
-        try:
-            await query.edit_message_text(text, reply_markup=markup, parse_mode=ParseMode.HTML)
-        except BadRequest as exc:
-            if "message is not modified" not in str(exc).lower():
-                raise
-        return
-    if data.startswith("adm_audit:"):
-        try:
-            offset = max(0, int(data.split(":", 1)[1]))
-        except ValueError:
-            offset = 0
-        text, markup = _audit_view(offset)
-        await query.edit_message_text(text, reply_markup=markup, parse_mode=ParseMode.HTML)
-        return
     if data == "adm_referrals":
         settings = db_get_referral_settings()
         pending_free_total = db_count_free_subscription_requests("pending")
