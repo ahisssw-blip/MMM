@@ -5015,6 +5015,53 @@ def db_get_offer(offer_id: int) -> dict[str, Any] | None:
         return dict(row) if row else None
 
 
+def db_set_offer_payment_methods(
+    offer_id: int,
+    payment_settings: dict[str, dict[str, Any]],
+    actor_id: int | None = None,
+) -> bool:
+    """Replace the payment-method snapshot displayed for one offer."""
+    _assert_owner(actor_id)
+    if not isinstance(payment_settings, dict) or any(
+        method not in OFFER_PAYMENT_METHODS or not isinstance(settings, dict)
+        for method, settings in payment_settings.items()
+    ):
+        raise ValueError("Invalid offer payment methods")
+    snapshot = {
+        method: {str(key): str(value or "") for key, value in settings.items()}
+        for method, settings in payment_settings.items()
+    }
+    serialized = json.dumps(snapshot, ensure_ascii=False)
+    if len(serialized) > 12000:
+        raise ValueError("Offer payment methods exceed the maximum size")
+
+    with db_lock:
+        conn = get_db()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            if not conn.execute("SELECT 1 FROM offers WHERE id=?", (int(offer_id),)).fetchone():
+                conn.rollback()
+                return False
+            conn.execute(
+                "UPDATE offers SET payment_settings_json=? WHERE id=?",
+                (serialized, int(offer_id)),
+            )
+            if actor_id is not None:
+                db_record_admin_audit_locked(
+                    conn,
+                    int(actor_id),
+                    "offer_payment_methods_updated",
+                    "offer",
+                    int(offer_id),
+                    {"methods": list(snapshot)},
+                )
+            conn.commit()
+            return True
+        except Exception:
+            conn.rollback()
+            raise
+
+
 def db_get_offer_by_token(token_hash: str) -> dict[str, Any] | None:
     with db_lock:
         conn = get_db()
