@@ -51,17 +51,17 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1076,
+        "line": 1086,
         "function": "user_activity_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1109,
+        "line": 1119,
         "function": "user_activity_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1174,
+        "line": 1184,
         "function": "user_activity_linked_channels_view"
       }
     ],
@@ -78,7 +78,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1075,
+        "line": 1085,
         "function": "user_activity_view"
       }
     ],
@@ -95,7 +95,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1078,
+        "line": 1088,
         "function": "user_activity_view"
       }
     ],
@@ -112,17 +112,17 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1074,
+        "line": 1084,
         "function": "user_activity_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1108,
+        "line": 1118,
         "function": "user_activity_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1173,
+        "line": 1183,
         "function": "user_activity_linked_channels_view"
       }
     ],
@@ -140,17 +140,17 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 857,
+        "line": 867,
         "function": "_admin_section_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1036,
+        "line": 1046,
         "function": "user_activity_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1079,
+        "line": 1089,
         "function": "user_activity_view"
       }
     ],
@@ -167,17 +167,17 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1110,
+        "line": 1120,
         "function": "user_activity_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1139,
+        "line": 1149,
         "function": "user_activity_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1175,
+        "line": 1185,
         "function": "user_activity_linked_channels_view"
       }
     ],
@@ -194,7 +194,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1077,
+        "line": 1087,
         "function": "user_activity_view"
       }
     ],
@@ -212,12 +212,12 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1134,
+        "line": 1144,
         "function": "user_activity_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1136,
+        "line": 1146,
         "function": "user_activity_view"
       }
     ],
@@ -234,7 +234,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 857,
+        "line": 867,
         "function": "_admin_section_view"
       }
     ],
@@ -251,7 +251,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 857,
+        "line": 867,
         "function": "_admin_section_view"
       }
     ],
@@ -285,7 +285,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 857,
+        "line": 867,
         "function": "_admin_section_view"
       }
     ],
@@ -302,7 +302,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 857,
+        "line": 867,
         "function": "_admin_section_view"
       }
     ],
@@ -365,17 +365,17 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 857,
+        "line": 867,
         "function": "_admin_section_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 3609,
+        "line": 3597,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 3632,
+        "line": 3620,
         "function": "handle_admin_callback"
       },
       {
@@ -402,7 +402,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 3572,
+        "line": 3560,
         "function": "handle_admin_callback"
       }
     ],
@@ -419,7 +419,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 3578,
+        "line": 3566,
         "function": "handle_admin_callback"
       }
     ],
@@ -550,7 +550,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 3776,
+        "line": 3764,
         "function": "handle_admin_callback"
       }
     ],
@@ -588,12 +588,12 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 857,
+        "line": 867,
         "function": "_admin_section_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 3810,
+        "line": 3798,
         "function": "handle_admin_callback"
       }
     ],
@@ -635,7 +635,7 @@
       },
       {
         "file": "handlers/admin.py",
-        "line": 3777,
+        "line": 3765,
         "function": "handle_admin_callback"
       }
     ],
@@ -755,7 +755,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 857,
+        "line": 867,
         "function": "_admin_section_view"
       },
       {
@@ -815,12 +815,12 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1506,
+        "line": 1516,
         "function": "gift_codes_menu_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1536,
+        "line": 1546,
         "function": "gift_codes_history_view"
       }
     ],
@@ -837,7 +837,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1522,
+        "line": 1532,
         "function": "gift_codes_history_view"
       }
     ],
@@ -854,7 +854,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1609,
+        "line": 1619,
         "function": "gift_code_detail_view"
       }
     ],
@@ -872,12 +872,12 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1621,
+        "line": 1631,
         "function": "gift_code_detail_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1626,
+        "line": 1636,
         "function": "gift_code_detail_view"
       }
     ],
@@ -894,7 +894,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1613,
+        "line": 1623,
         "function": "gift_code_detail_view"
       }
     ],
@@ -912,12 +912,12 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1505,
+        "line": 1515,
         "function": "gift_codes_menu_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1563,
+        "line": 1573,
         "function": "gift_code_detail_view"
       }
     ],
@@ -936,17 +936,17 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1530,
+        "line": 1540,
         "function": "gift_codes_history_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1532,
+        "line": 1542,
         "function": "gift_codes_history_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1632,
+        "line": 1642,
         "function": "gift_code_detail_view"
       }
     ],
@@ -965,27 +965,27 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1388,
+        "line": 1398,
         "function": "subscriptions_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1727,
+        "line": 1737,
         "function": "handle_gift_admin_input"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2669,
+        "line": 2687,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2683,
+        "line": 2701,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2694,
+        "line": 2712,
         "function": "handle_admin_callback"
       }
     ],
@@ -1002,7 +1002,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1678,
+        "line": 1688,
         "function": "handle_gift_admin_input"
       }
     ],
@@ -1019,7 +1019,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1679,
+        "line": 1689,
         "function": "handle_gift_admin_input"
       }
     ],
@@ -1036,7 +1036,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1678,
+        "line": 1688,
         "function": "handle_gift_admin_input"
       }
     ],
@@ -1053,7 +1053,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1680,
+        "line": 1690,
         "function": "handle_gift_admin_input"
       }
     ],
@@ -1357,7 +1357,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 857,
+        "line": 867,
         "function": "_admin_section_view"
       },
       {
@@ -1453,22 +1453,22 @@
       },
       {
         "file": "handlers/admin.py",
-        "line": 861,
+        "line": 871,
         "function": "_admin_section_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 3827,
+        "line": 3815,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 3850,
+        "line": 3838,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 4134,
+        "line": 4126,
         "function": "handle_admin_callback"
       },
       {
@@ -1505,17 +1505,17 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 2246,
+        "line": 2260,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2265,
+        "line": 2279,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2283,
+        "line": 2297,
         "function": "handle_admin_callback"
       }
     ],
@@ -1532,7 +1532,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 2245,
+        "line": 2259,
         "function": "handle_admin_callback"
       }
     ],
@@ -1549,7 +1549,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 2282,
+        "line": 2296,
         "function": "handle_admin_callback"
       }
     ],
@@ -1566,7 +1566,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 2264,
+        "line": 2278,
         "function": "handle_admin_callback"
       }
     ],
@@ -1584,7 +1584,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 915,
+        "line": 925,
         "function": "_maintenance_messages_view"
       }
     ],
@@ -1602,7 +1602,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 914,
+        "line": 924,
         "function": "_maintenance_messages_view"
       }
     ],
@@ -1620,7 +1620,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 913,
+        "line": 923,
         "function": "_maintenance_messages_view"
       }
     ],
@@ -1639,22 +1639,22 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 857,
+        "line": 867,
         "function": "_admin_section_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 902,
+        "line": 912,
         "function": "_maintenance_modes_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 916,
+        "line": 926,
         "function": "_maintenance_messages_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 983,
+        "line": 993,
         "function": "_maintenance_queue_view"
       }
     ],
@@ -1671,7 +1671,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 879,
+        "line": 889,
         "function": "_maintenance_mode_view"
       },
       {
@@ -1703,7 +1703,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 878,
+        "line": 888,
         "function": "_maintenance_mode_view"
       }
     ],
@@ -1723,27 +1723,27 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 882,
+        "line": 892,
         "function": "_maintenance_mode_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2116,
+        "line": 2130,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2174,
+        "line": 2188,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2228,
+        "line": 2242,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2230,
+        "line": 2244,
         "function": "handle_admin_callback"
       }
     ],
@@ -1760,7 +1760,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 930,
+        "line": 940,
         "function": "_maintenance_queue_view"
       }
     ],
@@ -1777,7 +1777,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 2115,
+        "line": 2129,
         "function": "handle_admin_callback"
       }
     ],
@@ -1794,7 +1794,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 952,
+        "line": 962,
         "function": "_maintenance_queue_view"
       }
     ],
@@ -1813,17 +1813,17 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 960,
+        "line": 970,
         "function": "_maintenance_queue_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 962,
+        "line": 972,
         "function": "_maintenance_queue_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 981,
+        "line": 991,
         "function": "_maintenance_queue_view"
       }
     ],
@@ -1840,7 +1840,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 948,
+        "line": 958,
         "function": "_maintenance_queue_view"
       }
     ],
@@ -1855,7 +1855,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 901,
+        "line": 911,
         "function": "_maintenance_modes_view"
       }
     ],
@@ -1875,7 +1875,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 857,
+        "line": 867,
         "function": "_admin_section_view"
       },
       {
@@ -2011,7 +2011,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 857,
+        "line": 867,
         "function": "_admin_section_view"
       }
     ],
@@ -2028,7 +2028,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 4106,
+        "line": 4098,
         "function": "handle_admin_callback"
       }
     ],
@@ -2045,7 +2045,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 4118,
+        "line": 4110,
         "function": "handle_admin_callback"
       }
     ],
@@ -2062,7 +2062,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 4112,
+        "line": 4104,
         "function": "handle_admin_callback"
       }
     ],
@@ -2079,7 +2079,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1286,
+        "line": 1296,
         "function": "payments_view"
       }
     ],
@@ -2096,7 +2096,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1284,
+        "line": 1294,
         "function": "payments_view"
       }
     ],
@@ -2113,7 +2113,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1278,
+        "line": 1288,
         "function": "payments_view"
       }
     ],
@@ -2130,7 +2130,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1277,
+        "line": 1287,
         "function": "payments_view"
       }
     ],
@@ -2147,7 +2147,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1279,
+        "line": 1289,
         "function": "payments_view"
       }
     ],
@@ -2181,7 +2181,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1240,
+        "line": 1250,
         "function": "payments_view"
       }
     ],
@@ -2198,7 +2198,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 4085,
+        "line": 4077,
         "function": "handle_admin_callback"
       }
     ],
@@ -2232,7 +2232,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1236,
+        "line": 1246,
         "function": "payments_view"
       }
     ],
@@ -2251,17 +2251,17 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1257,
-        "function": "payments_view"
-      },
-      {
-        "file": "handlers/admin.py",
-        "line": 1261,
+        "line": 1267,
         "function": "payments_view"
       },
       {
         "file": "handlers/admin.py",
         "line": 1271,
+        "function": "payments_view"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 1281,
         "function": "payments_view"
       }
     ],
@@ -2278,7 +2278,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1285,
+        "line": 1295,
         "function": "payments_view"
       }
     ],
@@ -2301,7 +2301,7 @@
       },
       {
         "file": "handlers/admin.py",
-        "line": 857,
+        "line": 867,
         "function": "_admin_section_view"
       }
     ],
@@ -2320,27 +2320,27 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 857,
+        "line": 867,
         "function": "_admin_section_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 3929,
+        "line": 3921,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 4008,
+        "line": 4000,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 4090,
+        "line": 4082,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 4123,
+        "line": 4115,
         "function": "handle_admin_callback"
       }
     ],
@@ -2444,22 +2444,22 @@
       },
       {
         "file": "handlers/admin.py",
-        "line": 3375,
+        "line": 3361,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 3390,
+        "line": 3376,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 3430,
+        "line": 3416,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 3513,
+        "line": 3499,
         "function": "handle_admin_callback"
       },
       {
@@ -2516,7 +2516,7 @@
       },
       {
         "file": "handlers/admin.py",
-        "line": 3335,
+        "line": 3321,
         "function": "handle_admin_callback"
       }
     ],
@@ -2642,7 +2642,7 @@
       },
       {
         "file": "handlers/admin.py",
-        "line": 3329,
+        "line": 3315,
         "function": "handle_admin_callback"
       }
     ],
@@ -2740,12 +2740,12 @@
       },
       {
         "file": "handlers/admin.py",
-        "line": 3175,
+        "line": 3161,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 3247,
+        "line": 3233,
         "function": "handle_admin_callback"
       },
       {
@@ -2801,7 +2801,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 2524,
+        "line": 2538,
         "function": "handle_admin_callback"
       }
     ],
@@ -2818,7 +2818,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 2434,
+        "line": 2448,
         "function": "handle_admin_callback"
       }
     ],
@@ -2835,7 +2835,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 2436,
+        "line": 2450,
         "function": "handle_admin_callback"
       }
     ],
@@ -2853,12 +2853,12 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 2486,
+        "line": 2500,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2490,
+        "line": 2504,
         "function": "handle_admin_callback"
       }
     ],
@@ -2875,7 +2875,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 2446,
+        "line": 2460,
         "function": "handle_admin_callback"
       }
     ],
@@ -2892,7 +2892,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 2451,
+        "line": 2465,
         "function": "handle_admin_callback"
       }
     ],
@@ -2909,7 +2909,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 2441,
+        "line": 2455,
         "function": "handle_admin_callback"
       }
     ],
@@ -2927,7 +2927,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 2429,
+        "line": 2443,
         "function": "handle_admin_callback"
       }
     ],
@@ -2949,37 +2949,37 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 857,
+        "line": 867,
         "function": "_admin_section_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2455,
+        "line": 2469,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2493,
+        "line": 2507,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2509,
+        "line": 2523,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2534,
+        "line": 2548,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2557,
+        "line": 2571,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2579,
+        "line": 2593,
         "function": "handle_admin_callback"
       },
       {
@@ -3002,12 +3002,12 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 785,
+        "line": 797,
         "function": "_admin_home_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 3584,
+        "line": 3572,
         "function": "handle_admin_callback"
       }
     ],
@@ -3025,12 +3025,12 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 783,
+        "line": 795,
         "function": "_admin_home_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1289,
+        "line": 1299,
         "function": "payments_view"
       }
     ],
@@ -3064,17 +3064,17 @@
       },
       {
         "file": "handlers/admin.py",
-        "line": 786,
+        "line": 798,
         "function": "_admin_home_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 861,
+        "line": 871,
         "function": "_admin_section_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2456,
+        "line": 2470,
         "function": "handle_admin_callback"
       },
       {
@@ -3097,22 +3097,22 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 857,
+        "line": 867,
         "function": "_admin_section_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 883,
+        "line": 893,
         "function": "_maintenance_mode_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 996,
+        "line": 1006,
         "function": "_users_export_options_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2345,
+        "line": 2359,
         "function": "handle_admin_callback"
       }
     ],
@@ -3131,52 +3131,42 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 782,
+        "line": 794,
         "function": "_admin_home_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1037,
+        "line": 1047,
         "function": "user_activity_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1080,
+        "line": 1090,
         "function": "user_activity_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1111,
+        "line": 1121,
         "function": "user_activity_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1140,
+        "line": 1150,
         "function": "user_activity_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1176,
+        "line": 1186,
         "function": "user_activity_linked_channels_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1389,
+        "line": 1399,
         "function": "subscriptions_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2376,
-        "function": "handle_admin_callback"
-      },
-      {
-        "file": "handlers/admin.py",
-        "line": 2914,
-        "function": "handle_admin_callback"
-      },
-      {
-        "file": "handlers/admin.py",
-        "line": 2929,
+        "line": 2390,
         "function": "handle_admin_callback"
       },
       {
@@ -3204,23 +3194,6 @@
     "id": 144
   },
   {
-    "pattern": "adm_start_link",
-    "label": "🔗 رابط بدء البوت",
-    "labels": [
-      "🔗 رابط بدء البوت"
-    ],
-    "title": "وجهة زر: 🔗 رابط بدء البوت",
-    "sources": [
-      {
-        "file": "handlers/admin.py",
-        "line": 857,
-        "function": "_admin_section_view"
-      }
-    ],
-    "kind": "callback",
-    "id": 145
-  },
-  {
     "pattern": "adm_sub:balance:⟪*⟫",
     "label": "💰 حالة الدفعة الجزئية",
     "labels": [
@@ -3230,7 +3203,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1427,
+        "line": 1437,
         "function": "subscription_detail_view"
       }
     ],
@@ -3247,7 +3220,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1387,
+        "line": 1397,
         "function": "subscriptions_view"
       }
     ],
@@ -3266,42 +3239,42 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1346,
+        "line": 1356,
         "function": "subscriptions_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2749,
+        "line": 2767,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2777,
+        "line": 2795,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2800,
+        "line": 2818,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2817,
+        "line": 2835,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2856,
+        "line": 2874,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2884,
+        "line": 2902,
         "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2897,
+        "line": 2915,
         "function": "handle_admin_callback"
       }
     ],
@@ -3318,7 +3291,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1416,
+        "line": 1426,
         "function": "subscription_detail_view"
       }
     ],
@@ -3335,7 +3308,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1419,
+        "line": 1429,
         "function": "subscription_detail_view"
       }
     ],
@@ -3352,7 +3325,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1415,
+        "line": 1425,
         "function": "subscription_detail_view"
       }
     ],
@@ -3369,7 +3342,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1420,
+        "line": 1430,
         "function": "subscription_detail_view"
       }
     ],
@@ -3386,7 +3359,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1423,
+        "line": 1433,
         "function": "subscription_detail_view"
       }
     ],
@@ -3408,37 +3381,37 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 857,
+        "line": 867,
         "function": "_admin_section_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1380,
+        "line": 1390,
         "function": "subscriptions_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1399,
+        "line": 1409,
         "function": "subscription_detail_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1455,
+        "line": 1465,
         "function": "subscription_detail_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1507,
+        "line": 1517,
         "function": "gift_codes_menu_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1537,
+        "line": 1547,
         "function": "gift_codes_history_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 2716,
+        "line": 2734,
         "function": "handle_admin_callback"
       }
     ],
@@ -3456,12 +3429,12 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1369,
+        "line": 1379,
         "function": "subscriptions_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1373,
+        "line": 1383,
         "function": "subscriptions_view"
       }
     ],
@@ -3478,7 +3451,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1384,
+        "line": 1394,
         "function": "subscriptions_view"
       }
     ],
@@ -3495,7 +3468,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1381,
+        "line": 1391,
         "function": "subscriptions_view"
       }
     ],
@@ -3512,7 +3485,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1430,
+        "line": 1440,
         "function": "subscription_detail_view"
       }
     ],
@@ -3529,7 +3502,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1424,
+        "line": 1434,
         "function": "subscription_detail_view"
       }
     ],
@@ -3546,7 +3519,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 2814,
+        "line": 2832,
         "function": "handle_admin_callback"
       }
     ],
@@ -3563,12 +3536,12 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1353,
+        "line": 1363,
         "function": "subscriptions_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 1433,
+        "line": 1443,
         "function": "subscription_detail_view"
       }
     ],
@@ -3585,7 +3558,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 2738,
+        "line": 2756,
         "function": "handle_admin_callback"
       }
     ],
@@ -3602,7 +3575,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 2743,
+        "line": 2761,
         "function": "handle_admin_callback"
       }
     ],
@@ -3619,7 +3592,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1449,
+        "line": 1459,
         "function": "subscription_detail_view"
       }
     ],
@@ -3636,7 +3609,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1441,
+        "line": 1451,
         "function": "subscription_detail_view"
       }
     ],
@@ -3653,7 +3626,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 2852,
+        "line": 2870,
         "function": "handle_admin_callback"
       }
     ],
@@ -3670,29 +3643,12 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 1385,
+        "line": 1395,
         "function": "subscriptions_view"
       }
     ],
     "kind": "callback",
     "id": 168
-  },
-  {
-    "pattern": "adm_support_link",
-    "label": "🔗 رابط الدعم الثابت",
-    "labels": [
-      "🔗 رابط الدعم الثابت"
-    ],
-    "title": "وجهة زر: 🔗 رابط الدعم الثابت",
-    "sources": [
-      {
-        "file": "handlers/admin.py",
-        "line": 857,
-        "function": "_admin_section_view"
-      }
-    ],
-    "kind": "callback",
-    "id": 169
   },
   {
     "pattern": "adm_users_export",
@@ -3704,7 +3660,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 857,
+        "line": 867,
         "function": "_admin_section_view"
       }
     ],
@@ -3721,7 +3677,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 994,
+        "line": 1004,
         "function": "_users_export_options_view"
       }
     ],
@@ -3738,7 +3694,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 995,
+        "line": 1005,
         "function": "_users_export_options_view"
       }
     ],
@@ -3850,7 +3806,7 @@
       },
       {
         "file": "handlers/admin.py",
-        "line": 3086,
+        "line": 3072,
         "function": "handle_admin_callback"
       },
       {
@@ -3872,7 +3828,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 3027,
+        "line": 3013,
         "function": "handle_admin_callback"
       }
     ],
@@ -3970,12 +3926,12 @@
       },
       {
         "file": "handlers/admin.py",
-        "line": 857,
+        "line": 867,
         "function": "_admin_section_view"
       },
       {
         "file": "handlers/admin.py",
-        "line": 3028,
+        "line": 3014,
         "function": "handle_admin_callback"
       }
     ],
@@ -4020,7 +3976,7 @@
       },
       {
         "file": "handlers/admin.py",
-        "line": 3009,
+        "line": 2995,
         "function": "handle_admin_callback"
       },
       {
@@ -4048,7 +4004,7 @@
       },
       {
         "file": "handlers/admin.py",
-        "line": 3039,
+        "line": 3025,
         "function": "handle_admin_callback"
       },
       {
@@ -6310,7 +6266,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 859,
+        "line": 869,
         "function": "_admin_section_view"
       }
     ],
@@ -6356,7 +6312,7 @@
     "sources": [
       {
         "file": "handlers/admin.py",
-        "line": 781,
+        "line": 793,
         "function": "_admin_home_view"
       }
     ],
