@@ -3303,6 +3303,27 @@ class BotIntegrationTests(unittest.TestCase):
         asyncio.run(handle_admin_callback(update, context))
 
         self.assertIn("https://t.me/sample_start_bot?start=home", query.edits[0][0])
+        back_button = query.edits[0][1]["reply_markup"].inline_keyboard[0][0]
+        self.assertEqual(back_button.text, "🔙 المستخدمون والدعم")
+        self.assertEqual(back_button.callback_data, "adm_section:users")
+
+    def test_admin_support_link_back_returns_to_users_and_support_section(self):
+        from handlers.admin import handle_admin_callback
+
+        class SupportLinkBot(FakeBot):
+            async def get_me(self):
+                return SimpleNamespace(username="sample_support_bot")
+
+        query = FakeQuery("adm_support_link")
+        update = SimpleNamespace(effective_user=FakeUser(777), callback_query=query)
+        context = SimpleNamespace(bot=SupportLinkBot(), user_data={})
+
+        asyncio.run(handle_admin_callback(update, context))
+
+        self.assertIn("https://t.me/sample_support_bot?start=support", query.edits[0][0])
+        back_button = query.edits[0][1]["reply_markup"].inline_keyboard[0][0]
+        self.assertEqual(back_button.text, "🔙 المستخدمون والدعم")
+        self.assertEqual(back_button.callback_data, "adm_section:users")
 
     def test_start_deep_links_open_requested_channel_and_subscription_pages(self):
         opened_pages = []
