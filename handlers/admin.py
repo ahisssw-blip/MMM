@@ -590,45 +590,49 @@ def active_links_keyboard(
     return InlineKeyboardMarkup(rows)
 
 
-def linked_channels_keyboard(channels):
+def linked_channels_keyboard(channels, page=0, page_size=10):
     rows = []
     ordered_channels = sorted(
         channels,
         key=lambda item: (not bool(item["enabled"]), not bool(item["can_restrict"]),
                           str(item["title"] or item["chat_id"]).casefold()),
     )
+    total_pages = max(1, (len(ordered_channels) + page_size - 1) // page_size)
+    page = max(0, min(int(page), total_pages - 1))
+    visible_channels = ordered_channels[page * page_size : (page + 1) * page_size]
 
-    for index, channel in enumerate(ordered_channels, start=1):
+    for index, channel in enumerate(visible_channels, start=page * page_size + 1):
         title = channel["title"] or str(channel["chat_id"])
         safe_title = title[:30]
 
         if channel["can_restrict"]:
             mark = "✅ مفعّلة" if channel["enabled"] else "▫️ متوقفة"
             label = f"\u200e{index:02d} | {mark} | \u2066{safe_title}\u2069"
-            rows.append(
-                [
-                    InlineKeyboardButton(
-                        label,
-                        callback_data=f"adm_ch_toggle:{channel['chat_id']}",
-                    )
-                ]
-            )
+            toggle_callback = f"adm_ch_toggle:{channel['chat_id']}:{page}"
         else:
             label = f"\u200e{index:02d} | ⚠️ بلا صلاحية حظر | \u2066{safe_title}\u2069"
-            rows.append(
-                [
-                    InlineKeyboardButton(
-                        label,
-                        callback_data="adm_channels",
-                    )
-                ]
-            )
+            toggle_callback = f"adm_channels_page:{page}"
+        rows.append([
+            InlineKeyboardButton(label, callback_data=toggle_callback),
+            InlineKeyboardButton("🗑 حذف", callback_data=f"adm_ch_delete:{int(channel['chat_id'])}:{page}"),
+        ])
 
-    for channel in ordered_channels:
-        rows.append([InlineKeyboardButton(
-            f"🗑 حذف {str(channel['title'] or channel['chat_id'])[:30]}",
-            callback_data=f"adm_ch_delete:{int(channel['chat_id'])}",
-        )])
+    navigation = []
+    if page > 0:
+        navigation.append(InlineKeyboardButton("⬅️ السابق", callback_data=f"adm_channels_page:{page - 1}"))
+    if page + 1 < total_pages:
+        navigation.append(InlineKeyboardButton("التالي ➡️", callback_data=f"adm_channels_page:{page + 1}"))
+    if navigation:
+        rows.append(navigation)
+
+    page_buttons = []
+    window_size = 10
+    start_page = max(0, min(page - 4, total_pages - window_size))
+    for page_index in range(start_page, min(total_pages, start_page + window_size)):
+        label = f"【{page_index + 1}】" if page_index == page else str(page_index + 1)
+        page_buttons.append(InlineKeyboardButton(label, callback_data=f"adm_channels_page:{page_index}"))
+    for index in range(0, len(page_buttons), 5):
+        rows.append(page_buttons[index:index + 5])
 
     rows.append([InlineKeyboardButton("➕ ربط قناة قديمة", callback_data="adm_ch_add")])
     rows.append([InlineKeyboardButton("🔙 رجوع", callback_data="adm_section:settings")])
@@ -639,62 +643,30 @@ def linked_channels_keyboard(channels):
 def bot_bans_page_keyboard(page: int, total_pages: int, banned_users=()):
     rows = []
 
-    # أزرار السابق والتالي
-    navigation = []
-
-    if page > 0:
-        navigation.append(
-            InlineKeyboardButton(
-                "⬅️ السابق",
-                callback_data=f"adm_bot_bans_page:{page - 1}",
-            )
-        )
-
-    if page + 1 < total_pages:
-        navigation.append(
-            InlineKeyboardButton(
-                "التالي ➡️",
-                callback_data=f"adm_bot_bans_page:{page + 1}",
-            )
-        )
-
-    if navigation:
-        rows.append(navigation)
-
-    # اعرض كل الأرقام إذا كانت الصفحات 10 أو أقل.
-    # إذا زادت عن 10، اعرض نافذة من 10 أرقام حول الصفحة الحالية.
-    window_size = 10
-    start_page = max(
-        0,
-        min(page - 4, total_pages - window_size),
-    )
-    end_page = min(total_pages, start_page + window_size)
-
-    page_buttons = []
-
-    for page_index in range(start_page, end_page):
-        label = str(page_index + 1)
-
-        if page_index == page:
-            label = f"【{label}】"
-
-        page_buttons.append(
-            InlineKeyboardButton(
-                label,
-                callback_data=f"adm_bot_bans_page:{page_index}",
-            )
-        )
-
-    # خمسة أرقام في كل صف؛ أي أن 10 صفحات تظهر في صفين.
-    for index in range(0, len(page_buttons), 5):
-        rows.append(page_buttons[index : index + 5])
-
     for item in banned_users:
         user_id = int(item["user_id"])
         username = f"@{item['username']}" if item["username"] else str(user_id)
         rows.append(
             [InlineKeyboardButton(f"↩️ رفع حظر {username}"[:64], callback_data=f"adm_bot_unban:{user_id}:{page}")]
         )
+
+    # أدوات الصفحات في الأسفل حتى لا تفصل بطاقات المستخدمين عن بعضها.
+    navigation = []
+    if page > 0:
+        navigation.append(InlineKeyboardButton("⬅️ السابق", callback_data=f"adm_bot_bans_page:{page - 1}"))
+    if page + 1 < total_pages:
+        navigation.append(InlineKeyboardButton("التالي ➡️", callback_data=f"adm_bot_bans_page:{page + 1}"))
+    if navigation:
+        rows.append(navigation)
+
+    window_size = 10
+    start_page = max(0, min(page - 4, total_pages - window_size))
+    page_buttons = []
+    for page_index in range(start_page, min(total_pages, start_page + window_size)):
+        label = f"【{page_index + 1}】" if page_index == page else str(page_index + 1)
+        page_buttons.append(InlineKeyboardButton(label, callback_data=f"adm_bot_bans_page:{page_index}"))
+    for index in range(0, len(page_buttons), 5):
+        rows.append(page_buttons[index : index + 5])
 
     rows.append([InlineKeyboardButton("🔙 إعدادات البوت", callback_data="adm_section:settings")])
 
@@ -3715,8 +3687,8 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
                 [
                     [
                         InlineKeyboardButton(
-                            "❌ إلغاء والعودة إلى الإذاعة",
-                            callback_data="adm_section:broadcast",
+                            "❌ إلغاء والعودة إلى اختيار النوع",
+                            callback_data="adm_broadcast",
                         )
                     ]
                 ]
@@ -3796,35 +3768,56 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
 
     if data == "adm_channels":
         context.user_data.pop("admin_action", None)
+        data = "adm_channels_page:0"
+
+    if data.startswith("adm_channels_page:"):
+        try:
+            page = max(0, int(data.split(":", 1)[1]))
+        except ValueError:
+            await query.answer("رقم الصفحة غير صالح.", show_alert=True)
+            return
         channels = db_get_linked_channels()
+        total_pages = max(1, (len(channels) + 9) // 10)
+        page = min(page, total_pages - 1)
         if not channels:
             text = "لا توجد قنوات مسجلة بعد.\nاضغط «ربط قناة قديمة» وأرسل @username أو chat ID."
         else:
-            text = "القنوات المسجلة:\nاضغط على القناة لتفعيلها أو إيقافها للحظر الجماعي."
+            text = (
+                f"القنوات المرتبطة ({len(channels)} قناة) — الصفحة {page + 1} من {total_pages}.\n"
+                "اضغط اسم القناة لتفعيلها أو إيقافها للحظر الجماعي؛ زر 🗑 لإزالة تسجيلها."
+            )
         await query.edit_message_text(
             text,
-            reply_markup=linked_channels_keyboard(channels),
+            reply_markup=linked_channels_keyboard(channels, page),
         )
         return
 
     if data.startswith("adm_ch_toggle:"):
         try:
-            chat_id = int(data.split(":", 1)[1])
+            parts = data.split(":", 2)
+            chat_id = int(parts[1])
+            page = max(0, int(parts[2])) if len(parts) == 3 else 0
         except ValueError:
             await query.edit_message_text("معرّف القناة غير صالح.")
             return
 
         db_toggle_linked_channel(chat_id)
         channels = db_get_linked_channels()
+        total_pages = max(1, (len(channels) + 9) // 10)
+        page = min(page, total_pages - 1)
+        await query.answer("تم تحديث التحديد.")
         await query.edit_message_text(
-            "تم تحديث التحديد. القنوات المفعّلة ستدخل في الحظر الجماعي.",
-            reply_markup=linked_channels_keyboard(channels),
+            f"القنوات المرتبطة ({len(channels)} قناة) — الصفحة {page + 1} من {total_pages}.\n"
+            "القنوات المفعّلة تدخل في الحظر الجماعي.",
+            reply_markup=linked_channels_keyboard(channels, page),
         )
         return
 
     if data.startswith("adm_ch_delete:"):
         try:
-            chat_id = int(data.split(":", 1)[1])
+            parts = data.split(":", 2)
+            chat_id = int(parts[1])
+            page = max(0, int(parts[2])) if len(parts) == 3 else 0
         except ValueError:
             await query.answer("معرّف القناة غير صالح.", show_alert=True)
             return
@@ -3837,24 +3830,29 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
             f"⚠️ هل تريد إزالة القناة <b>{title}</b> من قائمة القنوات المرتبطة؟\n"
             "سيزيل هذا تسجيلها من هذه القائمة فقط، ولن يغيّر عضويتها أو صلاحيات البوت في Telegram.",
             reply_markup=InlineKeyboardMarkup([
-                [InlineKeyboardButton("🗑 نعم، أزلها", callback_data=f"adm_ch_delete_confirm:{chat_id}")],
-                [InlineKeyboardButton("إلغاء", callback_data="adm_channels")],
+                [InlineKeyboardButton("🗑 نعم، أزلها", callback_data=f"adm_ch_delete_confirm:{chat_id}:{page}")],
+                [InlineKeyboardButton("إلغاء", callback_data=f"adm_channels_page:{page}")],
             ]),
             parse_mode=ParseMode.HTML,
         )
         return
     if data.startswith("adm_ch_delete_confirm:"):
         try:
-            chat_id = int(data.split(":", 1)[1])
+            parts = data.split(":", 2)
+            chat_id = int(parts[1])
+            page = max(0, int(parts[2])) if len(parts) == 3 else 0
         except ValueError:
             await query.answer("معرّف القناة غير صالح.", show_alert=True)
             return
         deleted = db_delete_linked_channel(chat_id)
         channels = db_get_linked_channels()
+        total_pages = max(1, (len(channels) + 9) // 10)
+        page = min(page, total_pages - 1)
         await query.answer("تمت إزالة القناة من القائمة." if deleted else "القناة لم تعد موجودة.", show_alert=True)
         await query.edit_message_text(
-            "القنوات المرتبطة — مفعّلة للحظر الجماعي أولًا، ثم غير المفعّلة. اختر قناة لتبديل حالتها أو أزل تسجيلها.",
-            reply_markup=linked_channels_keyboard(channels),
+            f"القنوات المرتبطة ({len(channels)} قناة) — الصفحة {page + 1} من {total_pages}.\n"
+            "اختر قناة لتبديل حالتها أو أزل تسجيلها.",
+            reply_markup=linked_channels_keyboard(channels, page),
         )
         return
 
