@@ -117,6 +117,7 @@ from error_reporting import (
     install_admin_error_log_handler,
     redact_sensitive_text,
 )
+from interface_guide import install_interface_numbering
 
 _USER_MESSAGE_FILTER = (
     filters.UpdateType.MESSAGE
@@ -847,6 +848,7 @@ async def durable_background_jobs_job(context):
 def main():
     validate_config(CFG)
     init_db()
+    install_interface_numbering()
 
     # Keep Telegram calls bounded while allowing ordinary network jitter. Long
     # polling has its own timeout values below.
