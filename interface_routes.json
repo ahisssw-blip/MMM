@@ -4698,7 +4698,7 @@
       },
       {
         "file": "handlers/offers.py",
-        "line": 800,
+        "line": 801,
         "function": "offer_user_callback"
       },
       {
@@ -4757,7 +4757,7 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 822,
+        "line": 823,
         "function": "offer_user_callback"
       }
     ],
@@ -4774,7 +4774,7 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 365,
+        "line": 366,
         "function": "_offer_method_keyboard"
       }
     ],
@@ -4791,7 +4791,7 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 401,
+        "line": 402,
         "function": "with_details"
       }
     ],
@@ -4809,22 +4809,22 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 492,
+        "line": 493,
         "function": "_claim_card"
       },
       {
         "file": "handlers/offers.py",
-        "line": 516,
+        "line": 517,
         "function": "_claim_card"
       },
       {
         "file": "handlers/offers.py",
-        "line": 549,
+        "line": 550,
         "function": "_claim_card"
       },
       {
         "file": "handlers/offers.py",
-        "line": 1208,
+        "line": 1209,
         "function": "_edit_payment_claim"
       }
     ],
@@ -4841,12 +4841,12 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 380,
+        "line": 381,
         "function": "_offer_page_keyboard"
       },
       {
         "file": "handlers/offers.py",
-        "line": 397,
+        "line": 398,
         "function": "with_details"
       }
     ],
@@ -4863,7 +4863,7 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 509,
+        "line": 510,
         "function": "_claim_card"
       }
     ],
@@ -4880,7 +4880,7 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1811,
+        "line": 1859,
         "function": "_offer_detail"
       }
     ],
@@ -4897,7 +4897,7 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1510,
+        "line": 1511,
         "function": "_offer_admin_home"
       }
     ],
@@ -4914,7 +4914,7 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1928,
+        "line": 1976,
         "function": "_payment_admin_card"
       }
     ],
@@ -4931,7 +4931,7 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1940,
+        "line": 1988,
         "function": "_payment_admin_card"
       }
     ],
@@ -4948,7 +4948,7 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1936,
+        "line": 1984,
         "function": "_payment_admin_card"
       }
     ],
@@ -4965,7 +4965,7 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1788,
+        "line": 1836,
         "function": "_offer_detail"
       }
     ],
@@ -4982,7 +4982,7 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1804,
+        "line": 1852,
         "function": "_offer_detail"
       }
     ],
@@ -4999,7 +4999,7 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1501,
+        "line": 1502,
         "function": "_offer_admin_home"
       }
     ],
@@ -5016,7 +5016,7 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1582,
+        "line": 1583,
         "function": "_defaults_menu"
       }
     ],
@@ -5033,7 +5033,7 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1577,
+        "line": 1578,
         "function": "_defaults_menu"
       }
     ],
@@ -5051,12 +5051,12 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1506,
+        "line": 1507,
         "function": "_offer_admin_home"
       },
       {
         "file": "handlers/offers.py",
-        "line": 2078,
+        "line": 2126,
         "function": "offer_admin_callback"
       }
     ],
@@ -5073,7 +5073,7 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1715,
+        "line": 1716,
         "function": "_offer_delete_confirmation"
       }
     ],
@@ -5090,7 +5090,7 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1503,
+        "line": 1504,
         "function": "_offer_admin_home"
       }
     ],
@@ -5109,17 +5109,17 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1671,
+        "line": 1672,
         "function": "_offer_delete_list"
       },
       {
         "file": "handlers/offers.py",
-        "line": 1675,
+        "line": 1676,
         "function": "_offer_delete_list"
       },
       {
         "file": "handlers/offers.py",
-        "line": 1723,
+        "line": 1724,
         "function": "_offer_delete_confirmation"
       }
     ],
@@ -5136,7 +5136,7 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1682,
+        "line": 1683,
         "function": "_offer_delete_list"
       }
     ],
@@ -5154,7 +5154,7 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1662,
+        "line": 1663,
         "function": "_offer_delete_list"
       }
     ],
@@ -5171,7 +5171,7 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1544,
+        "line": 1545,
         "function": "_settings_menu"
       }
     ],
@@ -5183,6 +5183,7 @@
     "label": "عرض #⟪*⟫ · منتهٍ",
     "labels": [
       "عرض #⟪*⟫ · منتهٍ",
+      "✅ تم — العودة إلى تفاصيل العرض",
       "🔙 رجوع",
       "📋 عرض تفاصيل الحملة",
       "إلغاء والعودة للعرض"
@@ -5191,27 +5192,32 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1621,
+        "line": 1622,
         "function": "_offer_list"
       },
       {
         "file": "handlers/offers.py",
-        "line": 1886,
+        "line": 1776,
+        "function": "_offer_payment_methods_editor"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 1934,
         "function": "_payment_log"
       },
       {
         "file": "handlers/offers.py",
-        "line": 2011,
+        "line": 2059,
         "function": "_finish_offer_creation"
       },
       {
         "file": "handlers/offers.py",
-        "line": 2279,
+        "line": 2372,
         "function": "offer_admin_callback"
       },
       {
         "file": "handlers/offers.py",
-        "line": 2496,
+        "line": 2589,
         "function": "offer_admin_text_input"
       }
     ],
@@ -5228,7 +5234,7 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1795,
+        "line": 1843,
         "function": "_offer_detail"
       }
     ],
@@ -5255,42 +5261,42 @@
       },
       {
         "file": "handlers/offers.py",
-        "line": 1483,
+        "line": 1484,
         "function": "offer_admin_button"
       },
       {
         "file": "handlers/offers.py",
-        "line": 1560,
+        "line": 1561,
         "function": "_settings_menu"
       },
       {
         "file": "handlers/offers.py",
-        "line": 1586,
+        "line": 1587,
         "function": "_defaults_menu"
       },
       {
         "file": "handlers/offers.py",
-        "line": 1634,
+        "line": 1635,
         "function": "_offer_list"
       },
       {
         "file": "handlers/offers.py",
-        "line": 1691,
+        "line": 1692,
         "function": "_offer_delete_list"
       },
       {
         "file": "handlers/offers.py",
-        "line": 1728,
+        "line": 1729,
         "function": "_offer_delete_confirmation"
       },
       {
         "file": "handlers/offers.py",
-        "line": 2015,
+        "line": 2063,
         "function": "_finish_offer_creation"
       },
       {
         "file": "handlers/offers.py",
-        "line": 2161,
+        "line": 2209,
         "function": "offer_admin_callback"
       }
     ],
@@ -5307,7 +5313,7 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1784,
+        "line": 1832,
         "function": "_offer_detail"
       }
     ],
@@ -5327,27 +5333,32 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1502,
+        "line": 1503,
         "function": "_offer_admin_home"
       },
       {
         "file": "handlers/offers.py",
-        "line": 1690,
+        "line": 1691,
         "function": "_offer_delete_list"
       },
       {
         "file": "handlers/offers.py",
-        "line": 1738,
+        "line": 1739,
+        "function": "_offer_payment_methods_editor"
+      },
+      {
+        "file": "handlers/offers.py",
+        "line": 1785,
         "function": "_offer_detail"
       },
       {
         "file": "handlers/offers.py",
-        "line": 1816,
+        "line": 1864,
         "function": "_offer_detail"
       },
       {
         "file": "handlers/offers.py",
-        "line": 2308,
+        "line": 2401,
         "function": "offer_admin_callback"
       }
     ],
@@ -5365,12 +5376,12 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1629,
+        "line": 1630,
         "function": "_offer_list"
       },
       {
         "file": "handlers/offers.py",
-        "line": 1631,
+        "line": 1632,
         "function": "_offer_list"
       }
     ],
@@ -5388,12 +5399,12 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1779,
+        "line": 1827,
         "function": "_offer_detail"
       },
       {
         "file": "handlers/offers.py",
-        "line": 1955,
+        "line": 2003,
         "function": "_payment_admin_card"
       }
     ],
@@ -5411,17 +5422,52 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1878,
+        "line": 1926,
         "function": "_payment_log"
       },
       {
         "file": "handlers/offers.py",
-        "line": 1882,
+        "line": 1930,
         "function": "_payment_log"
       }
     ],
     "kind": "callback",
     "id": 242
+  },
+  {
+    "pattern": "offer_admin:method_toggle:⟪*⟫:⟪*⟫",
+    "label": "✅ ⟪*⟫ ⟪*⟫ — محدد",
+    "labels": [
+      "✅ ⟪*⟫ ⟪*⟫ — محدد",
+      "✅ ⟪*⟫ ⟪*⟫ — محدد، لكنه غير متاح مركزيًا"
+    ],
+    "title": "وجهة زر: ✅ ⟪*⟫ ⟪*⟫ — محدد",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1767,
+        "function": "_offer_payment_methods_editor"
+      }
+    ],
+    "kind": "callback",
+    "id": 243
+  },
+  {
+    "pattern": "offer_admin:methods:⟪*⟫",
+    "label": "💳 تعديل وسائل الدفع",
+    "labels": [
+      "💳 تعديل وسائل الدفع"
+    ],
+    "title": "وجهة زر: 💳 تعديل وسائل الدفع",
+    "sources": [
+      {
+        "file": "handlers/offers.py",
+        "line": 1826,
+        "function": "_offer_detail"
+      }
+    ],
+    "kind": "callback",
+    "id": 244
   },
   {
     "pattern": "offer_admin:payment:⟪*⟫",
@@ -5436,47 +5482,47 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1009,
+        "line": 1010,
         "function": "_notify_admins_new_visa_request"
       },
       {
         "file": "handlers/offers.py",
-        "line": 1283,
+        "line": 1284,
         "function": "_notify_admins_txid"
       },
       {
         "file": "handlers/offers.py",
-        "line": 1868,
+        "line": 1916,
         "function": "_payment_log"
       },
       {
         "file": "handlers/offers.py",
-        "line": 2357,
+        "line": 2450,
         "function": "offer_admin_callback"
       },
       {
         "file": "handlers/offers.py",
-        "line": 2400,
+        "line": 2493,
         "function": "offer_admin_callback"
       },
       {
         "file": "handlers/offers.py",
-        "line": 2457,
+        "line": 2550,
         "function": "offer_admin_callback"
       },
       {
         "file": "handlers/offers.py",
-        "line": 2748,
+        "line": 2841,
         "function": "offer_admin_text_input"
       },
       {
         "file": "handlers/offers.py",
-        "line": 2810,
+        "line": 2903,
         "function": "offer_admin_text_input"
       }
     ],
     "kind": "callback",
-    "id": 243
+    "id": 245
   },
   {
     "pattern": "offer_admin:price:⟪*⟫",
@@ -5488,12 +5534,12 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1538,
+        "line": 1539,
         "function": "_settings_menu"
       }
     ],
     "kind": "callback",
-    "id": 244
+    "id": 246
   },
   {
     "pattern": "offer_admin:public_visa_url",
@@ -5505,12 +5551,12 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1552,
+        "line": 1553,
         "function": "_settings_menu"
       }
     ],
     "kind": "callback",
-    "id": 245
+    "id": 247
   },
   {
     "pattern": "offer_admin:reject:⟪*⟫",
@@ -5522,12 +5568,12 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1931,
+        "line": 1979,
         "function": "_payment_admin_card"
       }
     ],
     "kind": "callback",
-    "id": 246
+    "id": 248
   },
   {
     "pattern": "offer_admin:reject_confirm:⟪*⟫",
@@ -5539,12 +5585,12 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 2396,
+        "line": 2489,
         "function": "offer_admin_callback"
       }
     ],
     "kind": "callback",
-    "id": 247
+    "id": 249
   },
   {
     "pattern": "offer_admin:settings",
@@ -5557,22 +5603,22 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1504,
+        "line": 1505,
         "function": "_offer_admin_home"
       },
       {
         "file": "handlers/offers.py",
-        "line": 2107,
+        "line": 2155,
         "function": "offer_admin_callback"
       },
       {
         "file": "handlers/offers.py",
-        "line": 2140,
+        "line": 2188,
         "function": "offer_admin_callback"
       }
     ],
     "kind": "callback",
-    "id": 248
+    "id": 250
   },
   {
     "pattern": "offer_admin:skip_details",
@@ -5584,12 +5630,12 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 2598,
+        "line": 2691,
         "function": "offer_admin_text_input"
       }
     ],
     "kind": "callback",
-    "id": 249
+    "id": 251
   },
   {
     "pattern": "offer_admin:toggle_active:⟪*⟫",
@@ -5602,12 +5648,12 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1535,
+        "line": 1536,
         "function": "_settings_menu"
       }
     ],
     "kind": "callback",
-    "id": 250
+    "id": 252
   },
   {
     "pattern": "offer_admin:visa_link:⟪*⟫",
@@ -5619,12 +5665,12 @@
     "sources": [
       {
         "file": "handlers/offers.py",
-        "line": 1948,
+        "line": 1996,
         "function": "_payment_admin_card"
       }
     ],
     "kind": "callback",
-    "id": 251
+    "id": 253
   },
   {
     "pattern": "pa:checkin",
@@ -5644,7 +5690,7 @@
       }
     ],
     "kind": "callback",
-    "id": 252
+    "id": 254
   },
   {
     "pattern": "phone_share:show",
@@ -5661,7 +5707,7 @@
       }
     ],
     "kind": "callback",
-    "id": 253
+    "id": 255
   },
   {
     "pattern": "pr:⟪*⟫",
@@ -5678,7 +5724,7 @@
       }
     ],
     "kind": "callback",
-    "id": 254
+    "id": 256
   },
   {
     "pattern": "private_channels",
@@ -5714,7 +5760,7 @@
       },
       {
         "file": "handlers/offers.py",
-        "line": 1356,
+        "line": 1357,
         "function": "_notify_user_offer_decision"
       },
       {
@@ -5729,7 +5775,7 @@
       }
     ],
     "kind": "callback",
-    "id": 255
+    "id": 257
   },
   {
     "pattern": "pub:add_button",
@@ -5747,7 +5793,7 @@
       }
     ],
     "kind": "callback",
-    "id": 256
+    "id": 258
   },
   {
     "pattern": "pub:add_channel",
@@ -5764,7 +5810,7 @@
       }
     ],
     "kind": "callback",
-    "id": 257
+    "id": 259
   },
   {
     "pattern": "pub:add_copy_button",
@@ -5782,7 +5828,7 @@
       }
     ],
     "kind": "callback",
-    "id": 258
+    "id": 260
   },
   {
     "pattern": "pub:add_media",
@@ -5800,7 +5846,7 @@
       }
     ],
     "kind": "callback",
-    "id": 259
+    "id": 261
   },
   {
     "pattern": "pub:add_text",
@@ -5818,7 +5864,7 @@
       }
     ],
     "kind": "callback",
-    "id": 260
+    "id": 262
   },
   {
     "pattern": "pub:admin_back",
@@ -5835,7 +5881,7 @@
       }
     ],
     "kind": "callback",
-    "id": 261
+    "id": 263
   },
   {
     "pattern": "pub:after_admin",
@@ -5852,7 +5898,7 @@
       }
     ],
     "kind": "callback",
-    "id": 262
+    "id": 264
   },
   {
     "pattern": "pub:after_new",
@@ -5869,7 +5915,7 @@
       }
     ],
     "kind": "callback",
-    "id": 263
+    "id": 265
   },
   {
     "pattern": "pub:attendance:0",
@@ -5886,7 +5932,7 @@
       }
     ],
     "kind": "callback",
-    "id": 264
+    "id": 266
   },
   {
     "pattern": "pub:attendance:⟪*⟫:⟪*⟫:⟪*⟫",
@@ -5909,7 +5955,7 @@
       }
     ],
     "kind": "callback",
-    "id": 265
+    "id": 267
   },
   {
     "pattern": "pub:attendance_post",
@@ -5926,7 +5972,7 @@
       }
     ],
     "kind": "callback",
-    "id": 266
+    "id": 268
   },
   {
     "pattern": "pub:attendance_postpage:⟪*⟫:⟪*⟫:⟪*⟫",
@@ -5949,7 +5995,7 @@
       }
     ],
     "kind": "callback",
-    "id": 267
+    "id": 269
   },
   {
     "pattern": "pub:back",
@@ -5966,7 +6012,7 @@
       }
     ],
     "kind": "callback",
-    "id": 268
+    "id": 270
   },
   {
     "pattern": "pub:channel:⟪*⟫",
@@ -5990,7 +6036,7 @@
       }
     ],
     "kind": "callback",
-    "id": 269
+    "id": 271
   },
   {
     "pattern": "pub:channels",
@@ -6013,7 +6059,7 @@
       }
     ],
     "kind": "callback",
-    "id": 270
+    "id": 272
   },
   {
     "pattern": "pub:choose_channel",
@@ -6030,7 +6076,7 @@
       }
     ],
     "kind": "callback",
-    "id": 271
+    "id": 273
   },
   {
     "pattern": "pub:create_post_page",
@@ -6089,7 +6135,7 @@
       }
     ],
     "kind": "callback",
-    "id": 272
+    "id": 274
   },
   {
     "pattern": "pub:delete_channel:⟪*⟫",
@@ -6106,7 +6152,7 @@
       }
     ],
     "kind": "callback",
-    "id": 273
+    "id": 275
   },
   {
     "pattern": "pub:delete_confirm:⟪*⟫",
@@ -6123,7 +6169,7 @@
       }
     ],
     "kind": "callback",
-    "id": 274
+    "id": 276
   },
   {
     "pattern": "pub:delete_copy_button",
@@ -6140,7 +6186,7 @@
       }
     ],
     "kind": "callback",
-    "id": 275
+    "id": 277
   },
   {
     "pattern": "pub:delete_copy_button_existing",
@@ -6157,7 +6203,7 @@
       }
     ],
     "kind": "callback",
-    "id": 276
+    "id": 278
   },
   {
     "pattern": "pub:delete_link",
@@ -6174,7 +6220,7 @@
       }
     ],
     "kind": "callback",
-    "id": 277
+    "id": 279
   },
   {
     "pattern": "pub:delete_reactions",
@@ -6191,7 +6237,7 @@
       }
     ],
     "kind": "callback",
-    "id": 278
+    "id": 280
   },
   {
     "pattern": "pub:edit_link",
@@ -6208,7 +6254,7 @@
       }
     ],
     "kind": "callback",
-    "id": 279
+    "id": 281
   },
   {
     "pattern": "pub:edit_menu",
@@ -6225,7 +6271,7 @@
       }
     ],
     "kind": "callback",
-    "id": 280
+    "id": 282
   },
   {
     "pattern": "pub:edit_post",
@@ -6242,7 +6288,7 @@
       }
     ],
     "kind": "callback",
-    "id": 281
+    "id": 283
   },
   {
     "pattern": "pub:edit_reaction:⟪*⟫",
@@ -6257,7 +6303,7 @@
       }
     ],
     "kind": "callback",
-    "id": 282
+    "id": 284
   },
   {
     "pattern": "pub:edit_reactions",
@@ -6274,7 +6320,7 @@
       }
     ],
     "kind": "callback",
-    "id": 283
+    "id": 285
   },
   {
     "pattern": "pub:fans:0",
@@ -6291,7 +6337,7 @@
       }
     ],
     "kind": "callback",
-    "id": 284
+    "id": 286
   },
   {
     "pattern": "pub:fans:⟪*⟫",
@@ -6314,7 +6360,7 @@
       }
     ],
     "kind": "callback",
-    "id": 285
+    "id": 287
   },
   {
     "pattern": "pub:fans_post",
@@ -6331,7 +6377,7 @@
       }
     ],
     "kind": "callback",
-    "id": 286
+    "id": 288
   },
   {
     "pattern": "pub:fanspost:⟪*⟫:⟪*⟫:⟪*⟫",
@@ -6354,7 +6400,7 @@
       }
     ],
     "kind": "callback",
-    "id": 287
+    "id": 289
   },
   {
     "pattern": "pub:menu",
@@ -6371,7 +6417,7 @@
       }
     ],
     "kind": "callback",
-    "id": 288
+    "id": 290
   },
   {
     "pattern": "pub:menu_back",
@@ -6400,7 +6446,7 @@
       }
     ],
     "kind": "callback",
-    "id": 289
+    "id": 291
   },
   {
     "pattern": "pub:new",
@@ -6417,7 +6463,7 @@
       }
     ],
     "kind": "callback",
-    "id": 290
+    "id": 292
   },
   {
     "pattern": "pub:options",
@@ -6446,7 +6492,7 @@
       }
     ],
     "kind": "callback",
-    "id": 291
+    "id": 293
   },
   {
     "pattern": "pub:preview",
@@ -6463,7 +6509,7 @@
       }
     ],
     "kind": "callback",
-    "id": 292
+    "id": 294
   },
   {
     "pattern": "pub:publish",
@@ -6486,7 +6532,7 @@
       }
     ],
     "kind": "callback",
-    "id": 293
+    "id": 295
   },
   {
     "pattern": "pub:reaction:⟪*⟫",
@@ -6501,7 +6547,7 @@
       }
     ],
     "kind": "callback",
-    "id": 294
+    "id": 296
   },
   {
     "pattern": "pub:reaction_all",
@@ -6518,7 +6564,7 @@
       }
     ],
     "kind": "callback",
-    "id": 295
+    "id": 297
   },
   {
     "pattern": "pub:reaction_clear",
@@ -6535,7 +6581,7 @@
       }
     ],
     "kind": "callback",
-    "id": 296
+    "id": 298
   },
   {
     "pattern": "pub:reaction_menu",
@@ -6553,7 +6599,7 @@
       }
     ],
     "kind": "callback",
-    "id": 297
+    "id": 299
   },
   {
     "pattern": "pub:settings_back",
@@ -6570,7 +6616,7 @@
       }
     ],
     "kind": "callback",
-    "id": 298
+    "id": 300
   },
   {
     "pattern": "pub:show_channels",
@@ -6587,7 +6633,7 @@
       }
     ],
     "kind": "callback",
-    "id": 299
+    "id": 301
   },
   {
     "pattern": "pub:template:⟪*⟫",
@@ -6605,7 +6651,7 @@
       }
     ],
     "kind": "callback",
-    "id": 300
+    "id": 302
   },
   {
     "pattern": "pub:template_copy",
@@ -6622,7 +6668,7 @@
       }
     ],
     "kind": "callback",
-    "id": 301
+    "id": 303
   },
   {
     "pattern": "pub:template_copy_delete",
@@ -6639,7 +6685,7 @@
       }
     ],
     "kind": "callback",
-    "id": 302
+    "id": 304
   },
   {
     "pattern": "pub:template_editor",
@@ -6666,7 +6712,7 @@
       }
     ],
     "kind": "callback",
-    "id": 303
+    "id": 305
   },
   {
     "pattern": "pub:template_footer",
@@ -6684,7 +6730,7 @@
       }
     ],
     "kind": "callback",
-    "id": 304
+    "id": 306
   },
   {
     "pattern": "pub:template_link",
@@ -6707,7 +6753,7 @@
       }
     ],
     "kind": "callback",
-    "id": 305
+    "id": 307
   },
   {
     "pattern": "pub:template_link_color:⟪*⟫",
@@ -6724,7 +6770,7 @@
       }
     ],
     "kind": "callback",
-    "id": 306
+    "id": 308
   },
   {
     "pattern": "pub:template_link_colors",
@@ -6747,7 +6793,7 @@
       }
     ],
     "kind": "callback",
-    "id": 307
+    "id": 309
   },
   {
     "pattern": "pub:template_link_delete",
@@ -6764,7 +6810,7 @@
       }
     ],
     "kind": "callback",
-    "id": 308
+    "id": 310
   },
   {
     "pattern": "pub:template_link_input",
@@ -6781,7 +6827,7 @@
       }
     ],
     "kind": "callback",
-    "id": 309
+    "id": 311
   },
   {
     "pattern": "pub:template_link_style:⟪*⟫:⟪*⟫",
@@ -6796,7 +6842,7 @@
       }
     ],
     "kind": "callback",
-    "id": 310
+    "id": 312
   },
   {
     "pattern": "pub:template_reaction:⟪*⟫",
@@ -6811,7 +6857,7 @@
       }
     ],
     "kind": "callback",
-    "id": 311
+    "id": 313
   },
   {
     "pattern": "pub:template_reactions",
@@ -6828,7 +6874,7 @@
       }
     ],
     "kind": "callback",
-    "id": 312
+    "id": 314
   },
   {
     "pattern": "pub:template_toggle",
@@ -6848,7 +6894,7 @@
       }
     ],
     "kind": "callback",
-    "id": 313
+    "id": 315
   },
   {
     "pattern": "pub:templates",
@@ -6876,7 +6922,7 @@
       }
     ],
     "kind": "callback",
-    "id": 314
+    "id": 316
   },
   {
     "pattern": "pub:toggle:⟪*⟫",
@@ -6900,7 +6946,7 @@
       }
     ],
     "kind": "callback",
-    "id": 315
+    "id": 317
   },
   {
     "pattern": "pub:toggle_attendance",
@@ -6918,7 +6964,7 @@
       }
     ],
     "kind": "callback",
-    "id": 316
+    "id": 318
   },
   {
     "pattern": "pub:toggle_blur",
@@ -6936,7 +6982,7 @@
       }
     ],
     "kind": "callback",
-    "id": 317
+    "id": 319
   },
   {
     "pattern": "pub:toggle_preview",
@@ -6954,7 +7000,7 @@
       }
     ],
     "kind": "callback",
-    "id": 318
+    "id": 320
   },
   {
     "pattern": "pub:uniform_edit",
@@ -6971,7 +7017,7 @@
       }
     ],
     "kind": "callback",
-    "id": 319
+    "id": 321
   },
   {
     "pattern": "pub:uniform_toggle",
@@ -6989,7 +7035,7 @@
       }
     ],
     "kind": "callback",
-    "id": 320
+    "id": 322
   },
   {
     "pattern": "public_channels",
@@ -7006,7 +7052,7 @@
       }
     ],
     "kind": "callback",
-    "id": 321
+    "id": 323
   },
   {
     "pattern": "ref:create",
@@ -7023,7 +7069,7 @@
       }
     ],
     "kind": "callback",
-    "id": 322
+    "id": 324
   },
   {
     "pattern": "ref:details:0",
@@ -7040,7 +7086,7 @@
       }
     ],
     "kind": "callback",
-    "id": 323
+    "id": 325
   },
   {
     "pattern": "ref:details:⟪*⟫",
@@ -7063,7 +7109,7 @@
       }
     ],
     "kind": "callback",
-    "id": 324
+    "id": 326
   },
   {
     "pattern": "ref:explain",
@@ -7080,7 +7126,7 @@
       }
     ],
     "kind": "callback",
-    "id": 325
+    "id": 327
   },
   {
     "pattern": "ref:refresh",
@@ -7109,7 +7155,7 @@
       }
     ],
     "kind": "callback",
-    "id": 326
+    "id": 328
   },
   {
     "pattern": "ref:request",
@@ -7126,7 +7172,7 @@
       }
     ],
     "kind": "callback",
-    "id": 327
+    "id": 329
   },
   {
     "pattern": "ref:subapprove:⟪*⟫",
@@ -7143,7 +7189,7 @@
       }
     ],
     "kind": "callback",
-    "id": 328
+    "id": 330
   },
   {
     "pattern": "ref:subreject:⟪*⟫",
@@ -7160,7 +7206,7 @@
       }
     ],
     "kind": "callback",
-    "id": 329
+    "id": 331
   },
   {
     "pattern": "reply_to_⟪*⟫",
@@ -7182,7 +7228,7 @@
       }
     ],
     "kind": "callback",
-    "id": 330
+    "id": 332
   },
   {
     "pattern": "subscription_pending",
@@ -7199,7 +7245,7 @@
       }
     ],
     "kind": "callback",
-    "id": 331
+    "id": 333
   },
   {
     "pattern": "subscription_status",
@@ -7222,7 +7268,7 @@
       }
     ],
     "kind": "callback",
-    "id": 332
+    "id": 334
   },
   {
     "pattern": "support",
@@ -7245,7 +7291,7 @@
       }
     ],
     "kind": "callback",
-    "id": 333
+    "id": 335
   },
   {
     "pattern": "vip_full",
@@ -7262,7 +7308,7 @@
       }
     ],
     "kind": "callback",
-    "id": 334
+    "id": 336
   },
   {
     "pattern": "@admin_action:ban",
@@ -7277,7 +7323,7 @@
     ],
     "kind": "admin_state",
     "state": "ban",
-    "id": 335
+    "id": 337
   },
   {
     "pattern": "@admin_action:broadcast_confirm",
@@ -7292,7 +7338,7 @@
     ],
     "kind": "admin_state",
     "state": "broadcast_confirm",
-    "id": 336
+    "id": 338
   },
   {
     "pattern": "@admin_action:broadcast_normal",
@@ -7307,7 +7353,7 @@
     ],
     "kind": "admin_state",
     "state": "broadcast_normal",
-    "id": 337
+    "id": 339
   },
   {
     "pattern": "@admin_action:broadcast_temp_duration",
@@ -7322,7 +7368,7 @@
     ],
     "kind": "admin_state",
     "state": "broadcast_temp_duration",
-    "id": 338
+    "id": 340
   },
   {
     "pattern": "@admin_action:broadcast_temp_message",
@@ -7337,7 +7383,7 @@
     ],
     "kind": "admin_state",
     "state": "broadcast_temp_message",
-    "id": 339
+    "id": 341
   },
   {
     "pattern": "@admin_action:channel_ban",
@@ -7352,7 +7398,7 @@
     ],
     "kind": "admin_state",
     "state": "channel_ban",
-    "id": 340
+    "id": 342
   },
   {
     "pattern": "@admin_action:link_channel",
@@ -7367,7 +7413,7 @@
     ],
     "kind": "admin_state",
     "state": "link_channel",
-    "id": 341
+    "id": 343
   },
   {
     "pattern": "@admin_action:maintenance_access_message",
@@ -7382,7 +7428,7 @@
     ],
     "kind": "admin_state",
     "state": "maintenance_access_message",
-    "id": 342
+    "id": 344
   },
   {
     "pattern": "@admin_action:maintenance_inactive_message",
@@ -7397,7 +7443,7 @@
     ],
     "kind": "admin_state",
     "state": "maintenance_inactive_message",
-    "id": 343
+    "id": 345
   },
   {
     "pattern": "@admin_action:maintenance_reply",
@@ -7412,7 +7458,7 @@
     ],
     "kind": "admin_state",
     "state": "maintenance_reply",
-    "id": 344
+    "id": 346
   },
   {
     "pattern": "@admin_action:monitored_search",
@@ -7427,7 +7473,7 @@
     ],
     "kind": "admin_state",
     "state": "monitored_search",
-    "id": 345
+    "id": 347
   },
   {
     "pattern": "@admin_action:payment_partial_amounts",
@@ -7442,7 +7488,7 @@
     ],
     "kind": "admin_state",
     "state": "payment_partial_amounts",
-    "id": 346
+    "id": 348
   },
   {
     "pattern": "@admin_action:payment_rejection_reason",
@@ -7457,7 +7503,7 @@
     ],
     "kind": "admin_state",
     "state": "payment_rejection_reason",
-    "id": 347
+    "id": 349
   },
   {
     "pattern": "@admin_action:payment_search",
@@ -7472,7 +7518,7 @@
     ],
     "kind": "admin_state",
     "state": "payment_search",
-    "id": 348
+    "id": 350
   },
   {
     "pattern": "@admin_action:user_activity_search",
@@ -7487,7 +7533,7 @@
     ],
     "kind": "admin_state",
     "state": "user_activity_search",
-    "id": 349
+    "id": 351
   },
   {
     "pattern": "@publisher_state:0",
@@ -7502,7 +7548,7 @@
     ],
     "kind": "publisher_state",
     "state": 0,
-    "id": 350
+    "id": 352
   },
   {
     "pattern": "@publisher_state:1",
@@ -7517,7 +7563,7 @@
     ],
     "kind": "publisher_state",
     "state": 1,
-    "id": 351
+    "id": 353
   },
   {
     "pattern": "@publisher_state:2",
@@ -7532,7 +7578,7 @@
     ],
     "kind": "publisher_state",
     "state": 2,
-    "id": 352
+    "id": 354
   },
   {
     "pattern": "@publisher_state:3",
@@ -7547,7 +7593,7 @@
     ],
     "kind": "publisher_state",
     "state": 3,
-    "id": 353
+    "id": 355
   },
   {
     "pattern": "@publisher_state:4",
@@ -7562,7 +7608,7 @@
     ],
     "kind": "publisher_state",
     "state": 4,
-    "id": 354
+    "id": 356
   },
   {
     "pattern": "@publisher_state:5",
@@ -7577,7 +7623,7 @@
     ],
     "kind": "publisher_state",
     "state": 5,
-    "id": 355
+    "id": 357
   },
   {
     "pattern": "@publisher_state:6",
@@ -7592,7 +7638,7 @@
     ],
     "kind": "publisher_state",
     "state": 6,
-    "id": 356
+    "id": 358
   },
   {
     "pattern": "@publisher_state:7",
@@ -7607,7 +7653,7 @@
     ],
     "kind": "publisher_state",
     "state": 7,
-    "id": 357
+    "id": 359
   },
   {
     "pattern": "@publisher_state:8",
@@ -7622,7 +7668,7 @@
     ],
     "kind": "publisher_state",
     "state": 8,
-    "id": 358
+    "id": 360
   },
   {
     "pattern": "@publisher_state:9",
@@ -7637,7 +7683,7 @@
     ],
     "kind": "publisher_state",
     "state": 9,
-    "id": 359
+    "id": 361
   },
   {
     "pattern": "@publisher_state:10",
@@ -7652,7 +7698,7 @@
     ],
     "kind": "publisher_state",
     "state": 10,
-    "id": 360
+    "id": 362
   },
   {
     "pattern": "@publisher_state:11",
@@ -7667,7 +7713,7 @@
     ],
     "kind": "publisher_state",
     "state": 11,
-    "id": 361
+    "id": 363
   },
   {
     "pattern": "@publisher_state:12",
@@ -7682,7 +7728,7 @@
     ],
     "kind": "publisher_state",
     "state": 12,
-    "id": 362
+    "id": 364
   },
   {
     "pattern": "@publisher_state:13",
@@ -7697,7 +7743,7 @@
     ],
     "kind": "publisher_state",
     "state": 13,
-    "id": 363
+    "id": 365
   },
   {
     "pattern": "@publisher_state:14",
@@ -7712,7 +7758,7 @@
     ],
     "kind": "publisher_state",
     "state": 14,
-    "id": 364
+    "id": 366
   },
   {
     "pattern": "@publisher_state:15",
@@ -7727,7 +7773,7 @@
     ],
     "kind": "publisher_state",
     "state": 15,
-    "id": 365
+    "id": 367
   },
   {
     "pattern": "@publisher_state:16",
@@ -7742,7 +7788,7 @@
     ],
     "kind": "publisher_state",
     "state": 16,
-    "id": 366
+    "id": 368
   },
   {
     "pattern": "@publisher_state:17",
@@ -7757,7 +7803,7 @@
     ],
     "kind": "publisher_state",
     "state": 17,
-    "id": 367
+    "id": 369
   },
   {
     "pattern": "@publisher_state:18",
@@ -7772,7 +7818,7 @@
     ],
     "kind": "publisher_state",
     "state": 18,
-    "id": 368
+    "id": 370
   },
   {
     "pattern": "@publisher_state:19",
@@ -7787,7 +7833,7 @@
     ],
     "kind": "publisher_state",
     "state": 19,
-    "id": 369
+    "id": 371
   },
   {
     "pattern": "@publisher_state:20",
@@ -7802,6 +7848,6 @@
     ],
     "kind": "publisher_state",
     "state": 20,
-    "id": 370
+    "id": 372
   }
 ]
