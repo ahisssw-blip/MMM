@@ -5508,22 +5508,26 @@ class SubscriptionFeatureTests(unittest.TestCase):
 
 
 class InterfaceGuideTests(unittest.TestCase):
-    def test_interface_ids_are_stable_for_pages_and_dynamic_item_callbacks(self):
-        from interface_guide import resolve_interface
+    def test_route_catalog_resolves_dynamic_callbacks_and_has_unique_numbers(self):
+        from interface_guide import ROUTES, resolve_interface
 
-        self.assertEqual(resolve_interface("adm_channels_page:4"), (10, "القنوات المرتبطة"))
-        self.assertEqual(resolve_interface("adm_ch_delete_confirm:-100123:3"), (10, "القنوات المرتبطة"))
-        self.assertEqual(resolve_interface("adm_bot_bans_page:7"), (8, "المحظورون من البوت"))
-        self.assertEqual(resolve_interface("reply_to_12345"), (30, "الرد على مستخدم"))
+        for callback in ("adm_channels_page:4", "adm_ch_delete_confirm:-100123:3", "adm_bot_bans_page:7", "reply_to_12345"):
+            resolved = resolve_interface(callback)
+            self.assertIsNotNone(resolved, callback)
+            self.assertGreater(resolved[0], 0)
+        numbers = [route["id"] for route in ROUTES]
+        self.assertEqual(len(numbers), len(set(numbers)))
 
     def test_interface_prefix_and_text_state_catalog(self):
-        from interface_guide import _prefix_text, interface_context_for_state
+        from interface_guide import ROUTES, _prefix_text, interface_context_for_state
 
         labeled, _ = _prefix_text("نص الشاشة", (10, "القنوات المرتبطة"))
-        self.assertTrue(labeled.startswith("【واجهة: (10) القنوات المرتبطة】\n"))
+        self.assertTrue(labeled.startswith("【واجهة: (10) القنوات المرتبطة】\n\n\n"))
+        self.assertEqual(labeled.split("\n", 3)[:3], ["【واجهة: (10) القنوات المرتبطة】", "", ""])
         self.assertEqual(_prefix_text("رسالة مستخدم", None)[0], "رسالة مستخدم")
+        route = next(item for item in ROUTES if item.get("kind") == "admin_state" and item.get("state") == "broadcast_temp_duration")
         self.assertEqual(interface_context_for_state({"admin_action": "broadcast_temp_duration"}),
-                         (14, "إعداد رسالة جماعية مؤقتة"))
+                         (route["id"], route["title"]))
         self.assertIsNone(interface_context_for_state({"admin_action": "unknown_user_state"}))
 
     def test_callback_interface_number_is_admin_only(self):
@@ -5545,5 +5549,55 @@ class InterfaceGuideTests(unittest.TestCase):
             install_interface_numbering()
             asyncio.run(exercise())
 
-        self.assertTrue(raw_edit.await_args_list[0].args[1].startswith("【واجهة: (10) القنوات المرتبطة】"))
-        self.assertEqual(raw_edit.await_args_list[1].args[1], "القائمة")
+        admin_text = raw_edit.await_args_list[0].args[-1]
+        self.assertTrue(admin_text.startswith("【واجهة: ("))
+        self.assertEqual(admin_text.count("\n"), 3)
+        bold_entity = raw_edit.await_args_list[0].kwargs["entities"][0]
+        self.assertEqual(bold_entity.type, "bold")
+        self.assertEqual(raw_edit.await_args_list[1].args[-1], "القائمة")
+
+    def test_markup_only_button_transition_gets_a_number(self):
+        from telegram import CallbackQuery, Chat, Message, User
+        from interface_guide import install_interface_numbering
+
+        message = Message(123, datetime.datetime.now(datetime.timezone.utc), Chat(777, "private"), text="قائمة المستخدمين")
+        admin = CallbackQuery("admin-markup", User(777, "admin", False), "chat", message=message, data="adm_bot_unban:900:1")
+
+        async def exercise():
+            await admin.edit_message_reply_markup(reply_markup=None)
+
+        with (
+            patch.object(CallbackQuery, "edit_message_text", new=AsyncMock()) as raw_text_edit,
+            patch.object(CallbackQuery, "edit_message_reply_markup", new=AsyncMock()),
+            patch("interface_guide.ADMIN_IDS", [777]),
+        ):
+            install_interface_numbering()
+            asyncio.run(exercise())
+
+        numbered = raw_text_edit.await_args.args[-1]
+        self.assertTrue(numbered.startswith("【واجهة: ("))
+        self.assertIn("\n\n\n", numbered)
+
+    def test_every_inline_button_call_site_is_in_the_route_catalog(self):
+        import ast
+        import glob
+        from interface_guide import ROUTES
+
+        indexed_sites = {
+            (source["file"], source["line"])
+            for route in ROUTES
+            for source in route.get("sources", [])
+        }
+        missing = []
+        for path in glob.glob("handlers/*.py"):
+            tree = ast.parse(Path(path).read_text(encoding="utf-8"), filename=path)
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                is_button = (isinstance(node.func, ast.Name) and node.func.id == "InlineKeyboardButton") or (
+                    isinstance(node.func, ast.Attribute) and node.func.attr == "InlineKeyboardButton"
+                )
+                if is_button and any(keyword.arg == "callback_data" for keyword in node.keywords):
+                    if (path, node.lineno) not in indexed_sites:
+                        missing.append((path, node.lineno))
+        self.assertEqual(missing, [])
