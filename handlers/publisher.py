@@ -344,6 +344,11 @@ def _template_editor_keyboard(template: dict[str, Any]) -> InlineKeyboardMarkup:
                     callback_data="pub:template_copy",
                 )
             ],
+            *(
+                [[InlineKeyboardButton("🗑 حذف زر النص القابل للنسخ", callback_data="pub:template_copy_delete")]]
+                if template.get("copy_label") and template.get("copy_text")
+                else []
+            ),
             [InlineKeyboardButton(f"النص اللاحق: {footer_label}", callback_data="pub:template_footer")],
             [InlineKeyboardButton(toggle, callback_data="pub:template_toggle")],
             [InlineKeyboardButton("🔙 قوالب القنوات", callback_data="pub:templates")],
@@ -449,6 +454,7 @@ def _edit_post_keyboard(post: dict[str, Any]) -> InlineKeyboardMarkup:
         [
             [InlineKeyboardButton(f"✏️ تعديل زر الرابط ({link_count})", callback_data="pub:edit_link")],
             [InlineKeyboardButton("🗑 حذف زر الرابط", callback_data="pub:delete_link")],
+            [InlineKeyboardButton("🗑 حذف زر النص القابل للنسخ", callback_data="pub:delete_copy_button_existing")],
             [InlineKeyboardButton(f"✏️ تعديل التفاعلات ({reaction_count})", callback_data="pub:edit_reactions")],
             [InlineKeyboardButton("🗑 حذف أزرار التفاعلات", callback_data="pub:delete_reactions")],
             [InlineKeyboardButton("🔙 صفحة إنشاء منشور", callback_data="pub:create_post_page")],
@@ -517,8 +523,7 @@ def _options_keyboard(draft: dict[str, Any]) -> InlineKeyboardMarkup:
         else "➕ إضافة زر نص قابل للنسخ"
     )
     attendance = "✅ زر إثبات الحضور" if draft.get("attendance_enabled") else "➕ إضافة زر إثبات الحضور"
-    return InlineKeyboardMarkup(
-        [
+    rows = [
             [InlineKeyboardButton(text_state, callback_data="pub:add_text")],
             [InlineKeyboardButton(media_state, callback_data="pub:add_media")],
             [
@@ -535,7 +540,12 @@ def _options_keyboard(draft: dict[str, Any]) -> InlineKeyboardMarkup:
             [InlineKeyboardButton("🚀 نشر المنشور", callback_data="pub:publish")],
             [InlineKeyboardButton("🔙 اختيار قناة أخرى", callback_data="pub:choose_channel")],
         ]
-    )
+    if copy_button:
+        rows.insert(
+            5,
+            [InlineKeyboardButton("🗑 حذف زر النص القابل للنسخ", callback_data="pub:delete_copy_button")],
+        )
+    return InlineKeyboardMarkup(rows)
 
 
 def _reaction_keyboard(draft: dict[str, Any]) -> InlineKeyboardMarkup:
@@ -1355,6 +1365,14 @@ async def callback_router(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         await query.answer("تم حذف أزرار الروابط.")
         await _safe_edit(query, "تم حذف جميع أزرار الروابط.", _template_editor_keyboard(template))
         return TEMPLATE_EDITOR
+    if data == "pub:template_copy_delete":
+        template = _template(context)
+        template["copy_label"] = ""
+        template["copy_text"] = ""
+        _persist_template(template)
+        await query.answer("تم حذف زر النص القابل للنسخ من القالب.")
+        await _safe_edit(query, "تم حذف زر النص القابل للنسخ.", _template_editor_keyboard(template))
+        return TEMPLATE_EDITOR
     if data == "pub:template_copy":
         await query.answer()
         context.user_data["publisher_prompt_message_id"] = query.message.message_id
@@ -1415,6 +1433,16 @@ async def callback_router(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
             _edit_post_cancel_keyboard(),
         )
         return EDIT_POST_WAIT_BUTTON
+    if data == "pub:delete_copy_button_existing":
+        post = _edit_post(context)
+        post["copy_button"] = None
+        try:
+            await _save_edited_post(context, post)
+            await query.answer("تم حذف زر النص القابل للنسخ.")
+            await _safe_edit(query, "تم حذف زر النص القابل للنسخ من المنشور.", _edit_post_keyboard(post))
+        except (TelegramError, ValueError):
+            await query.answer("تعذر حذف زر النص القابل للنسخ من المنشور.", show_alert=True)
+        return EDIT_POST_MENU
     if data == "pub:delete_link":
         post = _edit_post(context)
         post["buttons"] = []
@@ -1557,6 +1585,11 @@ async def callback_router(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
             _cancel_keyboard(),
         )
         return WAIT_COPY_BUTTON
+    if data == "pub:delete_copy_button":
+        draft["copy_button"] = None
+        await query.answer("تم حذف زر النص القابل للنسخ.")
+        await _safe_edit(query, "تم حذف زر النص القابل للنسخ من المسودة.", _options_keyboard(draft))
+        return OPTIONS
     if data == "pub:preview":
         media_count = len(draft["media"])
         summary = (
