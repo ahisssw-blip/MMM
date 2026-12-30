@@ -17,7 +17,7 @@ from telegram.constants import ParseMode
 from telegram.error import BadRequest, Forbidden, TelegramError, TimedOut
 from telegram.ext import ContextTypes
 
-from config import ADMIN_IDS
+from config import ADMIN_IDS, OWNER_ID
 from handlers.common import send_phone_confirmation
 from database import (
     OFFER_PAYMENT_METHODS,
@@ -42,6 +42,7 @@ from database import (
     db_set_offer_claim_view,
     db_clear_offer_claim_view,
     db_set_offer_payment_settings,
+    db_set_offer_payment_methods,
     db_set_offer_default,
     db_set_offer_payment_enabled,
     db_set_offer_public_visa_url,
@@ -1731,6 +1732,52 @@ def _offer_delete_confirmation(selected_ids: list[int], return_page: int):
     return "\n".join(lines), InlineKeyboardMarkup(rows)
 
 
+def _offer_payment_methods_editor(offer_id: int) -> tuple[str, InlineKeyboardMarkup]:
+    offer = db_get_offer(offer_id)
+    if not offer:
+        return "العرض غير موجود.", InlineKeyboardMarkup(
+            [[InlineKeyboardButton("🔙 رجوع", callback_data="offer_admin:list:0")]]
+        )
+
+    snapshot = _snapshot(offer.get("payment_settings_json", "{}"))
+    selected = [method for method in METHOD_LABELS if method in snapshot]
+    lines = [
+        f"💳 <b>وسائل الدفع للعرض #{offer['display_number']}</b>",
+        "اضغط على الوسيلة لإضافتها أو إزالتها من هذا العرض. لا يغيّر ذلك إعدادات بقية العروض.",
+        "الوسيلة المحددة لا تظهر للمستخدم إذا كانت معطلة أو غير مكتملة في الإعدادات المركزية.",
+        "",
+        "المحدد لهذا العرض: "
+        + (", ".join(METHOD_LABELS[method] for method in selected) if selected else "لا توجد وسائل"),
+    ]
+    rows = []
+    for method, label in METHOD_LABELS.items():
+        global_settings = db_get_offer_payment_settings(method)
+        centrally_ready = bool(global_settings.get("enabled")) and _method_ready(
+            method, global_settings
+        )
+        if method in snapshot:
+            marker = "✅"
+            state = "محدد" if centrally_ready else "محدد، لكنه غير متاح مركزيًا"
+        elif centrally_ready:
+            marker, state = "➕", "متاح للإضافة"
+        else:
+            marker, state = "⛔", "غير جاهز مركزيًا"
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    f"{marker} {METHOD_EMOJI[method]} {label} — {state}",
+                    callback_data=f"offer_admin:method_toggle:{offer_id}:{method}",
+                )
+            ]
+        )
+    if not selected:
+        lines.append("\nتنبيه: لن يستطيع المستخدم اختيار طريقة دفع حتى تضيف وسيلة جاهزة ومفعّلة.")
+    rows.append(
+        [InlineKeyboardButton("✅ تم — العودة إلى تفاصيل العرض", callback_data=f"offer_admin:detail:{offer_id}")]
+    )
+    return "\n".join(lines), InlineKeyboardMarkup(rows)
+
+
 def _offer_detail(offer_id: int, link_url: str | None = None) -> tuple[str, InlineKeyboardMarkup]:
     offer = db_get_offer(offer_id)
     if not offer:
@@ -1776,6 +1823,7 @@ def _offer_detail(offer_id: int, link_url: str | None = None) -> tuple[str, Inli
         f"طلبات الدفع المسجلة: {db_count_offer_payments(offer_id)} (قيد المراجعة: {db_count_offer_payments(offer_id, 'pending')})"
     )
     rows = [
+        [InlineKeyboardButton("💳 تعديل وسائل الدفع", callback_data=f"offer_admin:methods:{offer_id}")],
         [InlineKeyboardButton("🧾 سجل الدفعات", callback_data=f"offer_admin:logs:{offer_id}:0")],
     ]
     if link_url:
@@ -2230,6 +2278,51 @@ async def offer_admin_callback(
                 reply_markup=keyboard,
                 parse_mode=ParseMode.HTML,
                 disable_web_page_preview=True,
+            )
+        elif action == "methods" and len(parts) == 3:
+            if int(update.effective_user.id) != int(OWNER_ID):
+                await query.answer("تعديل وسائل الدفع متاح لمالك البوت فقط.", show_alert=True)
+                return True
+            offer_id = int(parts[2])
+            text, keyboard = _offer_payment_methods_editor(offer_id)
+            await _safe_edit_callback_text(
+                context, query, text, reply_markup=keyboard, parse_mode=ParseMode.HTML
+            )
+        elif action == "method_toggle" and len(parts) == 4:
+            if int(update.effective_user.id) != int(OWNER_ID):
+                await query.answer("تعديل وسائل الدفع متاح لمالك البوت فقط.", show_alert=True)
+                return True
+            offer_id, method = int(parts[2]), parts[3]
+            if method not in METHOD_LABELS:
+                await query.answer("وسيلة الدفع غير معروفة.", show_alert=True)
+                return True
+            offer = db_get_offer(offer_id)
+            if not offer:
+                await query.answer("العرض غير موجود.", show_alert=True)
+                return True
+            snapshot = _snapshot(offer.get("payment_settings_json", "{}"))
+            if method in snapshot:
+                snapshot.pop(method)
+            else:
+                settings = db_get_offer_payment_settings(method)
+                if not settings.get("enabled") or not _method_ready(method, settings):
+                    await query.answer(
+                        "لا يمكن إضافة هذه الوسيلة؛ فعّلها وأكمل إعدادها من الإعدادات المركزية للعروض أولًا.",
+                        show_alert=True,
+                    )
+                    return True
+                snapshot[method] = {
+                    str(key): str(value or "") for key, value in settings.items()
+                }
+            if not db_set_offer_payment_methods(
+                offer_id, snapshot, actor_id=update.effective_user.id
+            ):
+                await query.answer("العرض غير موجود.", show_alert=True)
+                return True
+            text, keyboard = _offer_payment_methods_editor(offer_id)
+            await query.answer("تم تحديث وسائل الدفع لهذا العرض.")
+            await _safe_edit_callback_text(
+                context, query, text, reply_markup=keyboard, parse_mode=ParseMode.HTML
             )
         elif action == "logs" and len(parts) == 4:
             text, keyboard = _payment_log(int(parts[2]), int(parts[3]))
