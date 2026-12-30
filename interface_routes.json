@@ -1430,9 +1430,9 @@
       "🔙 رجوع إلى لوحة الأدمن",
       "🔙 إلغاء ورجوع",
       "🔙 رجوع",
-      "🔙 لوحة الإدارة",
       "❌ إلغاء والعودة للوحة الأدمن",
-      "🔙إلغاء وعودة❌"
+      "🔙إلغاء وعودة❌",
+      "🔙 الرجوع للوحة الأدمن"
     ],
     "title": "وجهة زر: 🔙 رجوع إلى لوحة الأدمن",
     "sources": [
@@ -1455,16 +1455,6 @@
         "file": "handlers/admin.py",
         "line": 861,
         "function": "_admin_section_view"
-      },
-      {
-        "file": "handlers/admin.py",
-        "line": 2914,
-        "function": "handle_admin_callback"
-      },
-      {
-        "file": "handlers/admin.py",
-        "line": 2929,
-        "function": "handle_admin_callback"
       },
       {
         "file": "handlers/admin.py",
@@ -3177,6 +3167,16 @@
       {
         "file": "handlers/admin.py",
         "line": 2376,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2914,
+        "function": "handle_admin_callback"
+      },
+      {
+        "file": "handlers/admin.py",
+        "line": 2929,
         "function": "handle_admin_callback"
       },
       {
