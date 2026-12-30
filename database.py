@@ -2231,20 +2231,6 @@ def db_record_admin_audit_locked(
     )
 
 
-def db_list_admin_audit(limit: int = 20, offset: int = 0) -> list[sqlite3.Row]:
-    """Read audit entries without exposing stored secrets or payloads."""
-    with db_lock:
-        return (
-            get_db()
-            .execute(
-                """SELECT id,actor_id,action,target_type,target_id,created_at
-               FROM admin_audit_log ORDER BY id DESC LIMIT ? OFFSET ?""",
-                (max(1, min(int(limit), 100)), max(0, int(offset))),
-            )
-            .fetchall()
-        )
-
-
 def db_insert_payment_if_new(
     user_id: int, sub_type: str, pay_method: str, pay_code: str
 ) -> tuple[int | None, bool]:
