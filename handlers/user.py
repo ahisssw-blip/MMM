@@ -20,6 +20,7 @@ from telegram.ext import ContextTypes
 from telegram.helpers import escape_markdown
 from interface_guide import (
     interface_context_for_state,
+    resolve_interface,
     reset_current_interface,
     set_current_interface,
 )
@@ -970,6 +971,22 @@ async def _safe_query_answer(query, *args, **kwargs):
 
 
 async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Keep the pressed destination available to bot replies created by this update."""
+    query = getattr(update, "callback_query", None)
+    user = getattr(update, "effective_user", None)
+    interface = (
+        resolve_interface(getattr(query, "data", None))
+        if user is not None and int(user.id) in ADMIN_IDS
+        else None
+    )
+    token = set_current_interface(interface)
+    try:
+        return await _handle_callback_impl(update, context)
+    finally:
+        reset_current_interface(token)
+
+
+async def _handle_callback_impl(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     data = query.data or ""
     user = update.effective_user
