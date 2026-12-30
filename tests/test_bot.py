@@ -4443,6 +4443,24 @@ class SubscriptionFeatureTests(unittest.TestCase):
             admin.linked_channels_keyboard([]).inline_keyboard[-1][0].callback_data,
             "adm_section:settings",
         )
+        channel_rows = admin.linked_channels_keyboard(
+            [
+                {"chat_id": -1000000000000 - index, "title": f"Channel {index:02d}",
+                 "enabled": True, "can_restrict": True}
+                for index in range(23)
+            ],
+            page=1,
+        ).inline_keyboard
+        self.assertEqual(channel_rows[0][0].callback_data, "adm_ch_toggle:-1000000000010:1")
+        self.assertEqual(channel_rows[0][1].callback_data, "adm_ch_delete:-1000000000010:1")
+        self.assertTrue(any(
+            button.callback_data == "adm_channels_page:0"
+            for row in channel_rows for button in row
+        ))
+        self.assertTrue(any(
+            button.callback_data == "adm_channels_page:2"
+            for row in channel_rows for button in row
+        ))
         self.assertEqual(
             publisher._channels_keyboard([], select=False).inline_keyboard[-1][0].callback_data,
             "pub:menu_back",
@@ -4461,6 +4479,17 @@ class SubscriptionFeatureTests(unittest.TestCase):
             asyncio.run(admin.handle_admin_callback(cancel_update, context))
         cancel_markup = cancel_query.edits[-1][1]["reply_markup"]
         self.assertEqual(cancel_markup.inline_keyboard[-1][0].callback_data, "adm_channels")
+
+        context = SimpleNamespace(user_data={})
+        temporary_query = FakeQuery("adm_broadcast_temporary")
+        temporary_update = SimpleNamespace(
+            callback_query=temporary_query, effective_user=FakeUser(777)
+        )
+        with patch.object(admin, "ADMIN_IDS", [777]):
+            asyncio.run(admin.handle_admin_callback(temporary_update, context))
+        temporary_markup = temporary_query.edits[-1][1]["reply_markup"]
+        self.assertEqual(temporary_markup.inline_keyboard[0][0].callback_data, "adm_broadcast")
+        self.assertEqual(context.user_data["admin_action"], "broadcast_temp_duration")
 
     def test_non_publisher_callback_is_not_swallowed_by_active_publisher_state(self):
         from handlers import publisher
@@ -5476,3 +5505,45 @@ class SubscriptionFeatureTests(unittest.TestCase):
             context.user_data["_phone_confirmation_cancelled_update_id"], update.update_id
         )
         self.assertTrue(database.db_is_phone_confirmation_keyboard_pending(user.id))
+
+
+class InterfaceGuideTests(unittest.TestCase):
+    def test_interface_ids_are_stable_for_pages_and_dynamic_item_callbacks(self):
+        from interface_guide import resolve_interface
+
+        self.assertEqual(resolve_interface("adm_channels_page:4"), (10, "القنوات المرتبطة"))
+        self.assertEqual(resolve_interface("adm_ch_delete_confirm:-100123:3"), (10, "القنوات المرتبطة"))
+        self.assertEqual(resolve_interface("adm_bot_bans_page:7"), (8, "المحظورون من البوت"))
+        self.assertEqual(resolve_interface("reply_to_12345"), (30, "الرد على مستخدم"))
+
+    def test_interface_prefix_and_text_state_catalog(self):
+        from interface_guide import _prefix_text, interface_context_for_state
+
+        labeled, _ = _prefix_text("نص الشاشة", (10, "القنوات المرتبطة"))
+        self.assertTrue(labeled.startswith("【واجهة: (10) القنوات المرتبطة】\n"))
+        self.assertEqual(_prefix_text("رسالة مستخدم", None)[0], "رسالة مستخدم")
+        self.assertEqual(interface_context_for_state({"admin_action": "broadcast_temp_duration"}),
+                         (14, "إعداد رسالة جماعية مؤقتة"))
+        self.assertIsNone(interface_context_for_state({"admin_action": "unknown_user_state"}))
+
+    def test_callback_interface_number_is_admin_only(self):
+        from telegram import CallbackQuery, User
+        from interface_guide import install_interface_numbering
+
+        admin = CallbackQuery("admin-query", User(777, "admin", False), "chat", data="adm_channels_page:2")
+        regular_user = CallbackQuery("user-query", User(888, "user", False), "chat", data="adm_channels_page:2")
+
+        async def exercise():
+            await admin.edit_message_text("القائمة")
+            await regular_user.edit_message_text("القائمة")
+
+        with (
+            patch.object(CallbackQuery, "edit_message_text", new=AsyncMock()) as raw_edit,
+            patch.object(__import__("telegram").Message, "reply_text", new=AsyncMock()),
+            patch("interface_guide.ADMIN_IDS", [777]),
+        ):
+            install_interface_numbering()
+            asyncio.run(exercise())
+
+        self.assertTrue(raw_edit.await_args_list[0].args[1].startswith("【واجهة: (10) القنوات المرتبطة】"))
+        self.assertEqual(raw_edit.await_args_list[1].args[1], "القائمة")
