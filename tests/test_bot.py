@@ -5670,6 +5670,51 @@ class InterfaceGuideTests(unittest.TestCase):
         self.assertEqual(bold_entity.type, "bold")
         self.assertEqual(raw_edit.await_args_list[1].args[-1], "القائمة")
 
+    def test_caption_interface_number_uses_caption_entities(self):
+        from telegram import CallbackQuery, Chat, Message, MessageEntity, User
+        from interface_guide import install_interface_numbering
+
+        admin = CallbackQuery(
+            "admin-caption", User(777, "admin", False), "chat", data="adm_channels_page:2"
+        )
+        message = Message(
+            123,
+            datetime.datetime.now(datetime.timezone.utc),
+            Chat(777, "private"),
+            caption="صورة القنوات",
+        )
+        markup_admin = CallbackQuery(
+            "admin-caption-markup",
+            User(777, "admin", False),
+            "chat",
+            message=message,
+            data="adm_channels_page:2",
+        )
+
+        async def exercise():
+            await admin.edit_message_caption(caption="نص جديد")
+            await markup_admin.edit_message_reply_markup(reply_markup=None)
+
+        with (
+            patch.object(CallbackQuery, "edit_message_text", new=AsyncMock()),
+            patch.object(
+                CallbackQuery, "edit_message_caption", new=AsyncMock()
+            ) as raw_caption_edit,
+            patch.object(CallbackQuery, "edit_message_reply_markup", new=AsyncMock()),
+            patch.object(__import__("telegram").Message, "reply_text", new=AsyncMock()),
+            patch("interface_guide.ADMIN_IDS", [777]),
+        ):
+            install_interface_numbering()
+            asyncio.run(exercise())
+
+        self.assertEqual(len(raw_caption_edit.await_args_list), 2)
+        for call in raw_caption_edit.await_args_list:
+            self.assertNotIn("entities", call.kwargs)
+            self.assertIn("caption_entities", call.kwargs)
+            self.assertTrue(
+                any(entity.type == MessageEntity.BOLD for entity in call.kwargs["caption_entities"])
+            )
+
     def test_markup_only_button_transition_gets_a_number(self):
         from telegram import CallbackQuery, Chat, Message, User
         from interface_guide import install_interface_numbering
