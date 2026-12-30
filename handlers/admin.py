@@ -2911,7 +2911,7 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
             "قد يحتاج المستخدم الجديد إلى الضغط على Start أول مرة.",
             parse_mode=ParseMode.HTML,
             reply_markup=InlineKeyboardMarkup(
-                [[InlineKeyboardButton("🔙 لوحة الإدارة", callback_data="adm_main")]]
+                [[InlineKeyboardButton("🔙 المستخدمون والدعم", callback_data="adm_section:users")]]
             ),
         )
         return
@@ -2926,7 +2926,7 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
             f"رابط الدعم الثابت:\n<code>{escape(link)}</code>\n\nقد يحتاج المستخدم الجديد إلى الضغط على Start أول مرة.",
             parse_mode=ParseMode.HTML,
             reply_markup=InlineKeyboardMarkup(
-                [[InlineKeyboardButton("🔙 لوحة الإدارة", callback_data="adm_main")]]
+                [[InlineKeyboardButton("🔙 المستخدمون والدعم", callback_data="adm_section:users")]]
             ),
         )
         return
