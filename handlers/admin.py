@@ -741,7 +741,7 @@ def channel_ban_report_keyboard(
     return InlineKeyboardMarkup(rows)
 
 
-async def _admin_home_view(user_id: int):
+async def _admin_home_view(user_id: int, bot_username: str | None = None):
     (
         stats,
         pending_payments,
@@ -762,6 +762,12 @@ async def _admin_home_view(user_id: int):
         week_comparison = f"+{week_change} مستخدم"
     else:
         week_comparison = "لا تغيير"
+    bot_username = (bot_username or "Syri18bot").lstrip("@")
+    start_link = f"https://t.me/{bot_username}?start={BOT_HOME_START_PAYLOAD}"
+    support_link = f"https://t.me/{bot_username}?start=support"
+    public_channels_link = "https://t.me/Syri18bot?start=public_channels"
+    private_channels_link = "https://t.me/Syri18bot?start=vip_full"
+    individual_channel_link = "https://t.me/Syri18bot?start=individual_channels"
     text = (
         "🛡 <b>لوحة الإدارة</b>\n\n"
         "📊 <b>الإحصائيات — تتحدث تلقائيًا عند فتح اللوحة أو الرجوع إليها</b>\n"
@@ -775,6 +781,12 @@ async def _admin_home_view(user_id: int):
         f"👥 اشتراكات قيد المعالجة: <b>{pending_subscriptions}</b>\n"
         f"💬 إشعارات دعم غير مقروءة: <b>{pending_support}</b>\n"
         f"🧾 دفعات عروض تنتظر المراجعة: <b>{pending_offers}</b>\n\n"
+        "🔗 <b>روابط البوت والقنوات</b>\n"
+        f"بدء البوت: <code>{escape(start_link)}</code>\n"
+        f"الدعم الثابت: <code>{escape(support_link)}</code>\n"
+        f"القنوات العامة: <code>{escape(public_channels_link)}</code>\n"
+        f"القنوات الخاصة: <code>{escape(private_channels_link)}</code>\n"
+        f"الاشتراك بقناة واحدة: <code>{escape(individual_channel_link)}</code>\n\n"
         "اختر القسم المطلوب:"
     )
     rows = [
@@ -803,8 +815,6 @@ async def _admin_section_view(section: str, user_id: int):
                 ("👥 إدارة الاشتراكات", "adm_sub:list:active:0"),
                 ("📬 محادثات الدعم", "adm_conversations:0"),
                 ("📥 الرسائل المراقبة", "adm_monitored:0"),
-                ("🔗 رابط بدء البوت", "adm_start_link"),
-                ("🔗 رابط الدعم الثابت", "adm_support_link"),
                 ("🚫 حظر/رفع حظر من البوت", "adm_ban_menu"),
                 ("🚫 حظر/رفع حظر من القنوات", "adm_ban_channels"),
             ],
@@ -2039,7 +2049,9 @@ async def cmd_admin(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data.pop("broadcast_temp_minutes", None)
     context.user_data.pop("broadcast_flow", None)
 
-    text, keyboard = await _admin_home_view(update.effective_user.id)
+    text, keyboard = await _admin_home_view(
+        update.effective_user.id, getattr(context.bot, "username", None)
+    )
     await update.message.reply_text(
         text,
         reply_markup=keyboard,
@@ -2047,9 +2059,11 @@ async def cmd_admin(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 
-async def edit_admin_panel_message(query, user_id: int) -> None:
+async def edit_admin_panel_message(
+    query, user_id: int, bot_username: str | None = None
+) -> None:
     """Return to the dashboard by editing the current admin message."""
-    text, keyboard = await _admin_home_view(user_id)
+    text, keyboard = await _admin_home_view(user_id, bot_username)
     await query.edit_message_text(
         text,
         reply_markup=keyboard,
@@ -2594,7 +2608,9 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
             "offer_admin_flow",
         ):
             context.user_data.pop(key, None)
-        await edit_admin_panel_message(query, update.effective_user.id)
+        await edit_admin_panel_message(
+            query, update.effective_user.id, getattr(context.bot, "username", None)
+        )
         return
     if data.startswith("offer_admin:"):
         action = data.split(":", 2)[1]
@@ -2622,7 +2638,9 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
         ):
             context.user_data.pop(key, None)
         if data in {"adm_back", "adm_main"}:
-            await edit_admin_panel_message(query, update.effective_user.id)
+            await edit_admin_panel_message(
+                query, update.effective_user.id, getattr(context.bot, "username", None)
+            )
             return
     if data.startswith("adm_section:"):
         section = data.split(":", 1)[1]
@@ -2898,38 +2916,6 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
                 ),
             )
             return
-    if data == "adm_start_link":
-        bot_user = await context.bot.get_me()
-        link = (
-            f"https://t.me/{bot_user.username}?start={BOT_HOME_START_PAYLOAD}"
-            if bot_user.username
-            else "تعذر تحديد اسم مستخدم البوت."
-        )
-        await query.edit_message_text(
-            "رابط بدء البوت وفتح الواجهة الرئيسية:\n"
-            f"<code>{escape(link)}</code>\n\n"
-            "قد يحتاج المستخدم الجديد إلى الضغط على Start أول مرة.",
-            parse_mode=ParseMode.HTML,
-            reply_markup=InlineKeyboardMarkup(
-                [[InlineKeyboardButton("🔙 المستخدمون والدعم", callback_data="adm_section:users")]]
-            ),
-        )
-        return
-    if data == "adm_support_link":
-        bot_user = await context.bot.get_me()
-        link = (
-            f"https://t.me/{bot_user.username}?start=support"
-            if bot_user.username
-            else "تعذر تحديد اسم مستخدم البوت."
-        )
-        await query.edit_message_text(
-            f"رابط الدعم الثابت:\n<code>{escape(link)}</code>\n\nقد يحتاج المستخدم الجديد إلى الضغط على Start أول مرة.",
-            parse_mode=ParseMode.HTML,
-            reply_markup=InlineKeyboardMarkup(
-                [[InlineKeyboardButton("🔙 المستخدمون والدعم", callback_data="adm_section:users")]]
-            ),
-        )
-        return
     if data == "adm_monitoring:toggle":
         enabled = db_set_monitoring_enabled(not db_get_monitoring_enabled())
         text, keyboard = await _admin_section_view("tools", update.effective_user.id)
@@ -3561,7 +3547,9 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
         )
         return
     if data == "adm_cbr_back":
-        await edit_admin_panel_message(query, update.effective_user.id)
+        await edit_admin_panel_message(
+            query, update.effective_user.id, getattr(context.bot, "username", None)
+        )
         return
     if data == "adm_broadcast":
         for key in ("admin_action", "broadcast_flow", "broadcast_temp_minutes"):
@@ -3866,11 +3854,15 @@ async def handle_admin_callback(update: Update, context: ContextTypes.DEFAULT_TY
         await execute_channel_toggle(update, context, int(match.group(1)), report_id)
         return
     if data == "adm_main":
-        await edit_admin_panel_message(query, update.effective_user.id)
+        await edit_admin_panel_message(
+            query, update.effective_user.id, getattr(context.bot, "username", None)
+        )
         return
 
     elif data == "adm_stats":
-        await edit_admin_panel_message(query, update.effective_user.id)
+        await edit_admin_panel_message(
+            query, update.effective_user.id, getattr(context.bot, "username", None)
+        )
         return
 
     elif data == "adm_backup":
