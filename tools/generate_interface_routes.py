@@ -277,8 +277,36 @@ def build():
     ]
     for state, title in publisher_states:
         routes.append({"pattern": f"@publisher_state:{state}", "label": str(state), "title": title, "sources": [{"file": "handlers/publisher.py", "line": 60, "function": "_publisher_message_dispatcher"}], "kind": "publisher_state", "state": state})
-    for index, route in enumerate(routes, start=1):
-        route["id"] = index
+    previous_ids = {}
+    index_path = os.path.join(ROOT, "interface_routes.json")
+    if os.path.exists(index_path):
+        try:
+            with open(index_path, encoding="utf-8") as index_file:
+                previous_routes = json.load(index_file)
+            for previous_route in previous_routes:
+                key = (
+                    previous_route.get("kind"),
+                    previous_route.get("pattern"),
+                    previous_route.get("state"),
+                )
+                if isinstance(previous_route.get("id"), int):
+                    previous_ids[key] = previous_route["id"]
+        except (OSError, json.JSONDecodeError):
+            previous_ids = {}
+
+    used_ids = set(previous_ids.values())
+    next_id = max(used_ids, default=0) + 1
+    for route in routes:
+        key = (route.get("kind"), route.get("pattern"), route.get("state"))
+        existing_id = previous_ids.get(key)
+        if existing_id is not None:
+            route["id"] = existing_id
+            continue
+        while next_id in used_ids:
+            next_id += 1
+        route["id"] = next_id
+        used_ids.add(next_id)
+        next_id += 1
     routes_by_pattern = {route.get("pattern"): route for route in routes}
     home_route = routes_by_pattern.get("back_to_start")
     main_menu_route = routes_by_pattern.get("main_menu")
