@@ -838,6 +838,106 @@ def _markup_with_attendance_count(markup: InlineKeyboardMarkup | None, count: in
     return InlineKeyboardMarkup(rows) if changed else None
 
 
+_ATTENDANCE_COUNTER_UPDATE_DELAY = 1.2
+
+
+def _attendance_counter_job_name(chat_id: int, message_id: int) -> str:
+    return f"post-attendance-counter:{int(chat_id)}:{int(message_id)}"
+
+
+def _schedule_attendance_counter_update(
+    context: ContextTypes.DEFAULT_TYPE,
+    chat_id: int,
+    message_id: int,
+    markup: InlineKeyboardMarkup,
+    delay: float = _ATTENDANCE_COUNTER_UPDATE_DELAY,
+    replace_pending: bool = False,
+) -> bool:
+    """Coalesce rapid check-ins into one delayed edit for each Telegram post."""
+    job_queue = getattr(context, "job_queue", None)
+    if job_queue is None:
+        return False
+    name = _attendance_counter_job_name(chat_id, message_id)
+    data = {"chat_id": int(chat_id), "message_id": int(message_id), "markup": markup}
+    pending = job_queue.get_jobs_by_name(name)
+    if pending and not replace_pending:
+        # Keep only one job, but use the freshest markup supplied by the callback.
+        pending[0].data.update(data)
+        for duplicate in pending[1:]:
+            duplicate.schedule_removal()
+        return True
+    for old_job in pending:
+        old_job.schedule_removal()
+    job_queue.run_once(
+        _flush_attendance_counter_update,
+        when=max(0.1, float(delay)),
+        data=data,
+        name=name,
+    )
+    return True
+
+
+async def _flush_attendance_counter_update(context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Render the latest persisted attendance count, respecting Telegram flood limits."""
+    job = getattr(context, "job", None)
+    data = getattr(job, "data", None) or {}
+    try:
+        chat_id = int(data["chat_id"])
+        message_id = int(data["message_id"])
+        markup = data.get("markup")
+        latest_count = db_get_post_attendance_count(chat_id, message_id)
+        updated_markup = _markup_with_attendance_count(markup, latest_count)
+        if updated_markup is None:
+            return
+        await context.bot.edit_message_reply_markup(
+            chat_id=chat_id,
+            message_id=message_id,
+            reply_markup=updated_markup,
+        )
+    except RetryAfter as exc:
+        retry_after = exc.retry_after
+        if hasattr(retry_after, "total_seconds"):
+            retry_after = retry_after.total_seconds()
+        retry_delay = max(0.1, float(retry_after)) + 0.25
+        logger.info(
+            "Telegram rate-limited attendance counter; rescheduling after %.2f seconds for chat_id=%s message_id=%s",
+            retry_delay,
+            data.get("chat_id"),
+            data.get("message_id"),
+        )
+        _schedule_attendance_counter_update(
+            context,
+            int(data["chat_id"]),
+            int(data["message_id"]),
+            data["markup"],
+            delay=retry_delay,
+            replace_pending=True,
+        )
+    except BadRequest as exc:
+        if "message is not modified" in str(exc).lower():
+            logger.debug(
+                "Attendance counter was already current for chat_id=%s message_id=%s",
+                data.get("chat_id"),
+                data.get("message_id"),
+            )
+        else:
+            logger.warning(
+                "Attendance was recorded but the public counter update was rejected for chat_id=%s message_id=%s",
+                data.get("chat_id"),
+                data.get("message_id"),
+                exc_info=True,
+            )
+    except TelegramError:
+        logger.warning(
+            "Attendance was recorded but the public counter update failed for chat_id=%s message_id=%s",
+            data.get("chat_id"),
+            data.get("message_id"),
+            exc_info=True,
+        )
+    except Exception:
+        logger.exception("Unexpected failure while updating attendance counter")
+
+
 async def _safe_edit(
     query,
     text: str,
@@ -2287,10 +2387,15 @@ async def handle_post_attendance(update: Update, context: ContextTypes.DEFAULT_T
             f"{status}\n🕒 وقت التسجيل: {registered_time}",
             show_alert=True,
         )
-        updated_markup = _markup_with_attendance_count(
-            getattr(query.message, "reply_markup", None), attendance_count
-        )
-        if inserted and updated_markup:
+        current_markup = getattr(query.message, "reply_markup", None)
+        if inserted and current_markup:
+            if _schedule_attendance_counter_update(
+                context, chat_id, message_id, current_markup
+            ):
+                return
+            updated_markup = _markup_with_attendance_count(current_markup, attendance_count)
+            if updated_markup is None:
+                return
             try:
                 await context.bot.edit_message_reply_markup(
                     chat_id=chat_id,
@@ -2326,6 +2431,17 @@ async def handle_post_attendance(update: Update, context: ContextTypes.DEFAULT_T
                                 "Attendance was recorded but the public counter retry was rejected",
                                 exc_info=True,
                             )
+                    except RetryAfter as retry_exc:
+                        retry_delay = retry_exc.retry_after
+                        if hasattr(retry_delay, "total_seconds"):
+                            retry_delay = retry_delay.total_seconds()
+                        _schedule_attendance_counter_update(
+                            context,
+                            chat_id,
+                            message_id,
+                            updated_markup,
+                            delay=float(retry_delay) + 0.25,
+                        )
                     except TelegramError:
                         logger.warning(
                             "Attendance was recorded but the public counter retry failed",
