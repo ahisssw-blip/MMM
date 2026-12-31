@@ -5908,7 +5908,7 @@
       },
       {
         "file": "handlers/publisher.py",
-        "line": 1080,
+        "line": 1180,
         "function": "callback_router"
       }
     ],
@@ -5979,12 +5979,12 @@
       },
       {
         "file": "handlers/publisher.py",
-        "line": 1147,
+        "line": 1247,
         "function": "callback_router"
       },
       {
         "file": "handlers/publisher.py",
-        "line": 1196,
+        "line": 1296,
         "function": "callback_router"
       }
     ],
@@ -6018,7 +6018,7 @@
     "sources": [
       {
         "file": "handlers/publisher.py",
-        "line": 1079,
+        "line": 1179,
         "function": "callback_router"
       }
     ],
@@ -6290,12 +6290,12 @@
       },
       {
         "file": "handlers/publisher.py",
-        "line": 1056,
+        "line": 1156,
         "function": "callback_router"
       },
       {
         "file": "handlers/publisher.py",
-        "line": 1646,
+        "line": 1746,
         "function": "receive_channel"
       }
     ],
@@ -6336,12 +6336,12 @@
       },
       {
         "file": "handlers/publisher.py",
-        "line": 1536,
+        "line": 1636,
         "function": "callback_router"
       },
       {
         "file": "handlers/publisher.py",
-        "line": 1611,
+        "line": 1711,
         "function": "callback_router"
       }
     ],
@@ -6381,7 +6381,7 @@
       },
       {
         "file": "handlers/publisher.py",
-        "line": 1611,
+        "line": 1711,
         "function": "callback_router"
       }
     ],
