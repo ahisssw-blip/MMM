@@ -4785,6 +4785,74 @@ class SubscriptionFeatureTests(unittest.TestCase):
         self.assertEqual(calls[-1]["reply_markup"].inline_keyboard[0][0].text[-3:], "(1)")
         self.assertEqual(database.db_get_post_attendance_count(-100126, 9005), 1)
 
+    def test_attendance_counter_coalesces_and_reschedules_after_retry_after(self):
+        from handlers.publisher import (
+            _flush_attendance_counter_update,
+            _keyboard_from_data,
+            _schedule_attendance_counter_update,
+        )
+        from telegram.error import RetryAfter
+
+        chat_id, message_id = -100128, 9007
+        database.db_upsert_managed_post(
+            chat_id, message_id, "text", "Post", "", "HTML", "", "[]", False, "[]", True
+        )
+        database.db_record_post_attendance(chat_id, message_id, 7001)
+        database.db_record_post_attendance(chat_id, message_id, 7002)
+
+        class Job:
+            def __init__(self, callback, when, data, name):
+                self.callback, self.when, self.data, self.name = callback, when, data, name
+                self.removed = False
+
+            def schedule_removal(self):
+                self.removed = True
+
+        class JobQueue:
+            def __init__(self):
+                self.jobs = []
+
+            def get_jobs_by_name(self, name):
+                return [job for job in self.jobs if job.name == name and not job.removed]
+
+            def run_once(self, callback, when, data, name):
+                job = Job(callback, when, data, name)
+                self.jobs.append(job)
+                return job
+
+            async def run_next(self, context):
+                job = next(job for job in self.jobs if not job.removed)
+                job.removed = True
+                context.job = job
+                await job.callback(context)
+
+        markup = _keyboard_from_data([], None, None, attendance_enabled=True)
+        queue = JobQueue()
+        calls = []
+
+        class Bot:
+            async def edit_message_reply_markup(self, **kwargs):
+                calls.append(kwargs)
+                if len(calls) == 1:
+                    _schedule_attendance_counter_update(
+                        context, chat_id, message_id, markup
+                    )
+                    raise RetryAfter(6)
+
+        context = SimpleNamespace(job_queue=queue, bot=Bot(), job=None)
+        self.assertTrue(_schedule_attendance_counter_update(context, chat_id, message_id, markup))
+        self.assertTrue(_schedule_attendance_counter_update(context, chat_id, message_id, markup))
+        self.assertEqual(len(queue.get_jobs_by_name(f"post-attendance-counter:{chat_id}:{message_id}")), 1)
+
+        asyncio.run(queue.run_next(context))
+        pending = queue.get_jobs_by_name(f"post-attendance-counter:{chat_id}:{message_id}")
+        self.assertEqual(len(pending), 1)
+        self.assertAlmostEqual(pending[0].when, 6.25)
+
+        asyncio.run(queue.run_next(context))
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[-1]["reply_markup"].inline_keyboard[0][0].text[-3:], "(2)")
+
     def test_attendance_counter_treats_unchanged_message_as_successful_noop(self):
         from handlers.publisher import _keyboard_from_data, handle_post_attendance
 
