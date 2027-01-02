@@ -80,6 +80,10 @@ class FakeBot:
     async def delete_message(self, chat_id, message_id):
         self.deleted.append((chat_id, message_id))
 
+    async def edit_message_reply_markup(self, chat_id, message_id, reply_markup=None):
+        self.markup_edits = getattr(self, "markup_edits", [])
+        self.markup_edits.append((chat_id, message_id, reply_markup))
+
     async def copy_message(self, chat_id, from_chat_id, message_id):
         self.copied.append((chat_id, from_chat_id, message_id))
         return SimpleNamespace(message_id=message_id)
@@ -290,6 +294,122 @@ class BotIntegrationTests(unittest.TestCase):
         self.assertEqual(history["status"], "claimed")
         self.assertEqual(history["claimed_user_id"], 90025)
         self.assertEqual(database.db_count_payment_link_history("sham", "claimed"), 1)
+
+    def test_temporary_payment_expiry_reminder_is_persisted_and_sent_once(self):
+        from handlers.payment import cleanup_expired_payment_links
+
+        token_hash = hashlib.sha256(b"temporary-reminder-token").hexdigest()
+        database.db_create_temporary_payment_link(
+            token_hash, "sham", {"payment_code": "SECRET-CODE"}, 30
+        )
+        link, status = database.db_claim_temporary_payment_link(token_hash, 90026)
+        self.assertEqual(status, "ok")
+        deadline = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=8)).isoformat()
+        with database.db_lock:
+            database.get_db().execute(
+                "UPDATE temporary_payment_links SET expires_at=? WHERE token_hash=?",
+                (deadline, token_hash),
+            )
+            database.get_db().commit()
+        bot = FakeBot()
+        context = SimpleNamespace(bot=bot, application=SimpleNamespace(user_data={}))
+
+        asyncio.run(cleanup_expired_payment_links(context))
+        asyncio.run(cleanup_expired_payment_links(context))
+
+        self.assertEqual(len(bot.sent), 1)
+        reminder = bot.sent[0][1]["text"]
+        self.assertIn("بيانات الاشتراك والدفع", reminder)
+        self.assertIn("بتوقيت دمشق", reminder)
+        self.assertIn("أكمل الدفع", reminder)
+        self.assertEqual(
+            database.db_get_temporary_payment_link(token_hash)["expiry_reminder_sent"], 1
+        )
+
+    def test_temporary_payment_expiry_edits_original_card_and_scrubs_payment_details(self):
+        from handlers.payment import EXPIRED_PAYMENT_TEXT, cleanup_expired_payment_links
+
+        token_hash = hashlib.sha256(b"temporary-expiry-card-token").hexdigest()
+        database.db_create_temporary_payment_link(
+            token_hash, "sham", {"payment_code": "SECRET-CODE"}, 30
+        )
+        link, _ = database.db_claim_temporary_payment_link(token_hash, 90027)
+        database.db_add_temporary_payment_message(token_hash, 6201)
+        expired_at = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=1)).isoformat()
+        with database.db_lock:
+            database.get_db().execute(
+                "UPDATE temporary_payment_links SET expires_at=? WHERE token_hash=?",
+                (expired_at, token_hash),
+            )
+            database.get_db().commit()
+        bot = FakeBot()
+        context = SimpleNamespace(bot=bot, application=SimpleNamespace(user_data={}))
+
+        asyncio.run(cleanup_expired_payment_links(context))
+
+        self.assertEqual(len(bot.edited), 1)
+        self.assertEqual(bot.edited[0][0:2], (90027, 6201))
+        self.assertIn(EXPIRED_PAYMENT_TEXT, bot.edited[0][2])
+        self.assertNotIn("SECRET-CODE", bot.edited[0][2])
+        self.assertIsNone(bot.edited[0][3]["reply_markup"])
+        self.assertEqual(bot.sent, [])
+        self.assertEqual(database.db_get_temporary_payment_link(token_hash)["payload_json"], "{}")
+
+    def test_temporary_payment_expiry_sends_fallback_after_card_cannot_be_edited(self):
+        from handlers.payment import EXPIRED_PAYMENT_TEXT, cleanup_expired_payment_links
+
+        class CannotEditPaymentBot(FakeBot):
+            async def edit_message_text(self, chat_id, message_id, text, **kwargs):
+                raise BadRequest("Message to edit not found")
+
+        token_hash = hashlib.sha256(b"temporary-expiry-fallback-token").hexdigest()
+        database.db_create_temporary_payment_link(
+            token_hash, "sham", {"payment_code": "SECRET-CODE"}, 30
+        )
+        database.db_claim_temporary_payment_link(token_hash, 90029)
+        database.db_add_temporary_payment_message(token_hash, 6203)
+        expired_at = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=1)).isoformat()
+        with database.db_lock:
+            database.get_db().execute(
+                "UPDATE temporary_payment_links SET expires_at=? WHERE token_hash=?",
+                (expired_at, token_hash),
+            )
+            database.get_db().commit()
+        bot = CannotEditPaymentBot()
+        context = SimpleNamespace(bot=bot, application=SimpleNamespace(user_data={}))
+
+        asyncio.run(cleanup_expired_payment_links(context))
+
+        self.assertEqual(bot.deleted, [(90029, 6203)])
+        self.assertEqual(len(bot.sent), 1)
+        self.assertIn(EXPIRED_PAYMENT_TEXT, bot.sent[0][1]["text"])
+        self.assertNotIn("SECRET-CODE", bot.sent[0][1]["text"])
+
+    def test_submitted_temporary_payment_expiry_card_stays_under_review(self):
+        from handlers.payment import PAYMENT_UNDER_REVIEW_TEXT, cleanup_expired_payment_links
+
+        token_hash = hashlib.sha256(b"temporary-submitted-expiry-token").hexdigest()
+        database.db_create_temporary_payment_link(
+            token_hash, "sham", {"payment_code": "SECRET-CODE"}, 30
+        )
+        database.db_claim_temporary_payment_link(token_hash, 90028)
+        database.db_add_temporary_payment_message(token_hash, 6202)
+        expired_at = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=1)).isoformat()
+        with database.db_lock:
+            database.get_db().execute(
+                "UPDATE temporary_payment_links SET expires_at=?,status='submitted',payment_id=99 WHERE token_hash=?",
+                (expired_at, token_hash),
+            )
+            database.get_db().commit()
+        bot = FakeBot()
+        context = SimpleNamespace(bot=bot, application=SimpleNamespace(user_data={}))
+
+        asyncio.run(cleanup_expired_payment_links(context))
+
+        self.assertEqual(len(bot.edited), 1)
+        self.assertIn(PAYMENT_UNDER_REVIEW_TEXT, bot.edited[0][2])
+        self.assertNotIn("انتهى", bot.edited[0][2])
+        self.assertIsNone(bot.edited[0][3]["reply_markup"])
 
     def test_custom_maintenance_reply_preserves_telegram_entities(self):
         entities = [
@@ -864,7 +984,8 @@ class BotIntegrationTests(unittest.TestCase):
             )
 
         order = database.db_get_individual_channel_order(1)
-        self.assertEqual(order["status"], "instructions_sent")
+        self.assertEqual(order["status"], "pending")
+        self.assertEqual(order["payment_deadline_at"], "")
         admin_notice = next(entry[1] for entry in bot.sent if entry[0] == 777)
         self.assertIn("تعذر إرسال البيانات", admin_notice["text"])
         self.assertEqual(
@@ -944,6 +1065,93 @@ class BotIntegrationTests(unittest.TestCase):
         self.assertFalse(database.db_set_individual_payment_timeout_minutes(0))
         self.assertFalse(database.db_set_individual_payment_timeout_minutes(10081))
 
+    def test_individual_payment_deadline_starts_when_instructions_are_sent(self):
+        from handlers import individual_channels
+
+        user_id = 8109
+        self._add_test_user(user_id)
+        order_id, status = database.db_create_individual_channel_order(
+            user_id, "sc01", "قناة المهلة", "sham_syp", "5000", "SYP"
+        )
+        self.assertEqual(status, "created")
+        order = database.db_get_individual_channel_order(order_id)
+        self.assertEqual(order["payment_deadline_at"], "")
+        started_before_send = datetime.datetime.now(datetime.timezone.utc)
+        bot = FakeBot()
+        sent = asyncio.run(
+            individual_channels._send_order_instructions(
+                SimpleNamespace(bot=bot), order, 777, "رقم التحويل: TEST-CODE"
+            )
+        )
+        self.assertTrue(sent)
+        updated = database.db_get_individual_channel_order(order_id)
+        self.assertEqual(updated["status"], "instructions_sent")
+        deadline = datetime.datetime.fromisoformat(updated["payment_deadline_at"])
+        remaining = (deadline - datetime.datetime.now(datetime.timezone.utc)).total_seconds()
+        self.assertGreater(remaining, 59 * 60)
+        self.assertLessEqual(remaining, 60 * 60)
+        self.assertGreater(deadline, started_before_send)
+        self.assertEqual(len(bot.sent), 1)
+        self.assertIn("مهلة الدفع حتى", bot.sent[0][1]["text"])
+
+    def test_individual_payment_send_failure_leaves_order_pending_without_started_deadline(self):
+        from handlers import individual_channels
+
+        user_id = 8108
+        self._add_test_user(user_id)
+        order_id, _ = database.db_create_individual_channel_order(
+            user_id, "sc01", "قناة المهلة", "sham_syp", "5000", "SYP"
+        )
+        bot = FakeBot(forbidden_ids={user_id})
+        sent = asyncio.run(
+            individual_channels._send_order_instructions(
+                SimpleNamespace(bot=bot), database.db_get_individual_channel_order(order_id),
+                777, "رقم التحويل: TEST-CODE",
+            )
+        )
+        order = database.db_get_individual_channel_order(order_id)
+        self.assertFalse(sent)
+        self.assertEqual(order["status"], "pending")
+        self.assertEqual(order["payment_deadline_at"], "")
+
+    def test_individual_payment_reminder_is_sent_once_and_proof_suppresses_it(self):
+        from handlers import individual_channels
+
+        unpaid_user, paid_user = 8106, 8107
+        self._add_test_user(unpaid_user)
+        self._add_test_user(paid_user)
+        unpaid_id, _ = database.db_create_individual_channel_order(
+            unpaid_user, "sc01", "قناة تنبيه", "sham_syp", "5000", "SYP"
+        )
+        paid_id, _ = database.db_create_individual_channel_order(
+            paid_user, "sc02", "قناة مدفوعة", "crypto", "10", "USD"
+        )
+        self.assertTrue(database.db_set_individual_channel_instructions(unpaid_id, 777, "PAY-1"))
+        self.assertTrue(database.db_set_individual_channel_instructions(paid_id, 777, "PAY-2"))
+        deadline = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=8)).isoformat()
+        with database.db_lock:
+            conn = database.get_db()
+            conn.execute(
+                "UPDATE individual_channel_orders SET payment_deadline_at=? WHERE id IN (?,?)",
+                (deadline, unpaid_id, paid_id),
+            )
+            conn.commit()
+        self.assertTrue(database.db_set_individual_channel_payment_proof(paid_id, paid_user, "reference", "TX-OK"))
+        bot = FakeBot()
+        context = SimpleNamespace(bot=bot, application=SimpleNamespace(user_data={}))
+
+        asyncio.run(individual_channels.cleanup_expired_individual_channel_orders_job(context))
+        asyncio.run(individual_channels.cleanup_expired_individual_channel_orders_job(context))
+
+        self.assertEqual(len(bot.sent), 1)
+        reminder = bot.sent[0][1]["text"]
+        self.assertIn("قناة تنبيه", reminder)
+        self.assertIn("بتوقيت دمشق", reminder)
+        self.assertIn("أكمل الدفع وأرسل إثباتك", reminder)
+        self.assertEqual(database.db_get_individual_channel_order(unpaid_id)["expiry_reminder_sent"], 1)
+        self.assertEqual(database.db_get_individual_channel_order(paid_id)["expiry_reminder_sent"], 0)
+        self.assertEqual(database.db_get_individual_channel_order(paid_id)["status"], "instructions_sent")
+
     def test_individual_payment_timeout_blocks_second_open_order_and_expires_old_data(self):
         self._add_test_user(8110)
         self.assertTrue(database.db_set_individual_payment_timeout_minutes(30))
@@ -951,6 +1159,13 @@ class BotIntegrationTests(unittest.TestCase):
             8110, "sc01", "قناة أولى", "sham_syp", "5000", "SYP"
         )
         self.assertEqual(status, "created")
+        first_order = database.db_get_individual_channel_order(first_order_id)
+        self.assertEqual(first_order["payment_deadline_at"], "")
+        self.assertTrue(
+            database.db_set_individual_channel_instructions(
+                first_order_id, 777, "بيانات الدفع الأولى"
+            )
+        )
         first_order = database.db_get_individual_channel_order(first_order_id)
         remaining = (
             datetime.datetime.fromisoformat(first_order["payment_deadline_at"])
@@ -988,6 +1203,13 @@ class BotIntegrationTests(unittest.TestCase):
         self.assertFalse(
             database.db_set_individual_channel_payment_proof(
                 first_order_id, 8110, "reference", "LATE-TX"
+            )
+        )
+        new_order = database.db_get_individual_channel_order(second_order_id)
+        self.assertEqual(new_order["payment_deadline_at"], "")
+        self.assertTrue(
+            database.db_set_individual_channel_instructions(
+                second_order_id, 777, "بيانات الدفع الجديدة"
             )
         )
         new_order = database.db_get_individual_channel_order(second_order_id)
@@ -1043,7 +1265,7 @@ class BotIntegrationTests(unittest.TestCase):
         self.assertEqual(buttons[0][0].callback_data, "ich:list")
         self.assertEqual(len(database.db_list_individual_channel_orders()), 1)
 
-    def test_expired_individual_order_clears_payment_data_and_deletes_tracked_messages(self):
+    def test_expired_individual_order_clears_payment_data_and_edits_tracked_messages(self):
         from handlers import individual_channels
 
         self._add_test_user(8111)
@@ -1075,11 +1297,21 @@ class BotIntegrationTests(unittest.TestCase):
         self.assertEqual(expired["status"], "expired")
         self.assertEqual(expired["payment_instructions"], "")
         self.assertEqual(expired["payment_proof_type"], "")
-        self.assertEqual(set(bot.deleted), {(8111, 1001), (8111, 1002), (8111, 1003), (777, 2001)})
+        self.assertEqual(bot.deleted, [])
+        self.assertEqual(
+            {(chat_id, message_id) for chat_id, message_id, _, _ in bot.edited},
+            {(8111, 1001), (8111, 1002), (8111, 1003), (777, 2001)},
+        )
+        self.assertTrue(all("انتهت مهلة" in text for _, _, text, _ in bot.edited))
+        payment_card = next(text for chat_id, message_id, text, _ in bot.edited if message_id == 1002)
+        self.assertNotIn("SECRET", payment_card)
+        self.assertIn("يمكنك تقديم طلب جديد", payment_card)
+        card_markup = next(kwargs["reply_markup"] for _, message_id, _, kwargs in bot.edited if message_id == 1002)
+        self.assertEqual(card_markup.inline_keyboard[0][0].text, "إنشاء طلب جديد")
         self.assertNotIn("individual_payment_proof_order_id", application.user_data[8111])
         self.assertEqual(database.db_list_expired_individual_order_messages(), [])
 
-    def test_expired_payment_message_is_redacted_when_telegram_delete_fails(self):
+    def test_expired_payment_message_is_redacted_in_place_even_when_delete_would_fail(self):
         from handlers import individual_channels
 
         class CannotDeleteBot(FakeBot):
@@ -1107,9 +1339,47 @@ class BotIntegrationTests(unittest.TestCase):
         asyncio.run(individual_channels.cleanup_expired_individual_channel_orders_job(context))
 
         self.assertEqual(len(bot.edited), 1)
-        self.assertIn("تم حذف بيانات الدفع", bot.edited[0][2])
+        self.assertIn("تمت إزالة تفاصيل الدفع", bot.edited[0][2])
         self.assertNotIn("checkout.example", bot.edited[0][2])
         self.assertEqual(database.db_list_expired_individual_order_messages(), [])
+
+    def test_expired_individual_card_sends_fallback_when_edit_fails(self):
+        from handlers import individual_channels
+
+        class CannotEditIndividualBot(FakeBot):
+            async def edit_message_text(self, chat_id, message_id, text, **kwargs):
+                raise BadRequest("Message to edit not found")
+
+        user_id = 8113
+        self._add_test_user(user_id)
+        order_id, _ = database.db_create_individual_channel_order(
+            user_id, "sc01", "قناة fallback", "card", "10", "USD"
+        )
+        self.assertTrue(
+            database.db_set_individual_channel_instructions(
+                order_id, 777, "https://checkout.example/private"
+            )
+        )
+        past = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=1)).isoformat()
+        with database.db_lock:
+            database.get_db().execute(
+                "UPDATE individual_channel_orders SET payment_deadline_at=? WHERE id=?",
+                (past, order_id),
+            )
+            database.get_db().commit()
+        database.db_track_individual_channel_order_message(
+            order_id, user_id, 3002, "payment_instructions"
+        )
+        bot = CannotEditIndividualBot()
+        context = SimpleNamespace(bot=bot, application=SimpleNamespace(user_data={}))
+
+        asyncio.run(individual_channels.cleanup_expired_individual_channel_orders_job(context))
+
+        self.assertEqual(bot.deleted, [(user_id, 3002)])
+        self.assertEqual(len(bot.sent), 1)
+        self.assertNotIn("checkout.example", bot.sent[0][1]["text"])
+        self.assertIn("يمكنك تقديم طلب جديد", bot.sent[0][1]["text"])
+        self.assertEqual(bot.sent[0][1]["reply_markup"].inline_keyboard[0][0].text, "إنشاء طلب جديد")
 
     def test_individual_payment_reference_and_pdf_reach_admin_and_gate_approval(self):
         from handlers import individual_channels
@@ -2561,7 +2831,7 @@ class BotIntegrationTests(unittest.TestCase):
         self.assertEqual(database.db_get_offer_payment(submitted_payment)["status"], "pending")
         self.assertEqual(database.db_get_offer_payment(waiting_payment)["status"], "expired")
 
-    def test_expired_offer_card_is_deleted_and_replaced_with_notice(self):
+    def test_expired_offer_card_is_edited_in_place_and_payment_buttons_are_removed(self):
         from handlers.offers import expire_due_offer_claims_job
 
         offer_id, token_hash = self._new_offer(capacity=1, duration=30)
@@ -2577,10 +2847,40 @@ class BotIntegrationTests(unittest.TestCase):
             database.get_db().commit()
         bot = FakeBot()
         asyncio.run(expire_due_offer_claims_job(SimpleNamespace(bot=bot)))
-        self.assertEqual(bot.deleted, [(1225, 8123)])
-        self.assertIn("انتهت صلاحية هذا العرض", bot.sent[0][1]["text"])
+        self.assertEqual(bot.deleted, [])
+        self.assertEqual(bot.sent, [])
+        self.assertEqual(len(bot.edited), 1)
+        self.assertIn("انتهى العرض", bot.edited[0][2])
+        self.assertIsNotNone(bot.edited[0][3]["reply_markup"])
+        buttons = bot.edited[0][3]["reply_markup"].inline_keyboard
+        self.assertEqual(buttons[0][0].callback_data, "main_menu")
         saved = database.db_get_offer_claim(claim["id"], 1225)
-        self.assertEqual(saved["view_message_id"], 7001)
+        self.assertEqual(saved["view_message_id"], 8123)
+
+    def test_offer_expiry_reminder_is_sent_once_before_deadline_with_title_and_damascus_time(self):
+        from handlers.offers import expire_due_offer_claims_job
+
+        offer_id, token_hash = self._new_offer(capacity=1, duration=60)
+        _, claim, _ = database.db_claim_offer(token_hash, 1228)
+        deadline = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=8)).isoformat()
+        with database.db_lock:
+            conn = database.get_db()
+            conn.execute("UPDATE offers SET expires_at=? WHERE id=?", (deadline, offer_id))
+            conn.execute("UPDATE offer_claims SET expires_at=? WHERE id=?", (deadline, claim["id"]))
+            conn.commit()
+        bot = FakeBot()
+        context = SimpleNamespace(bot=bot)
+
+        asyncio.run(expire_due_offer_claims_job(context))
+        asyncio.run(expire_due_offer_claims_job(context))
+
+        self.assertEqual(len(bot.sent), 1)
+        reminder = bot.sent[0][1]["text"]
+        self.assertIn("اختبار عرض", reminder)
+        self.assertIn("بتوقيت دمشق", reminder)
+        self.assertIn("أكمل", reminder)
+        saved = database.db_get_offer_claim(claim["id"], 1228)
+        self.assertEqual(saved["expiry_reminder_sent"], 1)
 
     def test_offer_expiration_job_defers_on_transient_sqlite_lock(self):
         from handlers.offers import expire_due_offer_claims_job
@@ -2612,6 +2912,11 @@ class BotIntegrationTests(unittest.TestCase):
             database.get_db().commit()
 
         class MissingCardBot(FakeBot):
+            async def edit_message_text(self, chat_id, message_id, text, **kwargs):
+                self.edited = getattr(self, "edited", [])
+                self.edited.append((chat_id, message_id, text, kwargs))
+                raise BadRequest("Message to edit not found")
+
             async def delete_message(self, chat_id, message_id):
                 self.deleted.append((chat_id, message_id))
                 raise BadRequest("Message to delete not found")
@@ -2623,7 +2928,7 @@ class BotIntegrationTests(unittest.TestCase):
 
         self.assertEqual(bot.deleted, [(1226, 8999)])
         self.assertEqual(len(bot.sent), 1)
-        self.assertIn("انتهت صلاحية هذا العرض", bot.sent[0][1]["text"])
+        self.assertIn("انتهى العرض", bot.sent[0][1]["text"])
         self.assertEqual(
             database.db_get_offer_claim(claim["id"], 1226)["expiration_notice_sent"], 1
         )
@@ -2645,7 +2950,11 @@ class BotIntegrationTests(unittest.TestCase):
             )
             database.get_db().commit()
 
-        bot = FakeBot(forbidden_ids={user_id})
+        class CannotEditOfferBot(FakeBot):
+            async def edit_message_text(self, chat_id, message_id, text, **kwargs):
+                raise BadRequest("Message to edit not found")
+
+        bot = CannotEditOfferBot(forbidden_ids={user_id})
         context = SimpleNamespace(bot=bot)
         asyncio.run(expire_due_offer_claims_job(context))
         asyncio.run(expire_due_offer_claims_job(context))
@@ -4221,6 +4530,29 @@ class SubscriptionFeatureTests(unittest.TestCase):
     def tearDown(self):
         database.close_db()
         self.temp_dir.cleanup()
+
+    def test_post_init_shows_only_start_to_users_and_keeps_admin_commands(self):
+        bot = SimpleNamespace(set_my_commands=AsyncMock())
+        application = SimpleNamespace(
+            bot=bot,
+            job_queue=SimpleNamespace(run_once=lambda *args, **kwargs: None),
+        )
+
+        with patch.object(main, "ADMIN_IDS", [777]), patch.object(
+            main, "install_phone_keyboard_removal_middleware"
+        ):
+            asyncio.run(main.post_init(application))
+
+        calls = bot.set_my_commands.await_args_list
+        self.assertEqual(len(calls), 3)
+        self.assertEqual([command.command for command in calls[0].args[0]], ["start"])
+        self.assertEqual([command.command for command in calls[1].args[0]], ["start"])
+        self.assertIsInstance(calls[1].kwargs["scope"], main.BotCommandScopeAllPrivateChats)
+        admin_commands = [command.command for command in calls[2].args[0]]
+        self.assertIn("start", admin_commands)
+        self.assertIn("help", admin_commands)
+        self.assertIn("admin", admin_commands)
+        self.assertEqual(calls[2].kwargs["scope"].chat_id, 777)
 
     def test_post_fans_by_link_displays_available_username(self):
         from handlers.publisher import _render_post_fans
