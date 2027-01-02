@@ -24,6 +24,7 @@ from database import (
     db_get_individual_auto_payment_enabled,
     db_get_individual_subscription_locked,
     db_get_individual_payment_timeout_minutes,
+    db_claim_due_individual_channel_order_reminders,
     db_has_active_individual_channel_entitlement,
     db_list_expired_individual_order_messages,
     db_list_individual_channel_orders,
@@ -38,6 +39,7 @@ from database import (
     db_clear_individual_channel_payment_details,
     db_set_individual_channel_instructions,
     db_set_individual_channel_payment_proof,
+    db_retry_individual_channel_order_reminder,
 )
 
 logger = logging.getLogger(__name__)
@@ -343,8 +345,16 @@ async def _send_order_instructions(
         if not checkout:
             return False
         checkout_url, display_instructions = checkout
-    if not db_set_individual_channel_instructions(int(order["id"]), actor_id, instructions):
+    current_order = db_get_individual_channel_order(int(order["id"]))
+    if (
+        not current_order
+        or current_order.get("status") not in {"pending", "instructions_sent"}
+        or str(current_order.get("payment_proof_type") or "").strip()
+    ):
         return False
+    now = datetime.datetime.now(datetime.timezone.utc)
+    deadline = (now + datetime.timedelta(minutes=db_get_individual_payment_timeout_minutes())).isoformat()
+    message_order = {**current_order, "payment_deadline_at": deadline}
     keyboard_rows = []
     if checkout_url:
         keyboard_rows.append(
@@ -377,7 +387,7 @@ async def _send_order_instructions(
                 f"💳 <b>تعليمات الدفع لطلبك #{int(order['id'])}</b>\n\n"
                 f"القناة: <b>{html.escape(str(order['channel_name']))}</b>\n\n"
                 f"المبلغ: <b>{html.escape(str(order['amount']))} {html.escape(str(order['currency']))}</b>\n\n"
-                f"مهلة الدفع حتى: <b>{html.escape(_deadline_label(order))}</b>\n\n"
+                f"مهلة الدفع حتى: <b>{html.escape(_deadline_label(message_order))}</b>\n\n"
                 f"{extra_instructions}"
                 "بعد الدفع اضغط «إرسال إثبات الدفع» وأرسل رقم العملية أو صورة الإيصال أو ملف PDF.\n"
                 "ثم يتم تفعيل الاشتراك لك بشكل آلي"
@@ -386,13 +396,36 @@ async def _send_order_instructions(
             parse_mode=ParseMode.HTML,
             disable_web_page_preview=True,
         )
-        db_track_individual_channel_order_message(
-            int(order["id"]), int(order["user_id"]), int(sent_message.message_id),
-            "payment_instructions",
-        )
     except TelegramError:
         logger.warning("Could not send payment instructions for individual order %s", order["id"])
         return False
+    try:
+        saved = db_set_individual_channel_instructions(
+            int(order["id"]), actor_id, instructions, payment_deadline_at=deadline
+        )
+    except Exception:
+        logger.exception("Could not save delivered payment instructions for order %s", order["id"])
+        saved = False
+    if not saved:
+        try:
+            await context.bot.delete_message(
+                chat_id=int(order["user_id"]), message_id=int(sent_message.message_id)
+            )
+        except TelegramError:
+            try:
+                await context.bot.edit_message_text(
+                    chat_id=int(order["user_id"]),
+                    message_id=int(sent_message.message_id),
+                    text="تعذر اعتماد تعليمات الدفع لهذا الطلب؛ تواصل مع الإدارة قبل الدفع.",
+                    reply_markup=None,
+                )
+            except TelegramError:
+                logger.error("Could not redact unregistered payment instructions order=%s", order["id"])
+        return False
+    db_track_individual_channel_order_message(
+        int(order["id"]), int(order["user_id"]), int(sent_message.message_id),
+        "payment_instructions",
+    )
     return True
 
 
@@ -573,6 +606,7 @@ async def handle_individual_channel_callback(
                     auto_sent_details = saved_details
                 else:
                     auto_issue = "تعذر إرسال البيانات إلى المستخدم"
+            order = db_get_individual_channel_order(order_id) or order
             await _notify_order_admins(
                 context, order, auto_sent_details, auto_issue
             )
@@ -670,7 +704,7 @@ def individual_payment_settings_view() -> tuple[str, InlineKeyboardMarkup]:
         "إذا لم توجد بيانات محفوظة لطريقة ما، يُترك الطلب للمراجعة والإرسال اليدوي. "
         "التغيير يطبّق على الطلبات الجديدة فقط.\n"
         "يمكن إغلاق لوحة الاشتراك بقناة واحدة مؤقتًا؛ وسيظهر للمستخدمين إشعار بالتوقف ومواعيد التفعيل المنشورة في القنوات العامة.\n"
-        "يُسمح بطلب مفتوح واحد لكل مستخدم؛ وعند انتهاء المهلة بلا إثبات، يُغلق الطلب وتُحذف رسائله وبيانات الدفع.",
+        "تبدأ مهلة الدفع عند إرسال بيانات الدفع للمستخدم؛ وعند انتهائها بلا إثبات، يُغلق الطلب وتُزال بياناته ورسائله.",
         InlineKeyboardMarkup(rows),
     )
 
@@ -774,7 +808,7 @@ async def handle_individual_admin_callback(
         context.user_data["admin_action"] = {"kind": "individual_payment_timeout"}
         await query.edit_message_text(
             "أرسل مهلة الدفع بالدقائق كرقم من 1 إلى 10080 (حتى 7 أيام).\n"
-            "تبدأ المهلة عند تأكيد المستخدم للطلب، ويُسمح بطلب مفتوح واحد لكل مستخدم. "
+            "تبدأ المهلة عند إرسال بيانات الدفع للمستخدم، لا عند إنشاء الطلب. ويُسمح بطلب مفتوح واحد لكل مستخدم. "
             "يسري التغيير على الطلبات الجديدة فقط؛ الطلبات الحالية تحتفظ بموعدها الأصلي.",
             reply_markup=InlineKeyboardMarkup(
                 [[InlineKeyboardButton("إلغاء", callback_data="adm_ich:settings")]]
@@ -1187,7 +1221,30 @@ async def handle_individual_payment_proof(
 async def cleanup_expired_individual_channel_orders_job(
     context: ContextTypes.DEFAULT_TYPE,
 ) -> None:
-    """Expire unpaid orders and remove or redact their bot messages."""
+    """Send persisted reminders, then redact expired unpaid-order cards in place."""
+    try:
+        due_reminders = db_claim_due_individual_channel_order_reminders(minutes_before=15)
+    except Exception:
+        logger.exception("Could not claim individual-channel expiry reminders")
+        due_reminders = []
+    for reminder in due_reminders:
+        deadline = html.escape(_deadline_label(reminder))
+        channel_name = html.escape(str(reminder.get("channel_name") or "القناة"))
+        text = (
+            f"⏳ تذكير: ستنتهي صلاحية بيانات الدفع لاشتراك قناة <b>{channel_name}</b> "
+            f"في <b>{deadline}</b>.\n\n"
+            "أكمل الدفع وأرسل إثباتك قبل هذا الموعد حتى لا ينتهي الطلب."
+        )
+        try:
+            await context.bot.send_message(
+                chat_id=int(reminder["user_id"]), text=text, parse_mode=ParseMode.HTML
+            )
+        except Forbidden:
+            pass
+        except TelegramError as exc:
+            db_retry_individual_channel_order_reminder(int(reminder["id"]))
+            logger.warning("Could not send individual-channel expiry reminder order=%s: %s", reminder["id"], exc)
+
     try:
         expired_orders = db_expire_due_individual_channel_orders()
         pending_messages = db_list_expired_individual_order_messages()
@@ -1211,32 +1268,58 @@ async def cleanup_expired_individual_channel_orders_job(
         chat_id = int(tracked["chat_id"])
         message_id = int(tracked["message_id"])
         kind = str(tracked["message_kind"] or "")
+        order = db_get_individual_channel_order(order_id) or {}
+        channel_name = html.escape(str(order.get("channel_name") or "القناة"))
         if kind == "payment_instructions":
-            replacement = "انتهت مهلة الدفع، وتم حذف بيانات الدفع لهذا الطلب. يمكنك تقديم طلب جديد الآن."
+            replacement = (
+                f"انتهت مهلة بيانات الدفع لاشتراك قناة <b>{channel_name}</b>، "
+                "وتمت إزالة تفاصيل الدفع. يمكنك تقديم طلب جديد الآن."
+            )
+            replacement_markup = InlineKeyboardMarkup(
+                [[InlineKeyboardButton("إنشاء طلب جديد", callback_data="ich:list")]]
+            )
         elif kind == "admin_order":
-            replacement = "انتهت مهلة الدفع لهذا الطلب، وتمت إزالته من قائمة الطلبات المفتوحة."
+            replacement = f"انتهت مهلة الدفع لطلب قناة <b>{channel_name}</b>؛ أُغلق الطلب وأزيل من قائمة الطلبات المفتوحة."
+            replacement_markup = None
         else:
-            replacement = "انتهت مهلة الدفع لهذا الطلب، ويمكنك تقديم طلب جديد الآن."
+            replacement = f"انتهت مهلة الدفع لطلب قناة <b>{channel_name}</b>، ويمكن للمستخدم تقديم طلب جديد الآن."
+            replacement_markup = None
+        try:
+            await context.bot.edit_message_text(
+                chat_id=chat_id,
+                message_id=message_id,
+                text=replacement,
+                reply_markup=replacement_markup,
+                parse_mode=ParseMode.HTML,
+                disable_web_page_preview=True,
+            )
+            db_remove_individual_channel_order_message(order_id, chat_id, message_id)
+            continue
+        except BadRequest as edit_error:
+            if "message is not modified" in str(edit_error).lower():
+                db_remove_individual_channel_order_message(order_id, chat_id, message_id)
+                continue
+        except TelegramError as edit_error:
+            logger.info("Could not edit expired individual order message %s/%s: %s", chat_id, message_id, edit_error)
         try:
             await context.bot.delete_message(chat_id=chat_id, message_id=message_id)
+            db_remove_individual_channel_order_message(order_id, chat_id, message_id)
+        except BadRequest as delete_error:
+            if "message to delete not found" in str(delete_error).lower():
+                db_remove_individual_channel_order_message(order_id, chat_id, message_id)
+            else:
+                logger.warning("Could not redact expired individual order message %s/%s: %s", chat_id, message_id, delete_error)
+                continue
         except TelegramError as delete_error:
+            logger.warning("Could not redact expired individual order message %s/%s: %s", chat_id, message_id, delete_error)
+            continue
+        if int(order.get("user_id") or 0) == chat_id:
             try:
-                await context.bot.edit_message_text(
+                await context.bot.send_message(
                     chat_id=chat_id,
-                    message_id=message_id,
                     text=replacement,
-                    reply_markup=None,
+                    reply_markup=replacement_markup,
+                    parse_mode=ParseMode.HTML,
                 )
-            except TelegramError as edit_error:
-                if isinstance(edit_error, (BadRequest, Forbidden)):
-                    db_remove_individual_channel_order_message(order_id, chat_id, message_id)
-                else:
-                    logger.warning(
-                        "Could not delete or redact expired individual order message %s/%s: %s; %s",
-                        chat_id,
-                        message_id,
-                        delete_error,
-                        edit_error,
-                    )
-                    continue
-        db_remove_individual_channel_order_message(order_id, chat_id, message_id)
+            except TelegramError:
+                logger.warning("Could not send replacement expired-order notice order=%s", order_id)
