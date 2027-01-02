@@ -228,6 +228,7 @@ def init_db() -> None:
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
                 payment_deadline_at TEXT NOT NULL DEFAULT '',
+                expiry_reminder_sent INTEGER NOT NULL DEFAULT 0,
                 decided_by INTEGER,
                 decided_at TEXT
             );
@@ -418,7 +419,8 @@ def init_db() -> None:
                 payment_message_ids_json TEXT NOT NULL DEFAULT '[]',
                 payment_id INTEGER,
                 delete_attempts INTEGER NOT NULL DEFAULT 0,
-                expiry_notice_sent INTEGER NOT NULL DEFAULT 0
+                expiry_notice_sent INTEGER NOT NULL DEFAULT 0,
+                expiry_reminder_sent INTEGER NOT NULL DEFAULT 0
                 );
             CREATE TABLE IF NOT EXISTS payment_link_counters (
                 gateway TEXT PRIMARY KEY,
@@ -487,6 +489,7 @@ def init_db() -> None:
                 expires_at TEXT NOT NULL DEFAULT '',
                 status TEXT NOT NULL DEFAULT 'open',
                 expiration_notice_sent INTEGER NOT NULL DEFAULT 0,
+                expiry_reminder_sent INTEGER NOT NULL DEFAULT 0,
                 view_chat_id INTEGER,
                 view_message_id INTEGER,
                 UNIQUE (offer_id, user_id),
@@ -835,6 +838,9 @@ def init_db() -> None:
         _ensure_column(
             conn, "temporary_payment_links", "expiry_notice_sent", "INTEGER NOT NULL DEFAULT 0"
         )
+        _ensure_column(
+            conn, "temporary_payment_links", "expiry_reminder_sent", "INTEGER NOT NULL DEFAULT 0"
+        )
         _ensure_column(conn, "temporary_payment_links", "link_seq", "INTEGER NOT NULL DEFAULT 0")
         old_unsequenced_links = conn.execute(
             "SELECT token_hash, gateway FROM temporary_payment_links WHERE link_seq=0 ORDER BY created_at, token_hash"
@@ -921,6 +927,9 @@ def init_db() -> None:
         _ensure_column(conn, "individual_channel_orders", "payment_proof_file_id", "TEXT NOT NULL DEFAULT ''")
         _ensure_column(conn, "individual_channel_orders", "payment_proof_submitted_at", "TEXT NOT NULL DEFAULT ''")
         _ensure_column(conn, "individual_channel_orders", "payment_deadline_at", "TEXT NOT NULL DEFAULT ''")
+        _ensure_column(
+            conn, "individual_channel_orders", "expiry_reminder_sent", "INTEGER NOT NULL DEFAULT 0"
+        )
         for column, declaration in (
             ("transaction_id", "INTEGER"),
             ("decided_by", "INTEGER"),
@@ -959,6 +968,7 @@ def init_db() -> None:
         )
         _ensure_column(conn, "offer_claims", "expires_at", "TEXT NOT NULL DEFAULT ''")
         _ensure_column(conn, "offer_claims", "expiration_notice_sent", "INTEGER NOT NULL DEFAULT 0")
+        _ensure_column(conn, "offer_claims", "expiry_reminder_sent", "INTEGER NOT NULL DEFAULT 0")
         offer_settings_columns = {
             row[1] for row in conn.execute("PRAGMA table_info(offer_payment_settings)")
         }
@@ -2842,6 +2852,51 @@ def db_get_expired_temporary_payment_links(limit: int = 100) -> list[dict[str, A
         return [dict(row) for row in rows]
 
 
+def db_claim_due_temporary_payment_reminders(
+    minutes_before: int = 15, limit: int = 100
+) -> list[dict[str, Any]]:
+    now = _payment_utc_now()
+    now_text = now.isoformat()
+    upper_text = (now + datetime.timedelta(minutes=max(1, int(minutes_before)))).isoformat()
+    with db_lock:
+        conn = get_db()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            rows = conn.execute(
+                """SELECT token_hash,claimed_user_id,expires_at,gateway
+                   FROM temporary_payment_links
+                   WHERE status='claimed' AND claimed_user_id IS NOT NULL
+                     AND payment_id IS NULL AND expiry_reminder_sent=0
+                     AND expires_at>? AND expires_at<=?
+                   ORDER BY expires_at,token_hash LIMIT ?""",
+                (now_text, upper_text, max(1, min(int(limit), 500))),
+            ).fetchall()
+            tokens = [str(row["token_hash"]) for row in rows]
+            if tokens:
+                placeholders = ",".join("?" for _ in tokens)
+                conn.execute(
+                    f"UPDATE temporary_payment_links SET expiry_reminder_sent=1 WHERE token_hash IN ({placeholders})",
+                    tokens,
+                )
+            conn.commit()
+            return [dict(row) for row in rows]
+        except Exception:
+            conn.rollback()
+            raise
+
+
+def db_retry_temporary_payment_reminder(token_hash: str) -> None:
+    with db_lock:
+        conn = get_db()
+        conn.execute(
+            """UPDATE temporary_payment_links SET expiry_reminder_sent=0
+               WHERE token_hash=? AND status='claimed' AND payment_id IS NULL
+                 AND expires_at>?""",
+            (str(token_hash), _payment_utc_now().isoformat()),
+        )
+        conn.commit()
+
+
 def db_expire_temporary_payment_link(token_hash: str) -> bool:
     now = _payment_utc_now().isoformat()
     with db_lock:
@@ -3549,9 +3604,9 @@ def db_create_individual_channel_order(
                SET status='expired',payment_instructions='',payment_proof_type='',
                    payment_proof_value='',payment_proof_file_id='',
                    payment_proof_submitted_at='',updated_at=?
-               WHERE user_id=? AND status IN ('pending','instructions_sent')
+               WHERE user_id=? AND status='instructions_sent'
                  AND COALESCE(payment_proof_type,'')=''
-                 AND (payment_deadline_at='' OR payment_deadline_at<=?)""",
+                 AND payment_deadline_at<>'' AND payment_deadline_at<=?""",
             (now, int(user_id), now),
         )
         pending = conn.execute(
@@ -3572,24 +3627,13 @@ def db_create_individual_channel_order(
         if active:
             conn.rollback()
             return None, "already_active"
-        timeout_row = conn.execute(
-            "SELECT setting_value FROM bot_settings WHERE setting_key=?",
-            ("individual_payment_timeout_minutes",),
-        ).fetchone()
-        try:
-            timeout_minutes = int(timeout_row["setting_value"]) if timeout_row else 60
-        except (TypeError, ValueError):
-            timeout_minutes = 60
-        if not 1 <= timeout_minutes <= 10080:
-            timeout_minutes = 60
-        deadline = (now_dt + datetime.timedelta(minutes=timeout_minutes)).isoformat()
         cursor = conn.execute(
             """INSERT INTO individual_channel_orders
                (user_id,channel_key,channel_name,payment_method,amount,currency,status,
                 created_at,updated_at,payment_deadline_at)
-               VALUES (?,?,?,?,?,?,'pending',?,?,?)""",
+               VALUES (?,?,?,?,?,?,'pending',?,?,'')""",
             (int(user_id), str(channel_key), str(channel_name)[:200], str(payment_method)[:40],
-             str(amount)[:80], str(currency)[:12], now, now, deadline),
+             str(amount)[:80], str(currency)[:12], now, now),
         )
         conn.commit()
         return int(cursor.lastrowid), "created"
@@ -3641,9 +3685,9 @@ def db_expire_due_individual_channel_orders() -> list[dict[str, int]]:
         conn.execute("BEGIN IMMEDIATE")
         due = conn.execute(
             """SELECT id,user_id FROM individual_channel_orders
-               WHERE status IN ('pending','instructions_sent')
+               WHERE status='instructions_sent'
                  AND COALESCE(payment_proof_type,'')=''
-                 AND (payment_deadline_at='' OR payment_deadline_at<=?)""",
+                 AND payment_deadline_at<>'' AND payment_deadline_at<=?""",
             (now,),
         ).fetchall()
         ids = [int(row["id"]) for row in due]
@@ -3659,6 +3703,51 @@ def db_expire_due_individual_channel_orders() -> list[dict[str, int]]:
             )
         conn.commit()
         return [{"order_id": int(row["id"]), "user_id": int(row["user_id"])} for row in due]
+
+
+def db_claim_due_individual_channel_order_reminders(
+    minutes_before: int = 15, limit: int = 100
+) -> list[dict[str, Any]]:
+    now = datetime.datetime.now(datetime.timezone.utc)
+    now_text = now.isoformat()
+    upper_text = (now + datetime.timedelta(minutes=max(1, int(minutes_before)))).isoformat()
+    with db_lock:
+        conn = get_db()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            rows = conn.execute(
+                """SELECT id,user_id,channel_name,payment_deadline_at
+                   FROM individual_channel_orders
+                   WHERE status='instructions_sent' AND COALESCE(payment_proof_type,'')=''
+                     AND payment_deadline_at>? AND payment_deadline_at<=?
+                     AND expiry_reminder_sent=0
+                   ORDER BY payment_deadline_at,id LIMIT ?""",
+                (now_text, upper_text, max(1, min(int(limit), 500))),
+            ).fetchall()
+            ids = [int(row["id"]) for row in rows]
+            if ids:
+                placeholders = ",".join("?" for _ in ids)
+                conn.execute(
+                    f"UPDATE individual_channel_orders SET expiry_reminder_sent=1 WHERE id IN ({placeholders})",
+                    ids,
+                )
+            conn.commit()
+            return [dict(row) for row in rows]
+        except Exception:
+            conn.rollback()
+            raise
+
+
+def db_retry_individual_channel_order_reminder(order_id: int) -> None:
+    with db_lock:
+        conn = get_db()
+        conn.execute(
+            """UPDATE individual_channel_orders SET expiry_reminder_sent=0
+               WHERE id=? AND status='instructions_sent'
+                 AND COALESCE(payment_proof_type,'')='' AND payment_deadline_at>?""",
+            (int(order_id), datetime.datetime.now(datetime.timezone.utc).isoformat()),
+        )
+        conn.commit()
 
 
 def db_list_expired_individual_order_messages(limit: int = 500) -> list[dict[str, Any]]:
@@ -3686,21 +3775,42 @@ def db_remove_individual_channel_order_message(
     return True
 
 
-def db_set_individual_channel_instructions(order_id: int, actor_id: int, instructions: str) -> bool:
+def db_set_individual_channel_instructions(
+    order_id: int,
+    actor_id: int,
+    instructions: str,
+    payment_deadline_at: str | None = None,
+) -> bool:
     text = str(instructions).strip()
     if not text or len(text) > 3500:
         return False
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    if payment_deadline_at:
+        try:
+            deadline_dt = datetime.datetime.fromisoformat(str(payment_deadline_at))
+            if deadline_dt.tzinfo is None:
+                deadline_dt = deadline_dt.replace(tzinfo=datetime.timezone.utc)
+            if deadline_dt <= datetime.datetime.now(datetime.timezone.utc):
+                return False
+            deadline = deadline_dt.astimezone(datetime.timezone.utc).isoformat()
+        except (TypeError, ValueError):
+            return False
+    else:
+        deadline = (
+            datetime.datetime.now(datetime.timezone.utc)
+            + datetime.timedelta(minutes=db_get_individual_payment_timeout_minutes())
+        ).isoformat()
     with db_lock:
         conn = get_db()
         cursor = conn.execute(
             """UPDATE individual_channel_orders
                SET payment_instructions=?,status='instructions_sent',updated_at=?,decided_by=?,
                    payment_proof_type='',payment_proof_value='',payment_proof_file_id='',
-                   payment_proof_submitted_at=''
-               WHERE id=? AND status IN ('pending','instructions_sent')
-                 AND payment_deadline_at>?""",
-            (text, now, int(actor_id), int(order_id), now),
+                   payment_proof_submitted_at='',payment_deadline_at=?,expiry_reminder_sent=0
+               WHERE id=? AND (status='pending' OR
+                   (status='instructions_sent' AND payment_deadline_at>?))
+                 AND COALESCE(payment_proof_type,'')=''""",
+            (text, now, int(actor_id), deadline, int(order_id), now),
         )
         conn.commit()
         return cursor.rowcount == 1
@@ -3761,8 +3871,10 @@ def db_decide_individual_channel_order(
                 conn.rollback()
                 return False, dict(row), "already_decided"
             deadline = str(row["payment_deadline_at"] or "")
-            if not str(row["payment_proof_type"] or "").strip() and (
-                not deadline or deadline <= now
+            if (
+                row["status"] == "instructions_sent"
+                and not str(row["payment_proof_type"] or "").strip()
+                and (not deadline or deadline <= now)
             ):
                 conn.execute(
                     """UPDATE individual_channel_orders
@@ -6152,6 +6264,59 @@ def db_get_latest_offer_payment(claim_id: int) -> dict[str, Any] | None:
         return dict(row) if row else None
 
 
+def db_claim_due_offer_expiry_reminders(
+    minutes_before: int = 15, limit: int = 100
+) -> list[dict[str, Any]]:
+    now = datetime.datetime.now(datetime.timezone.utc)
+    now_text = now.isoformat()
+    upper_text = (now + datetime.timedelta(minutes=max(1, int(minutes_before)))).isoformat()
+    active_statuses = (
+        "open", "awaiting_txid", "awaiting_admin_link", "awaiting_external_payment", "rejected"
+    )
+    with db_lock:
+        conn = get_db()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            rows = conn.execute(
+                f"""SELECT c.id,c.user_id,o.title,
+                           COALESCE(NULLIF(c.expires_at,''),o.expires_at) AS expires_at
+                    FROM offer_claims c JOIN offers o ON o.id=c.offer_id
+                    WHERE c.status IN ({','.join('?' for _ in active_statuses)})
+                      AND c.expiry_reminder_sent=0
+                      AND COALESCE(NULLIF(c.expires_at,''),o.expires_at)>?
+                      AND COALESCE(NULLIF(c.expires_at,''),o.expires_at)<=?
+                      AND NOT EXISTS (
+                          SELECT 1 FROM offer_payments p
+                          WHERE p.claim_id=c.id AND p.status='pending'
+                      )
+                    ORDER BY expires_at,c.id LIMIT ?""",
+                (*active_statuses, now_text, upper_text, max(1, min(int(limit), 500))),
+            ).fetchall()
+            ids = [int(row["id"]) for row in rows]
+            if ids:
+                placeholders = ",".join("?" for _ in ids)
+                conn.execute(
+                    f"UPDATE offer_claims SET expiry_reminder_sent=1 WHERE id IN ({placeholders})",
+                    ids,
+                )
+            conn.commit()
+            return [dict(row) for row in rows]
+        except Exception:
+            conn.rollback()
+            raise
+
+
+def db_retry_offer_expiry_reminder(claim_id: int) -> None:
+    with db_lock:
+        conn = get_db()
+        conn.execute(
+            """UPDATE offer_claims SET expiry_reminder_sent=0
+               WHERE id=? AND status!='expired' AND expiration_notice_sent=0""",
+            (int(claim_id),),
+        )
+        conn.commit()
+
+
 def db_expire_due_offer_claims(limit: int = 100) -> list[dict[str, Any]]:
     """Expire unsubmitted user claims and return their saved Telegram card locations."""
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
@@ -6168,7 +6333,7 @@ def db_expire_due_offer_claims(limit: int = 100) -> list[dict[str, Any]]:
         try:
             conn.execute("BEGIN IMMEDIATE")
             rows = conn.execute(
-                """SELECT c.id,c.offer_id,c.user_id,c.view_chat_id,c.view_message_id,
+                """SELECT c.id,c.offer_id,c.user_id,c.view_chat_id,c.view_message_id,o.title,
                           COALESCE(NULLIF(c.expires_at,''),o.expires_at) AS effective_expires_at
                    FROM offer_claims c JOIN offers o ON o.id=c.offer_id
                    WHERE c.status IN (?,?,?,?,?,?) AND c.expiration_notice_sent=0
