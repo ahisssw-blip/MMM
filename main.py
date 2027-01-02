@@ -22,6 +22,7 @@ from database import init_db, close_db
 from telegram import (
     BotCommand,
     BotCommandScopeChat,
+    BotCommandScopeAllPrivateChats,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     MessageEntity,
@@ -734,11 +735,13 @@ async def global_error_handler(update, context):
 
 async def post_init(application):
     install_phone_keyboard_removal_middleware(application.bot)
+    user_commands = [BotCommand("start", "بدء البوت 🚀")]
     await application.bot.set_my_commands(
-        [
-            BotCommand("start", "بدء البوت 🚀"),
-            BotCommand("help", "مساعدة ❓"),
-        ]
+        user_commands
+    )
+    await application.bot.set_my_commands(
+        user_commands,
+        scope=BotCommandScopeAllPrivateChats(),
     )
     admin_commands = [
         BotCommand("start", "بدء البوت 🚀"),
