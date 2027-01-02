@@ -6010,6 +6010,27 @@ class SubscriptionFeatureTests(unittest.TestCase):
 
 
 class InterfaceGuideTests(unittest.TestCase):
+    def test_interface_numbering_rebuilds_immutable_message_entities(self):
+        from telegram import MessageEntity
+        from interface_guide import _decorate
+
+        original = MessageEntity(MessageEntity.BOLD, offset=2, length=5)
+        updated_text, kwargs = _decorate(
+            "عنوان",
+            (7, "اختبار"),
+            {"entities": [original]},
+        )
+
+        prefix = "【واجهة: (7) اختبار】\n\n\n"
+        self.assertTrue(updated_text.startswith(prefix))
+        self.assertEqual(original.offset, 2)
+        self.assertEqual(
+            kwargs["entities"][0].offset,
+            2 + len(prefix.encode("utf-16-le")) // 2,
+        )
+        self.assertEqual(kwargs["entities"][0].length, 5)
+        self.assertEqual(kwargs["entities"][0].type, MessageEntity.BOLD)
+
     def test_route_catalog_resolves_dynamic_callbacks_and_unifies_home_aliases(self):
         from interface_guide import ROUTES, resolve_interface
 
