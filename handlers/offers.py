@@ -52,7 +52,9 @@ from database import (
     db_submit_offer_payment_txid,
     db_submit_offer_payment_receipt,
     db_submit_offer_visa_paid,
+    db_claim_due_offer_expiry_reminders,
     db_expire_due_offer_claims,
+    db_retry_offer_expiry_reminder,
     db_retry_offer_expiration_notice,
     db_mark_user_blocked,
     db_attach_offer_visa_url,
@@ -356,6 +358,26 @@ def _price_line(method: str, settings: dict) -> str:
 
 def _expired_text() -> str:
     return "انتهت صلاحية هذا العرض. تابعنا وانتظر عروضنا القادمة."
+
+
+def _expired_card_text(title: str | None = None) -> str:
+    heading = f"🎁 <b>{html.escape(str(title))}</b>\n\n" if title else ""
+    return heading + "انتهى العرض. تابعنا وانتظر عروضنا القادمة."
+
+
+def _expired_card_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        [[InlineKeyboardButton("عرض الخيارات المتاحة", callback_data="main_menu")]]
+    )
+
+
+def _offer_expiry_reminder_text(claim: dict) -> str:
+    title = html.escape(str(claim.get("title") or "العرض"))
+    deadline = html.escape(_fmt_user_deadline(claim.get("expires_at")))
+    return (
+        f"⏳ تذكير: ستنتهي صلاحية عرض <b>{title}</b> في <b>{deadline}</b> بتوقيت دمشق.\n\n"
+        "أكمل خطوات الاشتراك والدفع قبل هذا الموعد حتى لا تفقد العرض."
+    )
 
 
 def _offer_method_keyboard(claim: dict, snapshot: dict[str, dict]) -> InlineKeyboardMarkup:
@@ -1414,7 +1436,27 @@ async def _notify_user_offer_decision(
 
 
 async def expire_due_offer_claims_job(context: ContextTypes.DEFAULT_TYPE) -> None:
-    """Replace expired offer cards with a clear expiration notice."""
+    """Send one persisted pre-expiry reminder, then update each expired card in place."""
+    try:
+        due_reminders = db_claim_due_offer_expiry_reminders(minutes_before=15)
+    except sqlite3.OperationalError as exc:
+        logger.warning("Could not claim offer expiry reminders: %s", exc)
+        due_reminders = []
+    for reminder in due_reminders:
+        user_id = int(reminder["user_id"])
+        try:
+            await context.bot.send_message(
+                chat_id=user_id,
+                text=_offer_expiry_reminder_text(reminder),
+                parse_mode=ParseMode.HTML,
+            )
+        except Forbidden as exc:
+            db_mark_user_blocked(user_id)
+            logger.info("Offer expiry reminder skipped for blocked user_id=%s: %s", user_id, exc)
+        except TelegramError as exc:
+            db_retry_offer_expiry_reminder(int(reminder["id"]))
+            logger.warning("Could not send offer expiry reminder claim=%s: %s", reminder["id"], exc)
+
     try:
         expired_claims = db_expire_due_offer_claims()
     except sqlite3.OperationalError as exc:
@@ -1439,27 +1481,50 @@ async def expire_due_offer_claims_job(context: ContextTypes.DEFAULT_TYPE) -> Non
     for claim in expired_claims:
         chat_id = claim.get("view_chat_id") or claim.get("user_id")
         message_id = claim.get("view_message_id")
+        card_text = _expired_card_text(claim.get("title"))
+        keyboard = _expired_card_keyboard()
+        updated_in_place = False
         if message_id:
             try:
-                await context.bot.delete_message(chat_id=int(chat_id), message_id=int(message_id))
-            except BadRequest as exc:
-                if "message to delete not found" not in str(exc).lower():
-                    logger.warning(
-                        "Could not delete expired offer card claim=%s: %s",
-                        claim["id"],
-                        exc,
-                    )
-            except TelegramError as exc:
-                logger.info(
-                    "Could not delete expired offer card claim=%s: %s",
-                    claim["id"],
-                    exc,
+                await context.bot.edit_message_text(
+                    chat_id=int(chat_id),
+                    message_id=int(message_id),
+                    text=card_text,
+                    reply_markup=keyboard,
+                    parse_mode=ParseMode.HTML,
+                    disable_web_page_preview=True,
                 )
+                updated_in_place = True
+            except BadRequest as exc:
+                if "message is not modified" in str(exc).lower():
+                    updated_in_place = True
+                else:
+                    logger.info("Could not edit expired offer card claim=%s: %s", claim["id"], exc)
+            except TelegramError as exc:
+                logger.info("Could not edit expired offer card claim=%s: %s", claim["id"], exc)
+        if updated_in_place:
+            continue
         try:
-            sent = await context.bot.send_message(int(chat_id), text=_expired_text())
+            sent = await context.bot.send_message(
+                chat_id=int(chat_id),
+                text=card_text,
+                reply_markup=keyboard,
+                parse_mode=ParseMode.HTML,
+                disable_web_page_preview=True,
+            )
             db_set_offer_claim_view(
                 int(claim["id"]), int(claim["user_id"]), int(chat_id), int(sent.message_id)
             )
+            if message_id:
+                try:
+                    await context.bot.delete_message(chat_id=int(chat_id), message_id=int(message_id))
+                except TelegramError:
+                    try:
+                        await context.bot.edit_message_reply_markup(
+                            chat_id=int(chat_id), message_id=int(message_id), reply_markup=None
+                        )
+                    except TelegramError:
+                        logger.warning("Could not remove old expired offer keyboard claim=%s", claim["id"])
         except Forbidden as exc:
             db_mark_user_blocked(int(claim["user_id"]))
             logger.info(
