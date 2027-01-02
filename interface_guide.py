@@ -4,7 +4,6 @@ from __future__ import annotations
 import contextvars
 import json
 import re
-from copy import copy
 from functools import wraps
 from pathlib import Path
 
@@ -99,9 +98,13 @@ def _decorate(text, interface, kwargs, bot=None):
         shift = _utf16_length(prefix)
         shifted = []
         for entity in entities:
-            cloned = copy(entity)
-            cloned.offset += shift
-            shifted.append(cloned)
+            # python-telegram-bot TelegramObjects (including MessageEntity) are
+            # immutable. A shallow copy retains that behavior and assigning to
+            # ``offset`` raises AttributeError. Rebuild each entity from its
+            # serialized data so all optional fields survive unchanged.
+            entity_data = entity.to_dict() if hasattr(entity, "to_dict") else dict(entity)
+            entity_data["offset"] = int(entity_data.get("offset", 0)) + shift
+            shifted.append(MessageEntity.de_json(entity_data, bot))
         number_offset = _utf16_length(prefix[:prefix.index(number)])
         shifted.append(MessageEntity(type=MessageEntity.BOLD, offset=number_offset, length=_utf16_length(number)))
         kwargs["entities"] = shifted
