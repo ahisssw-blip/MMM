@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.constants import ParseMode
-from telegram.error import BadRequest, TelegramError
+from telegram.error import BadRequest, Forbidden, TelegramError
 from telegram.ext import ContextTypes
 from telegram.helpers import escape_markdown
 
@@ -21,6 +21,7 @@ from config import ADMIN_IDS
 from database import (
     MAX_TXID_LENGTH,
     db_add_temporary_payment_message,
+    db_claim_due_temporary_payment_reminders,
     db_claim_temporary_payment_link,
     db_clear_temporary_payment_messages,
     db_create_temporary_payment_link,
@@ -35,6 +36,8 @@ from database import (
     db_insert_payment_if_new,
     db_insert_temporary_payment_if_new,
     db_remove_temporary_payment_message,
+    db_retry_temporary_payment_reminder,
+    db_mark_user_blocked,
     db_set_payment_gateway_code,
     db_set_payment_gateway_duration,
     db_set_visa_payment_info,
@@ -62,6 +65,26 @@ GATEWAY_NAMES = {
 EXPIRED_PAYMENT_TEXT = (
     "رابط الدفع هذا منتهي الصلاحية. تواصل مع الإدارة ليتم تزويدك بصفحة دفع جديدة.\n@VNBNV"
 )
+PAYMENT_UNDER_REVIEW_TEXT = "تم استلام طلب الدفع، وهو قيد المراجعة لدى الإدارة. لا حاجة لإرسال الطلب مجددًا."
+
+
+def _local_payment_deadline(value: str | None) -> str:
+    try:
+        deadline = datetime.fromisoformat(str(value))
+        if deadline.tzinfo is None:
+            deadline = deadline.replace(tzinfo=timezone.utc)
+        return deadline.astimezone(ZoneInfo("Asia/Damascus")).strftime("%Y-%m-%d %H:%M")
+    except (TypeError, ValueError):
+        return "غير محدد"
+
+
+def _temporary_payment_reminder_text(link: dict) -> str:
+    deadline = _local_payment_deadline(link.get("expires_at"))
+    return (
+        "⏳ تذكير: ستنتهي صلاحية بيانات الاشتراك والدفع لهذا الرابط "
+        f"في <b>{html.escape(deadline)}</b> بتوقيت دمشق.\n\n"
+        "أكمل الدفع وأرسل رقم العملية قبل هذا الموعد حتى لا تفقد البيانات."
+    )
 
 
 def _token_digest(token: str) -> str:
@@ -633,11 +656,11 @@ async def handle_temporary_payment_start(
         if link:
             await _expire_payment_record(context.bot, link, send_notice=False)
         _clear_user_payment_state(context.user_data)
-        await context.bot.send_message(user.id, EXPIRED_PAYMENT_TEXT)
+        final_text = PAYMENT_UNDER_REVIEW_TEXT if link and link.get("payment_id") else EXPIRED_PAYMENT_TEXT
+        await context.bot.send_message(user.id, final_text)
         if (
             link
             and int(link.get("claimed_user_id") or 0) == int(user.id)
-            and not link.get("payment_id")
         ):
             db_mark_temporary_payment_expiry_notice_sent(token_hash)
         return True
@@ -717,48 +740,103 @@ async def _expire_payment_record(bot, link: dict, *, send_notice: bool = True) -
     token_hash = str(link["token_hash"])
     db_expire_temporary_payment_link(token_hash)
     user_id = link.get("claimed_user_id")
+    current = db_get_temporary_payment_link(token_hash) or {}
+    try:
+        message_ids = [int(value) for value in json.loads(current.get("payment_message_ids_json") or "[]")]
+    except (TypeError, json.JSONDecodeError):
+        message_ids = []
 
-    if user_id:
-        await _delete_temporary_payment_messages(bot, token_hash, int(user_id))
+    if not user_id:
+        return False
+
+    submitted = bool(link.get("payment_id"))
+    replacement = PAYMENT_UNDER_REVIEW_TEXT if submitted else EXPIRED_PAYMENT_TEXT
+    updated_or_removed = 0
+    edited_in_place = 0
+    for message_id in message_ids:
+        try:
+            await bot.edit_message_text(
+                chat_id=int(user_id),
+                message_id=message_id,
+                text=replacement,
+                reply_markup=None,
+                disable_web_page_preview=True,
+            )
+            db_remove_temporary_payment_message(token_hash, message_id)
+            updated_or_removed += 1
+            edited_in_place += 1
+            continue
+        except BadRequest as edit_error:
+            if "message is not modified" in str(edit_error).lower():
+                db_remove_temporary_payment_message(token_hash, message_id)
+                updated_or_removed += 1
+                edited_in_place += 1
+                continue
+            logger.info("Could not edit expired payment card %s/%s: %s", user_id, message_id, edit_error)
+        except TelegramError as edit_error:
+            logger.info("Could not edit expired payment card %s/%s: %s", user_id, message_id, edit_error)
+        try:
+            await bot.delete_message(chat_id=int(user_id), message_id=message_id)
+            db_remove_temporary_payment_message(token_hash, message_id)
+            updated_or_removed += 1
+        except BadRequest as delete_error:
+            if "message to delete not found" in str(delete_error).lower():
+                db_remove_temporary_payment_message(token_hash, message_id)
+                updated_or_removed += 1
+            else:
+                logger.info("Could not remove sensitive payment card %s/%s: %s", user_id, message_id, delete_error)
+        except TelegramError as delete_error:
+            logger.info("Could not remove sensitive payment card %s/%s: %s", user_id, message_id, delete_error)
 
     current = db_get_temporary_payment_link(token_hash) or {}
     try:
         remaining = json.loads(current.get("payment_message_ids_json") or "[]")
     except (TypeError, json.JSONDecodeError):
         remaining = []
+    needs_fallback = bool(remaining) or not message_ids or edited_in_place < len(message_ids)
+    notice_already_sent = bool(current.get("expiry_notice_sent"))
+    if send_notice and needs_fallback and not notice_already_sent:
+        try:
+            await bot.send_message(chat_id=int(user_id), text=replacement)
+            db_mark_temporary_payment_expiry_notice_sent(token_hash)
+        except Forbidden:
+            db_mark_user_blocked(int(user_id))
+            logger.info("Could not send expired-payment notice to blocked user=%s", user_id)
+        except TelegramError:
+            logger.info("Could not send expired-payment notice to user=%s", user_id, exc_info=True)
+    elif send_notice and not needs_fallback:
+        db_mark_temporary_payment_expiry_notice_sent(token_hash)
 
     if remaining:
         attempts = db_increment_temporary_payment_delete_attempts(token_hash)
         if attempts >= 20:
-            logger.error(
-                "Stopping payment-message deletion retries after 20 attempts for token hash %s",
-                token_hash,
-            )
+            logger.error("Stopping payment-message cleanup retries after 20 attempts for token hash %s", token_hash)
             db_clear_temporary_payment_messages(token_hash)
-
-    if send_notice and user_id and not link.get("payment_id"):
-        if current.get("expiry_notice_sent"):
-            return True
-
-        try:
-            await bot.send_message(
-                chat_id=int(user_id),
-                text=EXPIRED_PAYMENT_TEXT,
-            )
-            db_mark_temporary_payment_expiry_notice_sent(token_hash)
-            return True
-        except TelegramError:
-            logger.info(
-                "Could not send payment-expired notice to user=%s",
-                user_id,
-                exc_info=True,
-            )
-
-    return False
+    return bool(updated_or_removed)
 
 
 async def cleanup_expired_payment_links(context: ContextTypes.DEFAULT_TYPE) -> None:
-    """Delete expired payment-detail messages and erase temporary secret payloads."""
+    """Send persisted reminders and redact expired temporary payment cards."""
+    try:
+        reminders = db_claim_due_temporary_payment_reminders(minutes_before=15)
+    except Exception:
+        logger.exception("Could not claim temporary-payment expiry reminders")
+        reminders = []
+    for reminder in reminders:
+        user_id = int(reminder["claimed_user_id"])
+        try:
+            await context.bot.send_message(
+                chat_id=user_id,
+                text=_temporary_payment_reminder_text(reminder),
+                parse_mode=ParseMode.HTML,
+                disable_web_page_preview=True,
+            )
+        except Forbidden:
+            db_mark_user_blocked(user_id)
+        except TelegramError as exc:
+            db_retry_temporary_payment_reminder(str(reminder["token_hash"]))
+            logger.warning("Could not send temporary-payment reminder: %s", exc)
+
     # Process a bounded batch so a restart backlog cannot monopolize the
     # Telegram connection pool. The next scheduled run continues the work.
     for link in db_get_expired_temporary_payment_links(limit=100):
